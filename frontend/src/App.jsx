@@ -1341,7 +1341,7 @@ const AppContent = () => {
     // Simulate loading and show content
     setTimeout(() => {
       setIsLoading(false);
-    }, 1000);
+    }, 3000);
     
     // Fetch sermons and events on component mount
     fetchSermons();
@@ -4676,13 +4676,26 @@ Living Hope AG Team`;
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center">
-        <div className="text-center text-white">
-          <div className="text-4xl md:text-6xl mb-4 gentle-pulse"><Church className="h-12 w-12 md:h-16 md:w-16 mx-auto" /></div>
-          <h1 className="font-bold mb-4" style={{
-            fontSize: 'clamp(1.5rem, 5vw + 0.5rem, 2.5rem)'
-          }}>Living Hope AG</h1>
-          <div className="loading w-6 h-6 md:w-8 md:h-8 border-4 border-white border-t-transparent rounded-full mx-auto"></div>
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="flex items-center justify-center mb-4">
+            <div className="opacity-0 animate-slide-in-left" style={{animationDelay: '0.2s'}}>
+              <div className="h-32 w-32 md:h-40 md:w-40 rounded-full bg-white flex items-center justify-center overflow-hidden gentle-pulse">
+                <img 
+                  src="/images/logo/lhag-logo.png" 
+                  alt="Living Hope AG Logo" 
+                  className="h-28 w-28 md:h-36 md:w-36 object-contain"
+                />
+              </div>
+            </div>
+            <div className="w-0.5 h-16 md:h-20 bg-gradient-to-b from-transparent via-gray-600 to-transparent mx-6 opacity-0 animate-fade-in-up" style={{animationDelay: '0.8s'}}></div>
+            <div className="opacity-0 animate-slide-in-left" style={{animationDelay: '1.2s'}}>
+              <h1 className="text-gray-800 font-bold" style={{
+                fontSize: 'clamp(1.5rem, 5vw + 0.5rem, 2.5rem)',
+                fontFamily: 'Montserrat, sans-serif'
+              }}>Living Hope AG</h1>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -4699,13 +4712,28 @@ Living Hope AG Team`;
                 to="/" 
                 className="font-bold text-blue-600 text-glow flex items-center whitespace-nowrap hover:text-blue-700 transition-colors duration-200" 
                 style={{
-                  fontSize: 'clamp(1rem, 1.8vw + 0.3rem, 1.25rem)'
+                  fontSize: 'clamp(1rem, 1.8vw + 0.3rem, 1.25rem)',
+                  fontFamily: 'Montserrat, sans-serif'
                 }}
               >
-                <Church className="mr-1.5" style={{
-                  width: 'clamp(1rem, 1.5vw + 0.3rem, 1.25rem)',
-                  height: 'clamp(1rem, 1.5vw + 0.3rem, 1.25rem)'
-                }} /> 
+                <div 
+                  className="rounded-full bg-white flex items-center justify-center overflow-hidden" 
+                  style={{
+                    width: 'clamp(3rem, 4vw + 0.5rem, 3.5rem)',
+                    height: 'clamp(3rem, 4vw + 0.5rem, 3.5rem)'
+                  }}
+                >
+                  <img 
+                    src="/images/logo/lhag-logo.png" 
+                    alt="Living Hope AG Logo" 
+                    className="object-contain" 
+                    style={{
+                      width: 'clamp(2.5rem, 3.5vw + 0.3rem, 3rem)',
+                      height: 'clamp(2.5rem, 3.5vw + 0.3rem, 3rem)'
+                    }}
+                  />
+                </div>
+                <div className="w-px h-6 bg-gradient-to-b from-transparent via-blue-400 to-transparent mx-3"></div>
                 Living Hope AG
               </Link>
             </div>
