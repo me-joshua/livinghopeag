@@ -728,14 +728,14 @@ const EventDetailPage = () => {
         {eventDetail.image_url ? (
           <div className="w-full h-48 md:h-56 lg:h-64 relative overflow-hidden">
             <img 
-              src={eventDetail.image_url ? `https://drive.google.com/thumbnail?sz=w800&id=${extractDriveFileId(eventDetail.image_url)}` : ''}
+              src={eventDetail.image_url ? `https://drive.google.com/uc?export=view&id=${extractDriveFileId(eventDetail.image_url)}` : ''}
               alt={eventDetail.title}
               className="w-full h-full object-cover"
               onError={(e) => {
-                // Try fallback URL first
+                // Fallback to thumbnail if full image fails
                 const fileId = extractDriveFileId(eventDetail.image_url);
-                if (fileId && !e.target.src.includes('googleusercontent')) {
-                  e.target.src = `https://lh3.googleusercontent.com/d/${fileId}=w800-h600-rw`;
+                if (fileId && !e.target.src.includes('thumbnail')) {
+                  e.target.src = `https://drive.google.com/thumbnail?sz=w1200&id=${fileId}`;
                 } else {
                   e.target.style.display = 'none';
                   e.target.nextSibling.style.display = 'flex';
@@ -2831,14 +2831,14 @@ Living Hope AG Team`;
                           {event.image_url ? (
                             <div className="w-full h-48 relative overflow-hidden">
                               <img 
-                                src={event.image_url ? `https://drive.google.com/thumbnail?sz=w400&id=${extractDriveFileId(event.image_url)}` : ''} 
+                                src={event.image_url ? `https://drive.google.com/uc?export=view&id=${extractDriveFileId(event.image_url)}` : ''} 
                                 alt={event.title}
                                 className="w-full h-full object-cover"
                                 onError={(e) => {
-                                  // Try fallback URL first
+                                  // Fallback to thumbnail if full image fails
                                   const fileId = extractDriveFileId(event.image_url);
-                                  if (fileId && !e.target.src.includes('googleusercontent')) {
-                                    e.target.src = `https://lh3.googleusercontent.com/d/${fileId}=w400-h300-rw`;
+                                  if (fileId && !e.target.src.includes('thumbnail')) {
+                                    e.target.src = `https://drive.google.com/thumbnail?sz=w800&id=${fileId}`;
                                   } else {
                                     e.target.style.display = 'none';
                                     e.target.nextSibling.style.display = 'flex';
@@ -2915,14 +2915,14 @@ Living Hope AG Team`;
                           {event.image_url ? (
                             <div className="w-full h-32 relative overflow-hidden">
                               <img 
-                                src={event.image_url ? `https://drive.google.com/thumbnail?sz=w300&id=${extractDriveFileId(event.image_url)}` : ''} 
+                                src={event.image_url ? `https://drive.google.com/uc?export=view&id=${extractDriveFileId(event.image_url)}` : ''} 
                                 alt={event.title}
                                 className="w-full h-full object-cover"
                                 onError={(e) => {
-                                  // Try fallback URL first
+                                  // Fallback to thumbnail if full image fails
                                   const fileId = extractDriveFileId(event.image_url);
-                                  if (fileId && !e.target.src.includes('googleusercontent')) {
-                                    e.target.src = `https://lh3.googleusercontent.com/d/${fileId}=w300-h200-rw`;
+                                  if (fileId && !e.target.src.includes('thumbnail')) {
+                                    e.target.src = `https://drive.google.com/thumbnail?sz=w800&id=${fileId}`;
                                   } else {
                                     e.target.style.display = 'none';
                                     e.target.nextSibling.style.display = 'flex';
