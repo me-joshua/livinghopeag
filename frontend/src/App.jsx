@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useLocation, useParams } from 'react-router-dom';
 import './App.css';
 import GalleryLightbox from './components/GalleryLightbox';
@@ -960,6 +960,31 @@ const AppContent = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  
+  // Refs for loading animation
+  const lettersRef = useRef([]);
+  const textContainerRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (isLoading && textContainerRef.current) {
+      const containerRect = textContainerRef.current.getBoundingClientRect();
+      
+      lettersRef.current.forEach((span, index) => {
+        if (span) {
+          const rect = span.getBoundingClientRect();
+          // Calculate distance from the letter's left edge to the container's left edge (the bar)
+          const distanceFromBar = rect.left - containerRect.left;
+          
+          // We want the letter to start fully to the left of the bar (hidden)
+          // So we move it left by (distanceFromBar + width of letter)
+          // This places the letter's right edge exactly at the bar's left edge (or slightly further left)
+          const slideDist = distanceFromBar + rect.width + 1; // +1 to ensure it's fully hidden but emerges instantly
+          
+          span.style.setProperty('--slide-dist', `-${slideDist}px`);
+        }
+      });
+    }
+  }, [isLoading]);
   
   // Contact form state
   const [formData, setFormData] = useState({
@@ -4688,12 +4713,39 @@ Living Hope AG Team`;
                 />
               </div>
             </div>
-            <div className="w-0.5 h-16 md:h-20 bg-gradient-to-b from-transparent via-gray-600 to-transparent mx-6 opacity-0 animate-fade-in-up" style={{animationDelay: '0.8s'}}></div>
-            <div className="opacity-0 animate-slide-in-left" style={{animationDelay: '1.2s'}}>
-              <h1 className="text-gray-800 font-bold" style={{
-                fontSize: 'clamp(1.5rem, 5vw + 0.5rem, 2.5rem)',
-                fontFamily: 'Montserrat, sans-serif'
-              }}>Living Hope AG</h1>
+            <div className="relative flex items-center">
+              <div className="w-[2px] h-16 md:h-20 bg-gradient-to-b from-transparent via-gray-600 to-transparent ml-6 mr-0 opacity-0 animate-fade-in-up" style={{animationDelay: '0.4s'}}></div>
+              <div className="relative pl-16 overflow-hidden" ref={textContainerRef}>
+                {/* Invisible placeholder to ensure stable layout width */}
+                <h1 className="opacity-0 font-bold whitespace-nowrap select-none" aria-hidden="true" style={{
+                  fontSize: 'clamp(1.5rem, 5vw + 0.5rem, 2.5rem)',
+                  fontFamily: 'Montserrat, sans-serif'
+                }}>
+                  Living Hope AG
+                </h1>
+                
+                {/* Actual animating text overlaid on top */}
+                <h1 className="text-gray-800 font-bold whitespace-nowrap absolute top-0 left-16" style={{
+                  fontSize: 'clamp(1.5rem, 5vw + 0.5rem, 2.5rem)',
+                  fontFamily: 'Montserrat, sans-serif'
+                }}>
+                  {['L','i','v','i','n','g',' ','H','o','p','e',' ','A','G'].map((letter, index) => {
+                    const reverseIndex = 13 - index; // G appears first (reverseIndex 0)
+                    return (
+                      <span 
+                        key={index}
+                        ref={el => lettersRef.current[index] = el}
+                        className="inline-block opacity-0 animate-slide-from-bar"
+                        style={{
+                          animationDelay: `${0.6 + (reverseIndex * 0.05)}s`
+                        }}
+                      >
+                        {letter === ' ' ? '\u00A0' : letter}
+                      </span>
+                    );
+                  })}
+                </h1>
+              </div>
             </div>
           </div>
         </div>

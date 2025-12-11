@@ -223,6 +223,34 @@ html {
   animation: fadeInUp 1s ease-out forwards;
 }
 
+/* Letters emerging from bar and sliding to position */
+@keyframes emergeFromBar {
+  0% {
+    opacity: 0;
+    transform: translateX(-150px) scale(0.6) rotateY(-45deg);
+    filter: blur(3px);
+  }
+  30% {
+    opacity: 0.6;
+    transform: translateX(-80px) scale(0.8) rotateY(-20deg);
+    filter: blur(2px);
+  }
+  70% {
+    opacity: 0.9;
+    transform: translateX(-20px) scale(0.95) rotateY(-5deg);
+    filter: blur(0.5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1) rotateY(0deg);
+    filter: blur(0px);
+  }
+}
+
+.animate-emerge-from-bar {
+  animation: emergeFromBar 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
 /* Slide Fade Up Animation */
 @keyframes slideFadeUp {
   from {
@@ -269,6 +297,22 @@ html {
 
 .slide-in-right {
   animation: slideInRight 0.6s ease-out;
+}
+
+/* New Animation: Slide from Bar Position */
+@keyframes slideFromBar {
+  0% {
+    opacity: 1;
+    transform: translateX(var(--slide-dist, -50px));
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-from-bar {
+  animation: slideFromBar 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
 /* Subtle Glow Animation */
