@@ -2366,7 +2366,7 @@ Living Hope AG Team`;
       </div>
 
       {/* Announcements Section */}
-      <BackgroundBeamsWithCollision className="py-16 relative z-10 flex-col justify-start h-auto min-h-[50vh]">
+      <BackgroundBeamsWithCollision className="pt-16 pb-8 relative z-10 flex-col justify-start h-auto min-h-0 md:min-h-0">
         <div className="absolute inset-0 pointer-events-none z-0">
           <Particles particleCount={15} particleBaseSize={100} speed={0.2} />
         </div>

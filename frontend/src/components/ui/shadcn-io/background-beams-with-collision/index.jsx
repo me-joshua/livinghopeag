@@ -14,49 +14,49 @@ export const BackgroundBeamsWithCollision = ({
     {
       initialX: 10,
       translateX: 10,
-      duration: 7,
+      duration: 28,
       repeatDelay: 3,
       delay: 2,
     },
     {
       initialX: 600,
       translateX: 600,
-      duration: 3,
+      duration: 12,
       repeatDelay: 3,
       delay: 4,
     },
     {
       initialX: 100,
       translateX: 100,
-      duration: 7,
+      duration: 28,
       repeatDelay: 7,
       className: "h-6",
     },
     {
       initialX: 400,
       translateX: 400,
-      duration: 5,
+      duration: 20,
       repeatDelay: 14,
       delay: 4,
     },
     {
       initialX: 800,
       translateX: 800,
-      duration: 11,
+      duration: 44,
       repeatDelay: 2,
       className: "h-20",
     },
     {
       initialX: 1000,
       translateX: 1000,
-      duration: 4,
+      duration: 16,
       repeatDelay: 2,
       className: "h-12",
     },
     {
       initialX: 1200,
       translateX: 1200,
-      duration: 6,
+      duration: 24,
       repeatDelay: 4,
       delay: 2,
       className: "h-6",
@@ -67,17 +67,18 @@ export const BackgroundBeamsWithCollision = ({
     <div
       ref={parentRef}
       className={cn(
-        "h-96 md:h-[40rem] bg-gradient-to-b from-white to-neutral-100 dark:from-neutral-950 dark:to-neutral-800 relative flex items-center w-full justify-center overflow-hidden",
-        // h-screen if you want bigger
+        "min-h-96 md:min-h-[40rem] bg-gradient-to-b from-white to-neutral-100 dark:from-neutral-950 dark:to-neutral-800 relative flex items-center w-full justify-center",
         className
       )}>
-      {beams.map((beam) => (
-        <CollisionMechanism
-          key={beam.initialX + "beam-idx"}
-          beamOptions={beam}
-          containerRef={containerRef}
-          parentRef={parentRef} />
-      ))}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        {beams.map((beam) => (
+          <CollisionMechanism
+            key={beam.initialX + "beam-idx"}
+            beamOptions={beam}
+            containerRef={containerRef}
+            parentRef={parentRef} />
+        ))}
+      </div>
       {children}
       <div
         ref={containerRef}
@@ -159,7 +160,7 @@ const CollisionMechanism = React.forwardRef(({ parentRef, containerRef, beamOpti
         }}
         variants={{
           animate: {
-            translateY: beamOptions.translateY || "1800px",
+            translateY: beamOptions.translateY || "10000px",
             translateX: beamOptions.translateX || "0px",
             rotate: beamOptions.rotate || 0,
           },
