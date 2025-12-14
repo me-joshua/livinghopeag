@@ -1,6 +1,6 @@
 /* Professional Living Hope AG Styles with Elegant Animations */
 
-/* Animated Geometric Pattern Background */
+/* Abstract Fluid Background */
 .geometric-pattern {
   position: absolute;
   top: 0;
@@ -9,56 +9,65 @@
   height: 100%;
   overflow: hidden;
   z-index: 0;
-  opacity: 0.03;
+  opacity: 1;
 }
 
 .geometric-pattern::before {
   content: '';
   position: absolute;
+  top: -50%;
+  left: -50%;
   width: 200%;
   height: 200%;
-  background-image: 
-    linear-gradient(30deg, #3b82f6 12%, transparent 12.5%, transparent 87%, #3b82f6 87.5%, #3b82f6),
-    linear-gradient(150deg, #3b82f6 12%, transparent 12.5%, transparent 87%, #3b82f6 87.5%, #3b82f6),
-    linear-gradient(30deg, #3b82f6 12%, transparent 12.5%, transparent 87%, #3b82f6 87.5%, #3b82f6),
-    linear-gradient(150deg, #3b82f6 12%, transparent 12.5%, transparent 87%, #3b82f6 87.5%, #3b82f6),
-    linear-gradient(60deg, #8b5cf677 25%, transparent 25.5%, transparent 75%, #8b5cf677 75%, #8b5cf677),
-    linear-gradient(60deg, #8b5cf677 25%, transparent 25.5%, transparent 75%, #8b5cf677 75%, #8b5cf677);
-  background-size: 80px 140px;
-  background-position: 0 0, 0 0, 40px 70px, 40px 70px, 0 0, 40px 70px;
-  animation: geometricMove 20s linear infinite;
+  background: radial-gradient(circle at 50% 50%, 
+    rgba(59, 130, 246, 0.15) 0%, 
+    rgba(139, 92, 246, 0.15) 25%, 
+    rgba(14, 165, 233, 0.15) 50%, 
+    transparent 70%);
+  animation: fluidSpin 30s linear infinite;
+  filter: blur(60px);
 }
 
-@keyframes geometricMove {
-  0% {
-    transform: translate(0, 0);
-  }
-  100% {
-    transform: translate(80px, 140px);
-  }
+.geometric-pattern::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle at 50% 50%, 
+    rgba(236, 72, 153, 0.1) 0%, 
+    rgba(244, 114, 182, 0.1) 30%, 
+    rgba(167, 139, 250, 0.1) 60%, 
+    transparent 80%);
+  animation: fluidSpinReverse 40s linear infinite;
+  filter: blur(80px);
 }
 
-/* Modern Grid Pattern */
+@keyframes fluidSpin {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.1); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+@keyframes fluidSpinReverse {
+  0% { transform: rotate(360deg) scale(1.1); }
+  50% { transform: rotate(180deg) scale(0.9); }
+  100% { transform: rotate(0deg) scale(1.1); }
+}
+
+/* Abstract Noise Texture */
 .grid-pattern {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background-image: 
-    linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px);
-  background-size: 50px 50px;
-  animation: gridMove 30s linear infinite;
-}
-
-@keyframes gridMove {
-  0% {
-    background-position: 0 0;
-  }
-  100% {
-    background-position: 50px 50px;
-  }
+  opacity: 0.4;
+  z-index: 1;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.15'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  pointer-events: none;
 }
 
 /* Hero Image Transitions - Crossfade Effect */

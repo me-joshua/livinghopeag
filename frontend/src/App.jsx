@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useLocation,
 import './App.css';
 import GalleryLightbox from './components/GalleryLightbox';
 import Particles from './components/Particles';
+import { BackgroundBeamsWithCollision } from './components/ui/shadcn-io/background-beams-with-collision';
 
 // API Base URL - use environment variable or fallback to localhost
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8001';
@@ -2365,28 +2366,11 @@ Living Hope AG Team`;
       </div>
 
       {/* Announcements Section */}
-      <div className="bg-gray-50 py-16 relative z-10">
-        {/* Particles for all white space areas starting from announcements */}
-        <div style={{ 
-          width: '100%', 
-          height: 'calc(100vh - 64px)', // Cover from announcements to bottom
-          position: 'absolute', 
-          top: '0', 
-          left: '0', 
-          zIndex: 0, 
-          pointerEvents: 'none' 
-        }}>
-          <Particles
-            particleColors={['#000000', '#000000ff']}
-            particleCount={15}
-            spread={10}
-            speed={0.5}
-            particleBaseSize={200}
-            alphaParticles={true}
-            disableRotation={false}
-          />
+      <BackgroundBeamsWithCollision className="py-16 relative z-10 flex-col justify-start h-auto min-h-[50vh]">
+        <div className="absolute inset-0 pointer-events-none z-0">
+          <Particles particleCount={15} particleBaseSize={100} speed={0.2} />
         </div>
-        <div className="max-w-7xl mx-auto px-4 relative z-10">
+        <div className="max-w-7xl mx-auto px-4 relative z-10 w-full">
           <div className="flex justify-between items-center mb-8 md:mb-12">
             <h2 className="font-bold text-gray-800 fade-in" style={{
               fontSize: 'clamp(1.5rem, 5vw + 0.5rem, 2.5rem)',
@@ -2466,7 +2450,7 @@ Living Hope AG Team`;
             </div>
           )}
         </div>
-      </div>
+      </BackgroundBeamsWithCollision>
     </div>
   );
 
@@ -2496,12 +2480,8 @@ Living Hope AG Team`;
   };
 
   const renderSermons = () => (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50 py-8 md:py-16 relative overflow-hidden">
-      {/* Animated Geometric Pattern Background */}
-      <div className="geometric-pattern"></div>
-      <div className="grid-pattern"></div>
-      
-      <div className="max-w-7xl mx-auto px-4 md:px-6 relative z-10">
+    <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-start py-8 md:py-16">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 relative z-10 w-full">
         <h2 className="font-bold text-center mb-6 md:mb-12 modern-heading fade-scale" style={{
           fontSize: 'clamp(1.5rem, 5vw + 0.5rem, 2.5rem)'
         }}>
@@ -2595,12 +2575,12 @@ Living Hope AG Team`;
           </div>
         )}
       </div>
-    </div>
+    </BackgroundBeamsWithCollision>
   );
 
   const renderAnnouncements = () => (
-    <div className="min-h-screen bg-gray-50 py-8 md:py-16">
-      <div className="max-w-7xl mx-auto px-4 md:px-6">
+    <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-start py-8 md:py-16">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 w-full">
         <div className="text-center mb-12 fade-in">
           <h2 className="font-bold mb-4 md:mb-6 text-gray-800" style={{
             fontSize: 'clamp(1.25rem, 4vw + 0.5rem, 2.5rem)'
@@ -2663,16 +2643,12 @@ Living Hope AG Team`;
           </div>
         )}
       </div>
-    </div>
+    </BackgroundBeamsWithCollision>
   );
 
   const renderAbout = () => (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50 py-8 md:py-12 lg:py-16 relative overflow-hidden">
-      {/* Animated Geometric Pattern Background */}
-      <div className="geometric-pattern"></div>
-      <div className="grid-pattern"></div>
-      
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 relative z-10">
+    <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-start py-8 md:py-12 lg:py-16">
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 relative z-10 w-full">
         <div className="text-center mb-8 md:mb-12 lg:mb-16 fade-scale">
           <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-4 md:mb-6 modern-heading leading-tight">
             About Living Hope AG
@@ -2778,16 +2754,12 @@ Living Hope AG Team`;
           </div>
         </div>
       </div>
-    </div>
+    </BackgroundBeamsWithCollision>
   );
 
   const renderEvents = () => (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-blue-50 py-8 md:py-16 relative overflow-hidden">
-      {/* Animated Geometric Pattern Background */}
-      <div className="geometric-pattern"></div>
-      <div className="grid-pattern"></div>
-      
-      <div className="max-w-7xl mx-auto px-4 md:px-6 relative z-10">
+    <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-start py-8 md:py-16">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 relative z-10 w-full">
         <h2 className="font-bold text-center mb-12 modern-heading fade-scale" style={{
           fontSize: 'clamp(1.5rem, 5vw + 0.5rem, 2.5rem)'
         }}>
@@ -2961,16 +2933,12 @@ Living Hope AG Team`;
         )}
 
       </div>
-    </div>
+    </BackgroundBeamsWithCollision>
   );
 
   const renderGive = () => (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-white py-8 md:py-12 lg:py-16 relative overflow-hidden">
-      {/* Animated Geometric Pattern Background */}
-      <div className="geometric-pattern"></div>
-      <div className="grid-pattern"></div>
-      
-      <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 relative z-10">
+    <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-start py-8 md:py-12 lg:py-16">
+      <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 relative z-10 w-full">
         {/* Hero Section */}
         <div className="text-center mb-8 md:mb-12 lg:mb-16 fade-scale">
           <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-3 md:mb-4 lg:mb-6 modern-heading leading-tight px-2">
@@ -3097,16 +3065,12 @@ Living Hope AG Team`;
           </div>
         </div>
       </div>
-    </div>
+    </BackgroundBeamsWithCollision>
   );
 
   const renderContact = () => (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50 py-8 md:py-12 lg:py-16 relative overflow-hidden">
-      {/* Animated Geometric Pattern Background */}
-      <div className="geometric-pattern"></div>
-      <div className="grid-pattern"></div>
-      
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 relative z-10">
+    <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-start py-8 md:py-12 lg:py-16">
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 relative z-10 w-full">
         <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-center mb-8 md:mb-12 modern-heading fade-scale">
           Contact Us
         </h2>
@@ -3382,16 +3346,12 @@ Living Hope AG Team`;
           </div>
         </div>
       </div>
-    </div>
+    </BackgroundBeamsWithCollision>
   );
 
   const renderKnowGod = () => (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 py-8 md:py-16 relative overflow-hidden">
-      {/* Animated Geometric Pattern Background */}
-      <div className="geometric-pattern"></div>
-      <div className="grid-pattern"></div>
-      
-      <div className="max-w-4xl mx-auto px-4 md:px-6 relative z-10">
+    <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-start py-8 md:py-16">
+      <div className="max-w-4xl mx-auto px-4 md:px-6 relative z-10 w-full">
         <div className="text-center mb-8 md:mb-12 fade-scale">
           <h2 className="font-bold mb-4 md:mb-6 modern-heading" style={{
             fontSize: 'clamp(1.5rem, 5vw + 0.5rem, 2.5rem)'
@@ -3490,13 +3450,13 @@ Living Hope AG Team`;
           </div>
         </div>
       </div>
-    </div>
+    </BackgroundBeamsWithCollision>
   );
 
   // Admin login page
   const renderAdminLogin = () => (
-    <div className="min-h-screen bg-gray-50 py-16 flex items-center justify-center">
-      <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8">
+    <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-center py-16">
+      <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8 relative z-10">
         <div className="text-center mb-8">
           <Shield className="h-12 w-12 mx-auto text-blue-600 mb-4" />
           <h2 className="text-3xl font-bold text-gray-800">Admin Access</h2>
@@ -3554,13 +3514,13 @@ Living Hope AG Team`;
           </button>
         </form>
       </div>
-    </div>
+    </BackgroundBeamsWithCollision>
   );
 
   // Admin dashboard
   const renderAdminDashboard = () => (
-    <div className="min-h-screen bg-gray-50 py-8 overflow-y-auto">
-      <div className="max-w-7xl mx-auto px-4 space-y-8">
+    <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-start py-8 overflow-y-auto">
+      <div className="max-w-7xl mx-auto px-4 space-y-8 w-full relative z-10">
         <div className="flex justify-between items-center">
           <div>
             <h2 className="text-4xl font-bold text-gray-800">Admin Dashboard</h2>
@@ -4694,10 +4654,8 @@ Living Hope AG Team`;
           )}
         </div>
       </div>
-    </div>
+    </BackgroundBeamsWithCollision>
   );
-
-
 
   if (isLoading) {
     return (
