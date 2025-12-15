@@ -1,7 +1,6 @@
 {
   "buildCommand": "npm install && npm run build",
   "outputDirectory": "build",
-  "cleanUrls": true,
   "framework": "vite",
   "rewrites": [
     {

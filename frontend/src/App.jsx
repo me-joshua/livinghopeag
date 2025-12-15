@@ -964,17 +964,23 @@ const AppContent = () => {
   
   // Strip tracking parameters from URL
   useEffect(() => {
-    const searchParams = new URLSearchParams(location.search);
+    // Use window.location directly to avoid router dependencies and loops
+    const currentUrl = new URL(window.location.href);
+    const searchParams = currentUrl.searchParams;
     const trackingParams = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'fbclid', 'gclid'];
+    
     const hasTrackingParams = trackingParams.some(param => searchParams.has(param));
     
     if (hasTrackingParams) {
       trackingParams.forEach(param => searchParams.delete(param));
-      const newSearch = searchParams.toString();
-      const newUrl = location.pathname + (newSearch ? `?${newSearch}` : '') + location.hash;
-      window.location.replace(newUrl);
+      
+      // Construct new URL without the tracking params
+      const newUrl = `${currentUrl.pathname}${searchParams.toString() ? '?' + searchParams.toString() : ''}${currentUrl.hash}`;
+      
+      // Replace current history entry without triggering a reload or router navigation
+      window.history.replaceState(window.history.state, '', newUrl);
     }
-  }, [location]);
+  }, []); // Run only once on component mount
   
   // Refs for loading animation
   const lettersRef = useRef([]);
