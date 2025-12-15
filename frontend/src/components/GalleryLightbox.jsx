@@ -183,10 +183,10 @@ const GalleryLightbox = ({ files, initialIndex = 0, onClose, loadedThumbnails, t
         {/* Previous Button */}
         <button
           onClick={handlePrevious}
-          className="absolute left-4 z-10 p-3 bg-black bg-opacity-50 hover:bg-opacity-70 rounded-full transition-all transform hover:scale-110"
+          className="absolute z-20 p-2 md:p-3 bg-black bg-opacity-50 hover:bg-opacity-70 rounded-full transition-all transform hover:scale-110 left-1/2 -translate-x-[120%] bottom-2 md:left-4 md:bottom-auto md:top-1/2 md:translate-x-0 md:-translate-y-1/2"
           title="Previous (←)"
         >
-          <ChevronLeft className="h-8 w-8 text-white" />
+          <ChevronLeft className="h-6 w-6 md:h-8 md:w-8 text-white" />
         </button>
 
         {/* Media Display */}
@@ -254,10 +254,10 @@ const GalleryLightbox = ({ files, initialIndex = 0, onClose, loadedThumbnails, t
         {/* Next Button */}
         <button
           onClick={handleNext}
-          className="absolute right-4 z-10 p-3 bg-black bg-opacity-50 hover:bg-opacity-70 rounded-full transition-all transform hover:scale-110"
+          className="absolute z-20 p-2 md:p-3 bg-black bg-opacity-50 hover:bg-opacity-70 rounded-full transition-all transform hover:scale-110 right-1/2 translate-x-[120%] bottom-2 md:right-4 md:bottom-auto md:top-1/2 md:translate-x-0 md:-translate-y-1/2"
           title="Next (→)"
         >
-          <ChevronRight className="h-8 w-8 text-white" />
+          <ChevronRight className="h-6 w-6 md:h-8 md:w-8 text-white" />
         </button>
       </div>
 

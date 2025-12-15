@@ -2425,7 +2425,7 @@ Living Hope AG Team`;
                 const iconColor = iconConfig.color;
                 
                 return (
-                  <div key={announcement.id} className="bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-6 card-hover stagger-animation relative">
+                  <div key={announcement.id} className="bg-white/80 backdrop-blur-sm rounded-lg shadow-lg p-6 card-hover stagger-animation relative">
                     {isNewAnnouncement(announcement.date) && (
                       <div className="absolute top-4 right-4 bg-red-500 text-white px-2 py-1 rounded-full text-xs font-bold animate-pulse">
                         NEW
@@ -2618,7 +2618,7 @@ Living Hope AG Team`;
               const iconColor = iconConfig.color;
               
               return (
-                <div key={announcement.id} className="bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-6 card-hover stagger-animation relative">
+                <div key={announcement.id} className="bg-white/80 backdrop-blur-sm rounded-lg shadow-lg p-6 card-hover stagger-animation relative">
                   {isNewAnnouncement(announcement.date) && (
                     <div className="absolute top-4 right-4 bg-red-500 text-white px-2 py-1 rounded-full text-xs font-bold animate-pulse">
                       NEW
@@ -3419,7 +3419,7 @@ Living Hope AG Team`;
           <p className="text-sm md:text-base text-gray-700 mb-4 md:mb-6 text-center font-medium">
             If you want to accept Jesus Christ as your Lord and Savior, you can pray this prayer:
           </p>
-          <div className="bg-gradient-to-br from-blue-50 to-purple-50 p-4 md:p-6 rounded-xl border-l-4 border-blue-600 pulse-glow">
+          <div className="bg-gradient-to-br from-blue-50/80 to-purple-50/80 backdrop-blur-sm p-4 md:p-6 rounded-xl border-l-4 border-blue-600 pulse-glow">
             <p className="text-sm md:text-base text-gray-800 italic leading-relaxed font-medium">
               "Dear God, I know that I am a sinner and I need Your forgiveness. I believe that Jesus Christ died for my sins and rose from the dead. I want to turn from my sins and invite Jesus to come into my heart and life. I want to trust and follow Him as my Lord and Savior. In Jesus' name, Amen."
             </p>
@@ -3456,7 +3456,7 @@ Living Hope AG Team`;
   // Admin login page
   const renderAdminLogin = () => (
     <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-center py-16">
-      <div className="max-w-md w-full bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-8 relative z-10">
+      <div className="max-w-md w-full bg-white/80 backdrop-blur-sm rounded-lg shadow-lg p-8 relative z-10">
         <div className="text-center mb-8">
           <Shield className="h-12 w-12 mx-auto text-blue-600 mb-4" />
           <h2 className="text-3xl font-bold text-gray-800">Admin Access</h2>
@@ -3536,7 +3536,7 @@ Living Hope AG Team`;
         </div>
         
         {/* Contact Messages Section */}
-        <div className="bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-6">
+        <div className="bg-white/80 backdrop-blur-sm rounded-lg shadow-lg p-6">
           <div className="flex justify-between items-center mb-6">
             <h3 className="text-2xl font-bold text-gray-800">Contact Messages</h3>
             <div className="flex gap-2">
@@ -3647,7 +3647,7 @@ Living Hope AG Team`;
         </div>
         
         {/* Announcements Management Section */}
-        <div className="bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-6">
+        <div className="bg-white/80 backdrop-blur-sm rounded-lg shadow-lg p-6">
           <div className="flex justify-between items-center mb-6">
             <h3 className="text-2xl font-bold text-gray-800">Manage Announcements</h3>
             <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">
@@ -3893,7 +3893,7 @@ Living Hope AG Team`;
         </div>
         
         {/* Media Management Section */}
-        <div className="bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-6">
+        <div className="bg-white/80 backdrop-blur-sm rounded-lg shadow-lg p-6">
           <div className="flex justify-between items-center mb-6">
             <h3 className="text-2xl font-bold text-gray-800">Manage Media</h3>
             <span className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
