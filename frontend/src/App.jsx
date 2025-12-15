@@ -2618,7 +2618,7 @@ Living Hope AG Team`;
               const iconColor = iconConfig.color;
               
               return (
-                <div key={announcement.id} className="bg-white rounded-lg shadow-lg p-6 card-hover stagger-animation relative">
+                <div key={announcement.id} className="bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-6 card-hover stagger-animation relative">
                   {isNewAnnouncement(announcement.date) && (
                     <div className="absolute top-4 right-4 bg-red-500 text-white px-2 py-1 rounded-full text-xs font-bold animate-pulse">
                       NEW
@@ -3456,7 +3456,7 @@ Living Hope AG Team`;
   // Admin login page
   const renderAdminLogin = () => (
     <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-center py-16">
-      <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8 relative z-10">
+      <div className="max-w-md w-full bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-8 relative z-10">
         <div className="text-center mb-8">
           <Shield className="h-12 w-12 mx-auto text-blue-600 mb-4" />
           <h2 className="text-3xl font-bold text-gray-800">Admin Access</h2>
@@ -3536,7 +3536,7 @@ Living Hope AG Team`;
         </div>
         
         {/* Contact Messages Section */}
-        <div className="bg-white rounded-lg shadow-lg p-6">
+        <div className="bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-6">
           <div className="flex justify-between items-center mb-6">
             <h3 className="text-2xl font-bold text-gray-800">Contact Messages</h3>
             <div className="flex gap-2">
@@ -3558,7 +3558,7 @@ Living Hope AG Team`;
             <div className="space-y-4">
               {contactMessages.map((message) => (
                 <div key={message.id} className={`border-2 rounded-xl p-6 hover:shadow-lg transition-all duration-300 ${
-                  message.isread ? 'border-gray-200 bg-white' : 'border-blue-400 bg-gradient-to-br from-blue-50 to-white shadow-lg'
+                  message.isread ? 'border-gray-200 bg-white/50' : 'border-blue-400 bg-gradient-to-br from-blue-50/50 to-white/50 shadow-lg'
                 }`}>
                   <div className="flex justify-between items-start mb-4">
                     <div className="flex-1">
@@ -3647,7 +3647,7 @@ Living Hope AG Team`;
         </div>
         
         {/* Announcements Management Section */}
-        <div className="bg-white rounded-lg shadow-lg p-6">
+        <div className="bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-6">
           <div className="flex justify-between items-center mb-6">
             <h3 className="text-2xl font-bold text-gray-800">Manage Announcements</h3>
             <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">
@@ -3757,7 +3757,7 @@ Living Hope AG Team`;
                 const iconColor = iconConfig.color;
                 
                 return (
-                  <div key={announcement.id} className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors duration-200">
+                  <div key={announcement.id} className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50/50 transition-colors duration-200">
                     {editingAnnouncement === announcement.id ? (
                       // Edit Mode
                       <form onSubmit={handleEditAnnouncement} className="space-y-4">
@@ -3893,7 +3893,7 @@ Living Hope AG Team`;
         </div>
         
         {/* Media Management Section */}
-        <div className="bg-white rounded-lg shadow-lg p-6">
+        <div className="bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-6">
           <div className="flex justify-between items-center mb-6">
             <h3 className="text-2xl font-bold text-gray-800">Manage Media</h3>
             <span className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
