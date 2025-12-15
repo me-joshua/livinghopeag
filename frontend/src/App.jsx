@@ -4663,28 +4663,28 @@ Living Hope AG Team`;
         <div className="text-center">
           <div className="flex items-center justify-center mb-4">
             <div className="opacity-0 animate-slide-in-left" style={{animationDelay: '0.2s'}}>
-              <div className="h-32 w-32 md:h-40 md:w-40 rounded-full bg-white flex items-center justify-center overflow-hidden gentle-pulse">
+              <div className="h-20 w-20 md:h-40 md:w-40 rounded-full bg-white flex items-center justify-center overflow-hidden gentle-pulse">
                 <img 
                   src="/images/logo/lhag-logo.png" 
                   alt="Living Hope AG Logo" 
-                  className="h-28 w-28 md:h-36 md:w-36 object-contain"
+                  className="h-16 w-16 md:h-36 md:w-36 object-contain"
                 />
               </div>
             </div>
             <div className="relative flex items-center">
-              <div className="w-[2px] h-16 md:h-20 bg-gradient-to-b from-transparent via-gray-600 to-transparent ml-6 mr-0 opacity-0 animate-fade-in-up" style={{animationDelay: '0.4s'}}></div>
-              <div className="relative pl-16 overflow-hidden" ref={textContainerRef}>
+              <div className="w-[2px] h-12 md:h-20 bg-gradient-to-b from-transparent via-gray-600 to-transparent ml-3 md:ml-6 mr-0 opacity-0 animate-fade-in-up" style={{animationDelay: '0.4s'}}></div>
+              <div className="relative pl-6 md:pl-16 overflow-hidden" ref={textContainerRef}>
                 {/* Invisible placeholder to ensure stable layout width */}
                 <h1 className="opacity-0 font-bold whitespace-nowrap select-none" aria-hidden="true" style={{
-                  fontSize: 'clamp(1.5rem, 5vw + 0.5rem, 2.5rem)',
+                  fontSize: 'clamp(1.2rem, 4vw + 0.5rem, 2.5rem)',
                   fontFamily: 'Montserrat, sans-serif'
                 }}>
                   Living Hope AG
                 </h1>
                 
                 {/* Actual animating text overlaid on top */}
-                <h1 className="text-gray-800 font-bold whitespace-nowrap absolute top-0 left-16" style={{
-                  fontSize: 'clamp(1.5rem, 5vw + 0.5rem, 2.5rem)',
+                <h1 className="text-gray-800 font-bold whitespace-nowrap absolute top-0 left-6 md:left-16" style={{
+                  fontSize: 'clamp(1.2rem, 4vw + 0.5rem, 2.5rem)',
                   fontFamily: 'Montserrat, sans-serif'
                 }}>
                   {['L','i','v','i','n','g',' ','H','o','p','e',' ','A','G'].map((letter, index) => {
