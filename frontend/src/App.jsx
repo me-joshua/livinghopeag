@@ -964,21 +964,25 @@ const AppContent = () => {
   
   // Strip tracking parameters from URL
   useEffect(() => {
-    // Use window.location directly to avoid router dependencies and loops
-    const currentUrl = new URL(window.location.href);
-    const searchParams = currentUrl.searchParams;
-    const trackingParams = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'fbclid', 'gclid'];
-    
-    const hasTrackingParams = trackingParams.some(param => searchParams.has(param));
-    
-    if (hasTrackingParams) {
-      trackingParams.forEach(param => searchParams.delete(param));
+    try {
+      // Use window.location directly to avoid router dependencies and loops
+      const currentUrl = new URL(window.location.href);
+      const searchParams = currentUrl.searchParams;
+      const trackingParams = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'fbclid', 'gclid'];
       
-      // Construct new URL without the tracking params
-      const newUrl = `${currentUrl.pathname}${searchParams.toString() ? '?' + searchParams.toString() : ''}${currentUrl.hash}`;
+      const hasTrackingParams = trackingParams.some(param => searchParams.has(param));
       
-      // Replace current history entry without triggering a reload or router navigation
-      window.history.replaceState(window.history.state, '', newUrl);
+      if (hasTrackingParams) {
+        trackingParams.forEach(param => searchParams.delete(param));
+        
+        // Construct new URL without the tracking params
+        const newUrl = `${currentUrl.pathname}${searchParams.toString() ? '?' + searchParams.toString() : ''}${currentUrl.hash}`;
+        
+        // Replace current history entry without triggering a reload or router navigation
+        window.history.replaceState(window.history.state, '', newUrl);
+      }
+    } catch (error) {
+      console.error('Error stripping tracking parameters:', error);
     }
   }, []); // Run only once on component mount
   
