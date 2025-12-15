@@ -1,7 +1,17 @@
 {
   "buildCommand": "npm install && npm run build",
   "outputDirectory": "build",
+  "cleanUrls": true,
+  "framework": "vite",
   "rewrites": [
+    {
+      "source": "/assets/(.*)",
+      "destination": "/assets/$1"
+    },
+    {
+      "source": "/images/(.*)",
+      "destination": "/images/$1"
+    },
     {
       "source": "/(.*)",
       "destination": "/index.html"

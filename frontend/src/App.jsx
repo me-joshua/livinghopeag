@@ -971,10 +971,10 @@ const AppContent = () => {
     if (hasTrackingParams) {
       trackingParams.forEach(param => searchParams.delete(param));
       const newSearch = searchParams.toString();
-      const newUrl = location.pathname + (newSearch ? `?${newSearch}` : '');
-      navigate(newUrl, { replace: true });
+      const newUrl = location.pathname + (newSearch ? `?${newSearch}` : '') + location.hash;
+      window.location.replace(newUrl);
     }
-  }, [location, navigate]);
+  }, [location]);
   
   // Refs for loading animation
   const lettersRef = useRef([]);
