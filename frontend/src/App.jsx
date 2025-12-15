@@ -962,6 +962,20 @@ const AppContent = () => {
   const navigate = useNavigate();
   const location = useLocation();
   
+  // Strip tracking parameters from URL
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    const trackingParams = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'fbclid', 'gclid'];
+    const hasTrackingParams = trackingParams.some(param => searchParams.has(param));
+    
+    if (hasTrackingParams) {
+      trackingParams.forEach(param => searchParams.delete(param));
+      const newSearch = searchParams.toString();
+      const newUrl = location.pathname + (newSearch ? `?${newSearch}` : '');
+      navigate(newUrl, { replace: true });
+    }
+  }, [location, navigate]);
+  
   // Refs for loading animation
   const lettersRef = useRef([]);
   const textContainerRef = useRef(null);
