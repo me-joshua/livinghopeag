@@ -59,15 +59,17 @@ app.use((err, req, res, next) => {
 const PORT = process.env.SERVER_PORT || 8001;
 const HOST = process.env.SERVER_HOST || '0.0.0.0';
 
-app.listen(PORT, HOST, () => {
-  console.log(`\n🚀 Server running on http://${HOST}:${PORT}`);
-  console.log(`📝 Environment: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`🌐 CORS enabled for: ${corsOrigins.join(', ')}`);
-  console.log(`\nAPI Endpoints:`);
-  console.log(`  - Health Check: http://${HOST}:${PORT}/health`);
-  console.log(`  - Admin Login: http://${HOST}:${PORT}/api/admin/login`);
-  console.log(`  - Public API: http://${HOST}:${PORT}/api/*`);
-  console.log(`\nPress Ctrl+C to stop the server\n`);
-});
+if (require.main === module) {
+  app.listen(PORT, HOST, () => {
+    console.log(`\n🚀 Server running on http://${HOST}:${PORT}`);
+    console.log(`📝 Environment: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`🌐 CORS enabled for: ${corsOrigins.join(', ')}`);
+    console.log(`\nAPI Endpoints:`);
+    console.log(`  - Health Check: http://${HOST}:${PORT}/health`);
+    console.log(`  - Admin Login: http://${HOST}:${PORT}/api/admin/login`);
+    console.log(`  - Public API: http://${HOST}:${PORT}/api/*`);
+    console.log(`\nPress Ctrl+C to stop the server\n`);
+  });
+}
 
 module.exports = app;
