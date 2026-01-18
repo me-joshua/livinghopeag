@@ -268,6 +268,7 @@ const GalleryLightbox = ({ files, initialIndex = 0, onClose, loadedThumbnails, t
             <ThumbnailStripItem
               key={file.id}
               file={file}
+              thumbnailUrl={file.thumbnail || getImageUrl(file)}
               index={index}
               isActive={index === currentIndex}
               onClick={() => handleThumbnailClick(index)}
@@ -282,7 +283,7 @@ const GalleryLightbox = ({ files, initialIndex = 0, onClose, loadedThumbnails, t
 };
 
 // Thumbnail strip component with shared cache - no loading flash
-const ThumbnailStripItem = ({ file, index, isActive, onClick, isLoaded, cache }) => {
+const ThumbnailStripItem = ({ file, thumbnailUrl, index, isActive, onClick, isLoaded, cache }) => {
   const [imageLoaded, setImageLoaded] = useState(isLoaded || false);
 
   // Use shared cache to avoid reloading
@@ -294,9 +295,9 @@ const ThumbnailStripItem = ({ file, index, isActive, onClick, isLoaded, cache })
       const img = new window.Image();
       img.onload = () => setImageLoaded(true);
       img.onerror = () => console.warn('Failed to load thumbnail for lightbox nav:', file.id);
-      img.src = file.thumbnail;
+      img.src = thumbnailUrl;
     }
-  }, [file.thumbnail, isLoaded]);
+  }, [thumbnailUrl, isLoaded]);
 
   return (
     <button
@@ -309,7 +310,7 @@ const ThumbnailStripItem = ({ file, index, isActive, onClick, isLoaded, cache })
     >
       {/* Always show image, control opacity to prevent flash */}
       <img
-        src={file.thumbnail}
+        src={thumbnailUrl}
         alt={`Thumbnail ${index + 1}`}
         className={`w-full h-full object-cover transition-opacity duration-200 ${
           imageLoaded ? 'opacity-100' : 'opacity-20'

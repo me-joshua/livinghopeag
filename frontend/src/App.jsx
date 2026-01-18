@@ -959,6 +959,11 @@ const AppContent = () => {
   const [isEventsLoading, setIsEventsLoading] = useState(true);
   const [isAnnouncementsLoading, setIsAnnouncementsLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  
+  // Main Gallery State
+  const [isMainGalleryLightboxOpen, setIsMainGalleryLightboxOpen] = useState(false);
+  const [mainGalleryLightboxIndex, setMainGalleryLightboxIndex] = useState(0);
+
   const navigate = useNavigate();
   const location = useLocation();
   
@@ -2283,8 +2288,9 @@ Living Hope AG Team`;
   const navigation = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'knowgod', label: 'Know God', icon: Cross },
-    { id: 'media', label: 'Media', icon: Video },  // Changed ID from 'sermons' to 'media'
+    { id: 'media', label: 'Media', icon: Video },
     { id: 'events', label: 'Events', icon: Calendar },
+    { id: 'gallery', label: 'Gallery', icon: ImageIcon },
     { id: 'give', label: 'Give', icon: Heart },
     { id: 'contact', label: 'Contact', icon: Phone },
     { id: 'about', label: 'About', icon: Info }
@@ -2304,6 +2310,68 @@ Living Hope AG Team`;
           }}
         />
       ))}
+    </div>
+  );
+
+  // Dynamically import gallery images
+  const galleryModules = import.meta.glob('./assets/gallery/*.{png,jpg,jpeg,svg,webp}', { eager: true });
+  
+  const galleryImages = Object.entries(galleryModules).map(([path, module], index) => {
+    return {
+      id: index + 1,
+      url: module.default,
+      type: 'image',
+      alt: path.split('/').pop().split('.')[0]
+    };
+  });
+
+  const renderGallery = () => (
+    <div className="min-h-screen pt-20 pb-16 bg-gray-50 section-enter">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-12">
+          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4 font-serif relative inline-block">
+            Our Gallery
+            <div className="absolute -bottom-2 left-0 w-full h-1 bg-gradient-to-r from-blue-400 to-purple-500 transform scale-x-0 animate-scale-x"></div>
+          </h1>
+          <p className="text-lg text-gray-600 max-w-2xl mx-auto mt-4">
+            Glimpses of life and fellowship at Living Hope AG.
+          </p>
+        </div>
+
+        {/* Masonry-like Grid using Tailwind columns */}
+        <div className="columns-1 sm:columns-2 md:columns-3 gap-4 space-y-4">
+          {galleryImages.map((image, index) => (
+            <div 
+              key={image.id}
+              className="break-inside-avoid rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer group bg-white relative"
+              onClick={() => {
+                setMainGalleryLightboxIndex(index);
+                setIsMainGalleryLightboxOpen(true);
+              }}
+            >
+              <img 
+                src={image.url} 
+                alt={image.alt} 
+                className="w-full h-auto transform group-hover:scale-105 transition-transform duration-500"
+                loading="lazy"
+              />
+              <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-opacity duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
+                <div className="bg-white/90 p-2 rounded-full shadow-lg transform scale-0 group-hover:scale-110 transition-transform duration-300 delay-100">
+                  <ImageIcon className="h-6 w-6 text-blue-600" />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {isMainGalleryLightboxOpen && (
+          <GalleryLightbox 
+            files={galleryImages}
+            initialIndex={mainGalleryLightboxIndex}
+            onClose={() => setIsMainGalleryLightboxOpen(false)}
+          />
+        )}
+      </div>
     </div>
   );
 
@@ -4870,6 +4938,7 @@ Living Hope AG Team`;
           <Route path="/about" element={renderAbout()} />
           <Route path="/events" element={renderEvents()} />
           <Route path="/events/:eventId" element={<EventDetailPage />} />
+          <Route path="/gallery" element={renderGallery()} />
           <Route path="/give" element={renderGive()} />
           <Route path="/contact" element={renderContact()} />
           <Route path="/knowgod" element={renderKnowGod()} />
