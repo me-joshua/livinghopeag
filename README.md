@@ -1,5 +1,5 @@
 # Living Hope AG Church Website
-
+www.livinghopeagoman.com
 A modern, responsive church website built with React and Node.js, featuring dynamic content management, event handling, gallery integration, and beautiful particle animations.
 
 ![Living Hope AG](https://img.shields.io/badge/Church-Website-blue)
