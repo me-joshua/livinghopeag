@@ -542,6 +542,148 @@ class SupabaseDB {
       return false;
     }
   }
+
+  // Bible Study Methods
+  async getUpcomingBibleStudy() {
+    const client = this.getClient();
+    if (!client) return null;
+
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      const { data, error } = await client
+        .from('bible_studies')
+        .select('*')
+        .gte('date', today)
+        .order('date', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Error fetching upcoming bible study:', error);
+        return null;
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Error fetching upcoming bible study:', error);
+      return null;
+    }
+  }
+
+  async getLatestBibleStudy() {
+    const client = this.getClient();
+    if (!client) return null;
+
+    try {
+      const { data, error } = await client
+        .from('bible_studies')
+        .select('*')
+        .order('date', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Error fetching latest bible study:', error);
+        return null;
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Error fetching latest bible study:', error);
+      return null;
+    }
+  }
+
+  async getAllBibleStudies() {
+    const client = this.getClient();
+    if (!client) return [];
+
+    try {
+      const { data, error } = await client
+        .from('bible_studies')
+        .select('*')
+        .order('date', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching bible studies:', error);
+        return [];
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Error fetching bible studies:', error);
+      return [];
+    }
+  }
+
+  async createBibleStudy(studyData) {
+    const client = this.getClient();
+    if (!client) return null;
+
+    try {
+      const { data, error } = await client
+        .from('bible_studies')
+        .insert([studyData])
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Error creating bible study:', error);
+        return null;
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Error creating bible study:', error);
+      return null;
+    }
+  }
+
+  async updateBibleStudy(id, studyData) {
+    const client = this.getClient();
+    if (!client) return null;
+
+    try {
+      const { data, error } = await client
+        .from('bible_studies')
+        .update(studyData)
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Error updating bible study:', error);
+        return null;
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Error updating bible study:', error);
+      return null;
+    }
+  }
+
+  async deleteBibleStudy(id) {
+    const client = this.getClient();
+    if (!client) return false;
+
+    try {
+      const { error } = await client
+        .from('bible_studies')
+        .delete()
+        .eq('id', id);
+
+      if (error) {
+        console.error('Error deleting bible study:', error);
+        return false;
+      }
+
+      return true;
+    } catch (error) {
+      console.error('Error deleting bible study:', error);
+      return false;
+    }
+  }
 }
 
 // Utility functions

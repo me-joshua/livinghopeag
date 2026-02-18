@@ -4,6 +4,7 @@ import './App.css';
 import GalleryLightbox from './components/GalleryLightbox';
 import Particles from './components/Particles';
 import { BackgroundBeamsWithCollision } from './components/ui/shadcn-io/background-beams-with-collision';
+import BibleStudyBanner from './components/BibleStudyBanner';
 
 // API Base URL - use environment variable or fallback to localhost
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8001';
@@ -1070,6 +1071,29 @@ const AppContent = () => {
     date: '',
     icon: 'Megaphone'
   });
+
+  // Bible Study States
+  const [activeBibleStudy, setActiveBibleStudy] = useState(null);
+  const [adminBibleStudies, setAdminBibleStudies] = useState([]);
+  const [newBibleStudy, setNewBibleStudy] = useState({
+    date: '',
+    topic: '',
+    topic_alternate: '',
+    leader: '',
+    meet_link: '',
+    meet_code: '',
+    time_description: 'Gulf time : 8.00 pm | IST : 9.30 pm | London: 4.00 pm | New york: 11.00 am'
+  });
+  const [editingBibleStudy, setEditingBibleStudy] = useState(null);
+  const [editBibleStudyData, setEditBibleStudyData] = useState({
+    date: '',
+    topic: '',
+    topic_alternate: '',
+    leader: '',
+    meet_link: '',
+    meet_code: '',
+    time_description: ''
+  });
   const [newSermon, setNewSermon] = useState({
     title: '',
     description: '',
@@ -1130,6 +1154,7 @@ const AppContent = () => {
 
   // Contact form ref for scrolling
   const contactFormRef = useRef(null);
+  const bibleStudyRef = useRef(null);
 
   // Logout confirmation modal state
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -1402,6 +1427,7 @@ const AppContent = () => {
     fetchSermons();
     fetchEvents();
     fetchAnnouncements();
+    fetchBibleStudy();
   }, []);
 
   // Fetch admin data when adminToken is available
@@ -1411,6 +1437,7 @@ const AppContent = () => {
       fetchAdminSermons();
       fetchAdminEvents();
       fetchAdminAnnouncements();
+      fetchAdminBibleStudies();
     }
   }, [adminToken]);
 
@@ -1477,6 +1504,20 @@ const AppContent = () => {
       setAnnouncements([]);
     } finally {
       setIsAnnouncementsLoading(false);
+    }
+  };
+
+  // Fetch Bible Study
+  const fetchBibleStudy = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/bible-study`);
+      if (response.ok) {
+        const result = await response.json();
+        setActiveBibleStudy(result.success ? result.data : null);
+      }
+    } catch (error) {
+      console.error('Failed to fetch bible study:', error);
+      setActiveBibleStudy(null);
     }
   };
 
@@ -2285,6 +2326,131 @@ Living Hope AG Team`;
     }
   };
 
+  // Bible Study Admin Functions
+  const fetchAdminBibleStudies = async () => {
+    if (!adminToken) return;
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/bible-studies`, {
+        headers: { 'Authorization': `Bearer ${adminToken}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setAdminBibleStudies(data.data || []);
+      }
+    } catch (error) {
+      console.error('Failed to fetch bible studies', error);
+    }
+  };
+
+  const handleAddBibleStudy = async (e) => {
+    e.preventDefault();
+    if (!adminToken) return;
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/bible-studies`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${adminToken}`
+        },
+        body: JSON.stringify(newBibleStudy)
+      });
+
+      if (response.ok) {
+        fetchAdminBibleStudies();
+        fetchBibleStudy(); // Also refresh public data
+        setNewBibleStudy({
+          date: '',
+          topic: '',
+          topic_alternate: '',
+          leader: '',
+          meet_link: '',
+          meet_code: '',
+          time_description: 'Gulf time : 8.00 pm | IST : 9.30 pm | London: 4.00 pm | New york: 11.00 am'
+        });
+        alert('Bible Study added successfully!');
+      } else {
+        alert('Failed to add bible study');
+      }
+    } catch (error) {
+      console.error('Error adding bible study:', error);
+      alert('Error adding bible study');
+    }
+  };
+
+  const deleteBibleStudy = async (id) => {
+    if (!adminToken || !confirm('Are you sure you want to delete this bible study?')) return;
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/bible-studies/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${adminToken}` }
+      });
+
+      if (response.ok) {
+        fetchAdminBibleStudies();
+        fetchBibleStudy(); // Also refresh public data
+        alert('Bible Study deleted successfully!');
+      } else {
+        alert('Failed to delete bible study');
+      }
+    } catch (error) {
+      console.error('Error deleting bible study:', error);
+      alert('Error deleting bible study');
+    }
+  };
+
+  const startEditBibleStudy = (study) => {
+    setEditingBibleStudy(study.id);
+    setEditBibleStudyData({
+      date: study.date,
+      topic: study.topic,
+      topic_alternate: study.topic_alternate || '',
+      leader: study.leader,
+      meet_link: study.meet_link || '',
+      meet_code: study.meet_code || '',
+      time_description: study.time_description || ''
+    });
+  };
+
+  const cancelEditBibleStudy = () => {
+    setEditingBibleStudy(null);
+    setEditBibleStudyData({
+      date: '',
+      topic: '',
+      topic_alternate: '',
+      leader: '',
+      meet_link: '',
+      meet_code: '',
+      time_description: ''
+    });
+  };
+
+  const handleEditBibleStudy = async (e) => {
+    e.preventDefault();
+    if (!adminToken) return;
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/bible-studies/${editingBibleStudy}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${adminToken}`
+        },
+        body: JSON.stringify(editBibleStudyData)
+      });
+
+      if (response.ok) {
+        fetchAdminBibleStudies();
+        fetchBibleStudy(); // Also refresh public data
+        cancelEditBibleStudy();
+        alert('Bible Study updated successfully!');
+      } else {
+        alert('Failed to update bible study');
+      }
+    } catch (error) {
+      console.error('Error updating bible study:', error);
+      alert('Error updating bible study');
+    }
+  };
+
   const navigation = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'knowgod', label: 'Know God', icon: Cross },
@@ -2375,8 +2541,39 @@ Living Hope AG Team`;
     </div>
   );
 
-  const renderHome = () => (
+  const renderHome = () => {
+    // Check if Bible Study Banner is visible to show the scroll trigger
+    const today = new Date();
+    const startOfDay = new Date(today);
+    startOfDay.setHours(0, 0, 0, 0);
+    
+    // Calculate if Bible Study is within window (diffDays between 0 and 6)
+    let showStudyScroll = false;
+    const diffDays = activeBibleStudy ? Math.ceil((new Date(activeBibleStudy.date) - startOfDay) / (1000 * 60 * 60 * 24)) : -1;
+    if (activeBibleStudy && diffDays >= 0 && diffDays <= 6) {
+      showStudyScroll = true;
+    }
+
+    return (
     <div className="min-h-screen relative">
+      {/* Scroll Trigger Button (Only if study is active) */}
+      {showStudyScroll && (
+        <button
+          onClick={() => bibleStudyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+          className="fixed top-24 right-4 z-50 bg-blue-600/90 hover:bg-blue-600 text-white pl-3 pr-4 py-2 rounded-full shadow-lg backdrop-blur-sm transition-all duration-300 hover:scale-105 animate-bounce group border border-white/20 flex items-center gap-2"
+          style={{ animationDuration: '3s' }}
+          title="Scroll to Upcoming Bible Study"
+        >
+          <div className="relative">
+            <BookOpen className="w-5 h-5" />
+            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-blue-600 animate-pulse"></span>
+          </div>
+          <span className="text-sm font-semibold whitespace-nowrap">
+            Bible Study
+          </span>
+        </button>
+      )}
+
       {/* Hero Section with Auto-switching Images */}
       <div className="relative h-screen overflow-hidden hero-special z-10">
         {/* Background Image - Current */}
@@ -2400,14 +2597,7 @@ Living Hope AG Team`;
         {/* Black overlay for text visibility */}
         <div className="absolute inset-0 bg-black opacity-30 z-10"></div>
         
-        {/* Subtle bottom fade for smoother particle transition */}
-        <div className="absolute bottom-0 left-0 right-0 h-12 z-20" style={{
-          background: 'linear-gradient(to top, rgba(249, 250, 251, 0.9) 0%, rgba(249, 250, 251, 0.6) 30%, rgba(249, 250, 251, 0.3) 60%, transparent 100%)',
-          backdropFilter: 'blur(2px)',
-          WebkitBackdropFilter: 'blur(2px)',
-          maskImage: 'linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.7) 40%, rgba(0,0,0,0.3) 70%, transparent 100%)',
-          WebkitMaskImage: 'linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.7) 40%, rgba(0,0,0,0.3) 70%, transparent 100%)'
-        }}></div>
+        {/* Removed subtle bottom fade for cleaner look */}
         
         <div className="relative z-30 flex items-center justify-center h-full text-center text-white px-4">
           <div className="max-w-4xl fade-in">
@@ -2455,6 +2645,11 @@ Living Hope AG Team`;
         
         {/* Animated wave */}
         <div className="wave"></div>
+      </div>
+
+      {/* Bible Study Section */}
+      <div ref={bibleStudyRef}>
+        <BibleStudyBanner activeBibleStudy={activeBibleStudy} />
       </div>
 
       {/* Announcements Section */}
@@ -2544,7 +2739,8 @@ Living Hope AG Team`;
         </div>
       </BackgroundBeamsWithCollision>
     </div>
-  );
+    );
+  };
 
   // Time ago utility function (YouTube-style)
   const timeAgo = (dateString) => {
@@ -4734,6 +4930,214 @@ Living Hope AG Team`;
                           onClick={() => deleteEvent(event.id)}
                           className="bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg transition-colors duration-200"
                           title="Delete Event"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Bible Study Management Section */}
+        <div className="bg-white/80 backdrop-blur-sm rounded-lg shadow-lg p-6">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-2xl font-bold text-gray-800">Manage Bible Study</h3>
+            <span className="bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full text-sm font-medium">
+              {adminBibleStudies.length} studies
+            </span>
+          </div>
+
+          {/* Add New Bible Study Form */}
+          <div className="bg-gray-50 rounded-lg p-6 mb-6">
+            <h4 className="text-lg font-semibold mb-4 flex items-center gap-2">
+              <Plus className="h-5 w-5" />
+              Add New Bible Study
+            </h4>
+            <form onSubmit={handleAddBibleStudy} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input
+                  type="date"
+                  value={newBibleStudy.date}
+                  onChange={(e) => setNewBibleStudy({...newBibleStudy, date: e.target.value})}
+                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  required
+                />
+                <input
+                  type="text"
+                  placeholder="Leader Name"
+                  value={newBibleStudy.leader}
+                  onChange={(e) => setNewBibleStudy({...newBibleStudy, leader: e.target.value})}
+                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  required
+                />
+              </div>
+              <input
+                type="text"
+                placeholder="Topic (English)"
+                value={newBibleStudy.topic}
+                onChange={(e) => setNewBibleStudy({...newBibleStudy, topic: e.target.value})}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                required
+              />
+              <input
+                type="text"
+                placeholder="Topic (Malayalam/Alternate)"
+                value={newBibleStudy.topic_alternate}
+                onChange={(e) => setNewBibleStudy({...newBibleStudy, topic_alternate: e.target.value})}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+              />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input
+                  type="url"
+                  placeholder="Google Meet Link"
+                  value={newBibleStudy.meet_link}
+                  onChange={(e) => setNewBibleStudy({...newBibleStudy, meet_link: e.target.value})}
+                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                />
+                <input
+                  type="text"
+                  placeholder="Meaning Code (e.g., ear-crfw-hjw)"
+                  value={newBibleStudy.meet_code}
+                  onChange={(e) => setNewBibleStudy({...newBibleStudy, meet_code: e.target.value})}
+                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+              <input
+                type="text"
+                placeholder="Time Description (e.g., Gulf time : 8.00 pm | IST : 9.30 pm)"
+                value={newBibleStudy.time_description}
+                onChange={(e) => setNewBibleStudy({...newBibleStudy, time_description: e.target.value})}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+              />
+
+              <button
+                type="submit"
+                className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg flex items-center gap-2 transition-colors duration-200"
+              >
+                <Plus className="h-4 w-4" />
+                Add Bible Study
+              </button>
+            </form>
+          </div>
+          
+          {/* Existing Bible Studies List */}
+          {adminBibleStudies.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              <BookOpen className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <p>No bible studies added yet.</p>
+            </div>
+          ) : (
+            <div className="grid gap-4">
+              {adminBibleStudies.map((study) => (
+                <div key={study.id} className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors duration-200">
+                  {editingBibleStudy === study.id ? (
+                    // Edit Mode
+                    <form onSubmit={handleEditBibleStudy} className="space-y-4">
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input
+                          type="date"
+                          value={editBibleStudyData.date}
+                          onChange={(e) => setEditBibleStudyData({...editBibleStudyData, date: e.target.value})}
+                          className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                          required
+                        />
+                        <input
+                          type="text"
+                          placeholder="Leader Name"
+                          value={editBibleStudyData.leader}
+                          onChange={(e) => setEditBibleStudyData({...editBibleStudyData, leader: e.target.value})}
+                          className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                          required
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="Topic (English)"
+                        value={editBibleStudyData.topic}
+                        onChange={(e) => setEditBibleStudyData({...editBibleStudyData, topic: e.target.value})}
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                        required
+                      />
+                      <input
+                        type="text"
+                        placeholder="Topic (Malayalam/Alternate)"
+                        value={editBibleStudyData.topic_alternate}
+                        onChange={(e) => setEditBibleStudyData({...editBibleStudyData, topic_alternate: e.target.value})}
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                      />
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input
+                          type="url"
+                          placeholder="Google Meet Link"
+                          value={editBibleStudyData.meet_link}
+                          onChange={(e) => setEditBibleStudyData({...editBibleStudyData, meet_link: e.target.value})}
+                          className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Meaning Code"
+                          value={editBibleStudyData.meet_code}
+                          onChange={(e) => setEditBibleStudyData({...editBibleStudyData, meet_code: e.target.value})}
+                          className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="Time Description"
+                        value={editBibleStudyData.time_description}
+                        onChange={(e) => setEditBibleStudyData({...editBibleStudyData, time_description: e.target.value})}
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                      />
+
+                      <div className="flex gap-2">
+                        <button
+                          type="submit"
+                          className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors duration-200"
+                        >
+                          Save Changes
+                        </button>
+                        <button
+                          type="button"
+                          onClick={cancelEditBibleStudy}
+                          className="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition-colors duration-200"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    // View Mode
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <h4 className="font-bold text-lg text-gray-800">{study.topic}</h4>
+                        <h5 className="text-gray-600 mb-2">{study.topic_alternate}</h5>
+                        <p className="text-gray-600 mb-2">
+                          <span className="font-semibold">Leader:</span> {study.leader} • 
+                          <span className="font-semibold ml-2">Date:</span> {new Date(study.date).toLocaleDateString()}
+                        </p>
+                        <p className="text-sm text-gray-500 mb-1">{study.time_description}</p>
+                        {study.meet_link && (
+                          <a href={study.meet_link} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline text-sm block">
+                            Join Link: {study.meet_link}
+                          </a>
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => startEditBibleStudy(study)}
+                          className="bg-blue-500 hover:bg-blue-600 text-white p-2 rounded-lg transition-colors duration-200"
+                          title="Edit Bible Study"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => deleteBibleStudy(study.id)}
+                          className="bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg transition-colors duration-200"
+                          title="Delete Bible Study"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

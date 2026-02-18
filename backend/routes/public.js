@@ -411,5 +411,39 @@ router.get('/events/:id/gallery', async (req, res) => {
     });
   }
 });
-
+// Get latest/upcoming bible study (public)
+router.get('/bible-study', async (req, res) => {
+  try {
+    // Try to get an upcoming one first
+    let study = await db.getUpcomingBibleStudy();
+    
+    // If no upcoming one, fall back to the most recent one (even if past)
+    if (!study) {
+      study = await db.getLatestBibleStudy();
+    }
+    
+    // Map database columns to frontend expectations if study exists
+    let mappedStudy = null;
+    if (study) {
+      mappedStudy = {
+        ...study,
+        topic_english: study.topic_english, // Keep original for reference
+        topic_malayalam: study.topic_malayalam, // Keep original for reference
+        topic: study.topic_english, // Start using standard names
+        topic_alternate: study.topic_malayalam // Start using standard names
+      };
+    }
+    
+    res.json({
+      success: true,
+      data: mappedStudy
+    });
+  } catch (error) {
+    console.error('Error fetching bible study:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch bible study'
+    });
+  }
+});
 module.exports = router;

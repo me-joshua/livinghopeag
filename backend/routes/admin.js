@@ -478,4 +478,144 @@ router.delete('/media/:id', requireAuth, async (req, res) => {
   }
 });
 
+// Bible Study Endpoints (protected)
+router.get('/bible-studies', requireAuth, async (req, res) => {
+  try {
+    const studies = await db.getAllBibleStudies();
+    
+    // Map database columns to frontend expectations
+    const mappedStudies = studies.map(study => ({
+      ...study,
+      topic: study.topic_english,
+      topic_alternate: study.topic_malayalam
+    }));
+
+    res.json({
+      success: true,
+      data: mappedStudies
+    });
+  } catch (error) {
+    console.error('Error fetching bible studies:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch bible studies'
+    });
+  }
+});
+
+router.post('/bible-studies', requireAuth, async (req, res) => {
+  try {
+    const { date, topic, topic_alternate, leader, meet_link, meet_code, time_description } = req.body;
+
+    if (!date || !topic || !leader) {
+      return res.status(400).json({
+        success: false,
+        error: 'Date, topic, and leader are required'
+      });
+    }
+
+    const study = await db.createBibleStudy({
+      date,
+      topic_english: topic,
+      topic_malayalam: topic_alternate || null,
+      leader,
+      meet_link: meet_link || null,
+      meet_code: meet_code || null,
+      time_description: time_description || null
+    });
+
+    if (!study) {
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to create bible study'
+      });
+    }
+
+    const mappedStudy = {
+      ...study,
+      topic: study.topic_english,
+      topic_alternate: study.topic_malayalam
+    };
+
+    res.status(201).json({
+      success: true,
+      data: mappedStudy
+    });
+  } catch (error) {
+    console.error('Error creating bible study:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to create bible study'
+    });
+  }
+});
+
+router.put('/bible-studies/:id', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { date, topic, topic_alternate, leader, meet_link, meet_code, time_description } = req.body;
+
+    const study = await db.updateBibleStudy(id, {
+      date,
+      topic_english: topic,
+      topic_malayalam: topic_alternate,
+      leader,
+      meet_link,
+      meet_code,
+      time_description
+    });
+
+    if (!study) {
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to update bible study'
+      });
+    }
+
+    const mappedStudy = {
+      ...study,
+      topic: study.topic_english,
+      topic_alternate: study.topic_malayalam
+    };
+
+    res.json({
+      success: true,
+      data: mappedStudy
+    });
+  } catch (error) {
+    console.error('Error updating bible study:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to update bible study'
+    });
+  }
+});
+
+router.delete('/bible-studies/:id', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const success = await db.deleteBibleStudy(id);
+
+    if (!success) {
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to delete bible study'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: { message: 'Bible study deleted successfully' }
+    });
+  } catch (error) {
+    console.error('Error deleting bible study:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to delete bible study'
+    });
+  }
+});
+
+
 module.exports = router;
