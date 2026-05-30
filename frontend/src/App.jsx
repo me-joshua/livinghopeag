@@ -1119,6 +1119,10 @@ const AppContent = () => {
   const [galleryUploadCaption, setGalleryUploadCaption] = useState('');
   const [galleryUploadMessage, setGalleryUploadMessage] = useState('');
   const [isGalleryUploading, setIsGalleryUploading] = useState(false);
+  const [editingCaptionId, setEditingCaptionId] = useState(null);
+  const [editingCaptionValue, setEditingCaptionValue] = useState('');
+  const [isSavingCaption, setIsSavingCaption] = useState(false);
+  const [captionError, setCaptionError] = useState('');
   const [announcementPosterFile, setAnnouncementPosterFile] = useState(null);
   const [editAnnouncementPosterFile, setEditAnnouncementPosterFile] = useState(null);
   const [announcements, setAnnouncements] = useState([]);
@@ -1147,6 +1151,45 @@ const AppContent = () => {
     poster_provider_key: '',
     icon: 'Megaphone'
   });
+
+  const startEditCaption = (id, currentCaption) => {
+    setEditingCaptionId(id);
+    setEditingCaptionValue(currentCaption);
+    setCaptionError('');
+  };
+
+  const cancelEditCaption = () => {
+    setEditingCaptionId(null);
+    setEditingCaptionValue('');
+    setCaptionError('');
+  };
+
+  const handleSaveCaption = async (e, id) => {
+    e.preventDefault();
+    if (!adminToken) return;
+    setIsSavingCaption(true);
+    setCaptionError('');
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/gallery/${id}/caption`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${adminToken}`
+        },
+        body: JSON.stringify({ caption: editingCaptionValue })
+      });
+      if (response.ok) {
+        setAdminGalleryItems((prev) => prev.map(img => img.id === id ? { ...img, caption: editingCaptionValue } : img));
+        cancelEditCaption();
+      } else {
+        setCaptionError('Failed to update caption');
+      }
+    } catch (error) {
+      setCaptionError('Error updating caption');
+    } finally {
+      setIsSavingCaption(false);
+    }
+  };
 
   // Bible Study States
   const [activeBibleStudy, setActiveBibleStudy] = useState(null);
@@ -5472,21 +5515,65 @@ Living Hope AG Team`;
                     />
                   </div>
                   <div className="p-3">
-                    <p className="text-sm text-gray-700 break-words">
-                      {image.caption || 'No caption'}
-                    </p>
-                    <div className="flex items-center justify-between mt-3">
-                      <span className="text-xs text-gray-500">
-                        {image.created_at ? new Date(image.created_at).toLocaleDateString() : ''}
-                      </span>
-                      <button
-                        onClick={() => deleteGalleryImage(image.id)}
-                        className="text-red-600 hover:text-white hover:bg-red-600 p-2 rounded-lg transition-all duration-200"
-                        title="Delete image"
+                    {editingCaptionId === image.id ? (
+                      <form
+                        onSubmit={(e) => handleSaveCaption(e, image.id)}
+                        className="flex flex-col gap-2"
                       >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
+                        <input
+                          type="text"
+                          value={editingCaptionValue}
+                          onChange={(e) => setEditingCaptionValue(e.target.value)}
+                          className="px-2 py-1 border border-gray-300 rounded"
+                          autoFocus
+                        />
+                        <div className="flex gap-2">
+                          <button
+                            type="submit"
+                            className="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700 text-xs"
+                            disabled={isSavingCaption}
+                          >
+                            {isSavingCaption ? 'Saving...' : 'Save'}
+                          </button>
+                          <button
+                            type="button"
+                            className="bg-gray-300 text-gray-800 px-3 py-1 rounded hover:bg-gray-400 text-xs"
+                            onClick={cancelEditCaption}
+                            disabled={isSavingCaption}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                        {captionError && <span className="text-xs text-red-600">{captionError}</span>}
+                      </form>
+                    ) : (
+                      <>
+                        <p className="text-sm text-gray-700 break-words">
+                          {image.caption || 'No caption'}
+                        </p>
+                        <div className="flex items-center justify-between mt-3">
+                          <span className="text-xs text-gray-500">
+                            {image.created_at ? new Date(image.created_at).toLocaleDateString() : ''}
+                          </span>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => startEditCaption(image.id, image.caption || '')}
+                              className="text-blue-600 hover:text-white hover:bg-blue-600 p-2 rounded-lg transition-all duration-200"
+                              title="Edit caption"
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536M9 13h3l8-8a2.828 2.828 0 00-4-4l-8 8v3zm0 0v3h3" /></svg>
+                            </button>
+                            <button
+                              onClick={() => deleteGalleryImage(image.id)}
+                              className="text-red-600 hover:text-white hover:bg-red-600 p-2 rounded-lg transition-all duration-200"
+                              title="Delete image"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
               ))}

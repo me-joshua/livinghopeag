@@ -189,6 +189,7 @@ router.post('/extract-youtube', async (req, res) => {
       });
     }
 
+
     // Validate YouTube URL
     const youtubeRegex = /^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be)\/.+/;
     if (!youtubeRegex.test(url)) {
@@ -198,8 +199,16 @@ router.post('/extract-youtube', async (req, res) => {
       });
     }
 
+    // Normalize youtu.be short links to youtube.com format
+    let normalizedUrl = url;
+    const youtuBeMatch = url.match(/^(https?:\/\/)?(www\.)?youtu\.be\/([\w-]{11})/);
+    if (youtuBeMatch) {
+      const videoId = youtuBeMatch[3];
+      normalizedUrl = `https://www.youtube.com/watch?v=${videoId}`;
+    }
+
     // Use ytdl-core to extract video metadata
-    const videoInfo = await ytdl.getBasicInfo(url);
+    const videoInfo = await ytdl.getBasicInfo(normalizedUrl);
     const details = videoInfo.videoDetails;
 
     // Extract the first line of description

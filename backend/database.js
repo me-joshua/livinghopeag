@@ -805,6 +805,28 @@ class SupabaseDB {
     }
   }
 
+  async updateGalleryImageCaption(id, caption) {
+    const client = this.getClient();
+    if (!client) return false;
+
+    try {
+      const { error } = await client
+        .from('gallery_images')
+        .update({ caption })
+        .eq('id', id);
+
+      if (error) {
+        console.error('Error updating gallery image caption:', error);
+        return false;
+      }
+
+      return true;
+    } catch (error) {
+      console.error('Error updating gallery image caption:', error);
+      return false;
+    }
+  }
+
   async getGalleryProviderCount(provider) {
     const client = this.getClient();
     if (!client) return 0;

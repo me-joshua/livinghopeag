@@ -1,3 +1,4 @@
+
 const crypto = require('crypto');
 const https = require('https');
 const path = require('path');
@@ -7,6 +8,34 @@ const { db, verifyPassword, getSupabaseClient } = require('../database');
 const { createAccessToken, requireAuth } = require('../auth');
 
 const router = express.Router();
+
+// Update gallery image caption (protected)
+router.put('/gallery/:id/caption', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { caption } = req.body;
+    if (!caption || typeof caption !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: 'Caption is required'
+      });
+    }
+    const updated = await db.updateGalleryImageCaption(id, caption);
+    if (!updated) {
+      return res.status(404).json({
+        success: false,
+        error: 'Gallery image not found or update failed'
+      });
+    }
+    res.json({ success: true, data: { id, caption } });
+  } catch (error) {
+    console.error('Error updating gallery caption:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to update gallery caption'
+    });
+  }
+});
 
 const SUPABASE_STORAGE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || 'gallery';
 const CLOUDINARY_FOLDER = process.env.CLOUDINARY_FOLDER || 'gallery';
