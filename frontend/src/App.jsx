@@ -24,6 +24,7 @@ import {
   Moon,
   Star,
   MapPin,
+  Image as ImageIcon,
   Mail,
   MessageCircle,
   MessageSquare,
@@ -35,6 +36,7 @@ import {
   HandHeart,
   Settings,
   Shield,
+  Edit,
   Trash2,
   Plus,
   LogOut,
@@ -42,12 +44,9 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  X,
   Youtube,
   Instagram,
   Facebook,
-  Image as ImageIcon,
-  Edit,
   CreditCard,
   Building,
   Copy,
@@ -845,10 +844,10 @@ const EventDetailPage = () => {
               return isMapUrl ? (
                 <div className="space-y-3 md:space-y-4">
                   <a
-                    href={eventDetail.location.includes('http') ? eventDetail.location : `https://maps.google.com/?q=${encodeURIComponent(eventDetail.location)}`}
+                    href={locationToUse}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center text-blue-600 hover:text-blue-700 transition-colors duration-200 text-sm md:text-base py-2"
+                    className="inline-flex items-center text-blue-600 hover:text-blue-700 text-sm md:text-base"
                   >
                     <ExternalLink className="h-4 w-4 mr-2 flex-shrink-0" />
                     View on Google Maps
@@ -982,6 +981,8 @@ const AppContent = () => {
   const [mainGalleryLightboxIndex, setMainGalleryLightboxIndex] = useState(0);
   const [mainGalleryItems, setMainGalleryItems] = useState([]);
   const [isMainGalleryLoading, setIsMainGalleryLoading] = useState(true);
+  const CONTACT_MAP_URL = 'https://maps.app.goo.gl/DmePYb1wHTK44eyY8';
+  const [contactMapResolvedUrl, setContactMapResolvedUrl] = useState('');
 
   // Poster overlay state
   const [isPosterOverlayOpen, setIsPosterOverlayOpen] = useState(false);
@@ -990,6 +991,7 @@ const AppContent = () => {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const isAboutActive = location.pathname === '/about' || location.pathname.startsWith('/about/');
   
   // Strip tracking parameters from URL
   useEffect(() => {
@@ -1039,6 +1041,38 @@ const AppContent = () => {
       });
     }
   }, [isLoading]);
+
+  useEffect(() => {
+    const resolveContactMapUrl = async () => {
+      if (!CONTACT_MAP_URL) return;
+
+      if (!CONTACT_MAP_URL.includes('maps.app.goo.gl') && !CONTACT_MAP_URL.includes('goo.gl/maps')) {
+        setContactMapResolvedUrl(CONTACT_MAP_URL);
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/resolve-map-url`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ url: CONTACT_MAP_URL })
+        });
+
+        if (response.ok) {
+          const result = await response.json();
+          setContactMapResolvedUrl(result.data?.resolvedUrl || CONTACT_MAP_URL);
+        } else {
+          setContactMapResolvedUrl(CONTACT_MAP_URL);
+        }
+      } catch (error) {
+        setContactMapResolvedUrl(CONTACT_MAP_URL);
+      }
+    };
+
+    resolveContactMapUrl();
+  }, []);
   
   // Contact form state
   const [formData, setFormData] = useState({
@@ -1356,6 +1390,11 @@ const AppContent = () => {
   };
 
   useEffect(() => {
+    if (!isAboutActive) {
+      setAboutDriveGalleryItems([]);
+      return;
+    }
+
     const fetchAboutDriveGalleries = async () => {
       const eventsWithFolders = (events || []).filter((eventItem) =>
         extractDriveFolderId(eventItem?.gallery_folder_url)
@@ -1400,7 +1439,7 @@ const AppContent = () => {
     };
 
     fetchAboutDriveGalleries();
-  }, [events]);
+  }, [events, isAboutActive]);
 
   // Session timeout management
   const SESSION_TIMEOUT = 30 * 60 * 1000; // 30 minutes in milliseconds
@@ -1472,6 +1511,16 @@ const AppContent = () => {
   }, [currentImageIndex, heroImages.length]);
 
   useEffect(() => {
+    if (!isAboutActive) {
+      const fallback = heroImages
+        .map((url) => buildAboutImageEntry(url, null, 'hero'))
+        .filter(Boolean)
+        .slice(0, 1);
+      setAboutImagePool(fallback);
+      setAboutImageIndex(0);
+      return;
+    }
+
     const pool = buildAboutImagePool();
     if (pool.length === 0) {
       const fallback = heroImages
@@ -1484,9 +1533,10 @@ const AppContent = () => {
 
     setAboutImagePool(pool);
     setAboutImageIndex(0);
-  }, [events, mainGalleryItems, aboutDriveGalleryItems]);
+  }, [events, mainGalleryItems, aboutDriveGalleryItems, isAboutActive]);
 
   useEffect(() => {
+    if (!isAboutActive) return;
     if (aboutImagePool.length === 0) return;
 
     aboutImagePool.forEach((item) => {
@@ -1522,7 +1572,7 @@ const AppContent = () => {
         img.src = src;
       });
     });
-  }, [aboutImagePool]);
+  }, [aboutImagePool, isAboutActive]);
 
   useEffect(() => {
     if (aboutImagePool.length === 0) {
@@ -1560,6 +1610,7 @@ const AppContent = () => {
   }, [aboutImageSrc]);
 
   useEffect(() => {
+    if (!isAboutActive) return;
     if (aboutImagePool.length <= 1) return;
 
     let isVisible = document.visibilityState === 'visible';
@@ -1577,7 +1628,7 @@ const AppContent = () => {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [aboutImagePool.length]);
+  }, [aboutImagePool.length, isAboutActive]);
 
   // Form handling functions
   const handleInputChange = (e) => {
@@ -3782,7 +3833,7 @@ Living Hope AG Team`;
             </p>
             <div className="mt-4 inline-flex items-center text-blue-600 font-semibold text-sm">
               <Clock className="h-4 w-4 mr-2" />
-              Sundays 3:00 PM
+              Sundays 9:00 AM
             </div>
           </div>
 
@@ -4022,137 +4073,35 @@ Living Hope AG Team`;
 
   const renderGive = () => (
     <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-start py-8 md:py-12 lg:py-16">
-      <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 relative z-10 w-full">
-        {/* Hero Section */}
-        <div className="text-center mb-8 md:mb-12 lg:mb-16 fade-scale">
-          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-3 md:mb-4 lg:mb-6 modern-heading leading-tight px-2">
-            Support Our Ministry
+      <div className="max-w-5xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 relative z-10 w-full">
+        <div className="text-center mb-8 md:mb-12 lg:mb-16 fade-scale space-y-3 md:space-y-4">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold modern-heading leading-tight">
+            Give
           </h1>
-          <p className="text-base sm:text-lg md:text-xl text-gray-700 max-w-3xl mx-auto leading-relaxed px-4 font-medium">
-            Your generous giving helps us continue spreading the Gospel, serving our community, and making a lasting impact in Oman.
+          <p className="text-base sm:text-lg md:text-xl text-gray-700 max-w-2xl mx-auto leading-relaxed px-2 font-medium">
+            Coming soon.
           </p>
         </div>
 
-        {/* Main Content Grid */}
-        <div className="space-y-6 md:space-y-8 mb-8 md:mb-12 lg:mb-16">
-          {/* Ways to Give - Now at the top, full width */}
-          <div className="glass-card rounded-2xl shadow-xl p-4 sm:p-6 md:p-8 modern-card-hover slide-fade-up border border-gray-100">
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-4 md:mb-6 text-gray-800 text-center flex items-center justify-center">
-              <Sparkles className="h-5 w-5 sm:h-6 sm:w-6 md:h-8 md:w-8 text-blue-600 mr-2 md:mr-3 modern-float" />
-              Ways to Give
-            </h2>
-            
-            <div className="grid sm:grid-cols-2 gap-3 sm:gap-4 md:gap-6 max-w-4xl mx-auto">
-              {/* Online Giving */}
-              <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-4 sm:p-6 rounded-2xl border border-blue-200 modern-card-hover transform hover:scale-105 transition-all duration-300 flex flex-col shadow-lg">
-                <div className="text-center flex-1 flex flex-col">
-                  <div className="bg-blue-600 rounded-full p-2 sm:p-3 w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-3 sm:mb-4 flex items-center justify-center">
-                    <CreditCard className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
-                  </div>
-                  <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 text-gray-800">Online Giving</h3>
-                  <div className="flex-1 flex items-center">
-                    <p className="text-sm md:text-base text-gray-600 leading-relaxed">
-                      Secure, convenient, and instant. Give anytime, anywhere with our trusted payment system.
-                    </p>
-                  </div>
-                  <div className="mt-3 sm:mt-4">
-                    <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 md:py-4 px-3 sm:px-4 rounded-lg btn-primary btn-ripple flex items-center justify-center min-h-[48px] text-sm md:text-base shadow-lg hover:shadow-xl transition-all duration-300">
-                      Give Online Now
-                      <ArrowRight className="ml-2 h-4 w-4 md:h-5 md:w-5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bank Transfer */}
-              <div className="bg-gradient-to-br from-purple-50 to-purple-100 p-4 sm:p-6 rounded-2xl border border-purple-200 modern-card-hover transform hover:scale-105 transition-all duration-300 flex flex-col shadow-lg">
-                <div className="text-center flex-1 flex flex-col">
-                  <div className="bg-purple-600 rounded-full p-2 sm:p-3 w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-3 sm:mb-4 flex items-center justify-center">
-                    <Building className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
-                  </div>
-                  <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 text-gray-800">Bank Transfer</h3>
-                  <div className="flex-1 flex flex-col justify-center">
-                    <div className="text-sm md:text-base text-gray-600 space-y-2">
-                      <div className="bg-white bg-opacity-70 p-2 sm:p-3 rounded-lg">
-                        <p className="font-semibold text-xs sm:text-sm">Bank: Muscat Bank</p>
-                        <p className="text-xs sm:text-sm">Account: Living Hope AG</p>
-                        <p className="text-xs sm:text-sm">Account #: <span className="font-mono">1234567890</span></p>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-3 sm:mt-4">
-                    <button className="w-full bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 md:py-4 px-3 sm:px-4 rounded-lg flex items-center justify-center min-h-[48px] text-sm md:text-base shadow-lg hover:shadow-xl transition-all duration-300">
-                      Copy Account Details
-                      <Copy className="ml-2 h-4 w-4 md:h-5 md:w-5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <div className="glass-card rounded-2xl shadow-xl p-6 sm:p-8 md:p-10 modern-card-hover slide-fade-up border border-gray-100 text-center">
+          <div className="inline-flex items-center justify-center h-14 w-14 rounded-full bg-blue-100 text-blue-600 mb-4">
+            <Sparkles className="h-6 w-6" />
           </div>
-
-          {/* Scripture & Your Impact - Adjusted proportions */}
-          <div className="grid md:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
-            {/* Scripture & Transparency - Increased width (2/3) */}
-            <div className="md:col-span-2 glass-card rounded-2xl shadow-xl p-4 sm:p-6 md:p-8 smooth-reveal flex flex-col border border-gray-100">
-              <div className="text-center mb-4 sm:mb-6">
-                <Quote className="h-8 w-8 sm:h-10 sm:w-10 mx-auto text-blue-600 mb-2 sm:mb-3" />
-                <blockquote className="text-sm sm:text-base md:text-lg text-gray-700 italic leading-relaxed px-2">
-                  "Each of you should give what you have decided in your heart to give, not reluctantly or under compulsion, for God loves a cheerful giver."
-                </blockquote>
-                <cite className="text-blue-600 font-semibold mt-2 sm:mt-3 block text-sm sm:text-base">2 Corinthians 9:7</cite>
-              </div>
-              
-              <div className="grid sm:grid-cols-2 gap-3 sm:gap-4 flex-1">
-                <div className="bg-blue-50 p-3 sm:p-4 rounded-lg flex flex-col">
-                  <Shield className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600 mb-2" />
-                  <h4 className="font-bold text-gray-800 mb-2 text-sm sm:text-base">Financial Transparency</h4>
-                  <p className="text-xs sm:text-sm text-gray-600 leading-relaxed flex-1">
-                    We maintain complete transparency in our finances. Annual reports and financial statements are available to all members and supporters.
-                  </p>
-                </div>
-                <div className="bg-green-50 p-3 sm:p-4 rounded-lg flex flex-col">
-                  <CheckCircle className="h-5 w-5 sm:h-6 sm:w-6 text-green-600 mb-2" />
-                  <h4 className="font-bold text-gray-800 mb-2 text-sm sm:text-base">Secure & Trusted</h4>
-                  <p className="text-xs sm:text-sm text-gray-600 leading-relaxed flex-1">
-                    All online donations are processed through secure, encrypted payment systems. Your personal and financial information is always protected.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Your Impact - Reduced width (1/3) and matched height */}
-            <div className="glass-card rounded-2xl shadow-xl p-4 sm:p-6 modern-card-hover slide-fade-up flex flex-col border border-gray-100">
-              <h3 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-gray-800 flex items-center">
-                <Target className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 mr-2" />
-                Your Impact
-              </h3>
-              <div className="flex-1 flex flex-col justify-between space-y-3 sm:space-y-2 md:space-y-1">
-                {[
-                  { icon: Users, text: "Community outreach programs" },
-                  { icon: Home, text: "Facility maintenance & improvements" },
-                  { icon: BookOpen, text: "Children's & youth ministries" },
-                  { icon: Globe, text: "Mission work & evangelism" },
-                  { icon: Heart, text: "Family assistance programs" }
-                ].map((item, index) => (
-                  <div key={index} className="flex items-center stagger-animation group py-1">
-                    <div className="bg-blue-100 p-1.5 sm:p-2 rounded-lg mr-2 sm:mr-3 group-hover:bg-blue-200 transition-colors flex-shrink-0">
-                      <item.icon className="h-3 w-3 sm:h-4 sm:w-4 text-blue-600" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">{item.text}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 mb-3">
+            Giving Options Are On The Way
+          </h2>
+          <p className="text-sm sm:text-base md:text-lg text-gray-600 max-w-xl mx-auto leading-relaxed">
+            We are preparing a secure giving experience for our community. Please check back soon.
+          </p>
         </div>
       </div>
     </BackgroundBeamsWithCollision>
   );
 
-  const renderContact = () => (
+  const renderContact = () => {
+    const contactMapEmbedUrl = convertToGoogleMapsEmbed(contactMapResolvedUrl || CONTACT_MAP_URL);
+
+    return (
     <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-start py-8 md:py-12 lg:py-16">
       <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 relative z-10 w-full">
         <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-center mb-8 md:mb-12 modern-heading fade-scale">
@@ -4165,10 +4114,10 @@ Living Hope AG Team`;
             
             <div className="space-y-4 md:space-y-6">
               {[
-                { icon: MapPin, title: "Address", content: "23°38'03.8\"N 58°06'20.0\"E\nMuscat, Oman" },
-                { icon: Phone, title: "Phone", content: "+968 1234 5678" },
-                { icon: Mail, title: "Email", content: "info@livinghopechurch.om" },
-                { icon: Clock, title: "Service Times", content: "Friday Service: 10:00 AM\nSunday Kids Meeting: 3:00 PM\nMonthly All Night: Last Friday" }
+                { icon: MapPin, title: "Address", content: "Near Badr Al Samaa, Mabelah\nMuscat, Oman" },
+                { icon: Phone, title: "Phone", content: "+968 9569 4096\n+968 9300 1084" },
+                { icon: Mail, title: "Email", content: "livinghopeag.om@gmail.com" },
+                { icon: Clock, title: "Service Times", content: "Friday Service: 10:00 AM\nSunday Kids Meeting: 9:00 AM\nMonthly All Night: Last Friday" }
               ].map((contact, index) => (
                 <div key={index} className="flex items-start stagger-animation">
                   <div className="text-blue-600 text-xl mr-3 sm:mr-4 mt-1 icon-hover flex-shrink-0">
@@ -4186,7 +4135,7 @@ Living Hope AG Team`;
               <h4 className="font-semibold text-gray-800 mb-3 md:mb-4 text-sm sm:text-base">Location</h4>
               <div className="bg-gray-200 rounded-lg h-48 sm:h-56 md:h-64 overflow-hidden card-hover">
                 <iframe
-                  src="https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d3656.1234567890!2d58.10555!3d23.634388888888888!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zMjPCsDM4JzAzLjgiTiA1OMKwMDYnMjAuMCJF!5e0!3m2!1sen!2som!4v1234567890!5m2!1sen!2som"
+                  src={contactMapEmbedUrl || ''}
                   width="100%"
                   height="100%"
                   style={{ border: 0 }}
@@ -4431,7 +4380,8 @@ Living Hope AG Team`;
         </div>
       </div>
     </BackgroundBeamsWithCollision>
-  );
+    );
+  };
 
   const renderKnowGod = () => (
     <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-start py-8 md:py-16">
@@ -6432,7 +6382,7 @@ Living Hope AG Team`;
               <h4 className="text-lg font-semibold mb-6">Service Times</h4>
               <ul className="space-y-2 text-gray-300">
                 <li>Friday: 10:00 AM</li>
-                <li>Sunday Kids: 3:00 PM</li>
+                <li>Sunday Kids: 9:00 AM</li>
                 <li>All Night: Monthly</li>
               </ul>
             </div>
