@@ -42,6 +42,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  X,
   Youtube,
   Instagram,
   Facebook,
@@ -429,6 +430,10 @@ const extractDriveFileId = (url) => {
   // https://drive.google.com/file/d/FILE_ID/view
   const fileMatch = url.match(/\/file\/d\/([\w-]{25,33})/);
   if (fileMatch) return fileMatch[1];
+
+  // https://lh3.googleusercontent.com/d/FILE_ID=...
+  const dMatch = url.match(/\/d\/([\w-]{25,33})/);
+  if (dMatch) return dMatch[1];
   
   // https://drive.google.com/open?id=FILE_ID
   const openMatch = url.match(/[?&]id=([\w-]{25,33})/);
@@ -952,6 +957,17 @@ const EventDetailPage = () => {
 
 // Main component that will contain all the routing logic
 const AppContent = () => {
+  const getTodayDate = () => new Date().toISOString().split('T')[0];
+  const openPosterOverlay = (url, title = 'Announcement Poster', thumbnailUrl = '') => {
+    if (!url) return;
+    setPosterOverlayData({ url, title, thumbnailUrl: thumbnailUrl || url });
+    setPosterOverlayStatus('loading');
+    setIsPosterOverlayOpen(true);
+  };
+
+  const closePosterOverlay = () => {
+    setIsPosterOverlayOpen(false);
+  };
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [nextImageIndex, setNextImageIndex] = useState(1);
   const [showNext, setShowNext] = useState(false);
@@ -964,6 +980,13 @@ const AppContent = () => {
   // Main Gallery State
   const [isMainGalleryLightboxOpen, setIsMainGalleryLightboxOpen] = useState(false);
   const [mainGalleryLightboxIndex, setMainGalleryLightboxIndex] = useState(0);
+  const [mainGalleryItems, setMainGalleryItems] = useState([]);
+  const [isMainGalleryLoading, setIsMainGalleryLoading] = useState(true);
+
+  // Poster overlay state
+  const [isPosterOverlayOpen, setIsPosterOverlayOpen] = useState(false);
+  const [posterOverlayData, setPosterOverlayData] = useState({ url: '', title: '', thumbnailUrl: '' });
+  const [posterOverlayStatus, setPosterOverlayStatus] = useState('loading');
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -1057,11 +1080,24 @@ const AppContent = () => {
   const [adminSermons, setAdminSermons] = useState([]);
   const [adminEvents, setAdminEvents] = useState([]);
   const [adminAnnouncements, setAdminAnnouncements] = useState([]);
+  const [adminGalleryItems, setAdminGalleryItems] = useState([]);
+  const [galleryUploadFiles, setGalleryUploadFiles] = useState([]);
+  const [galleryUploadCaption, setGalleryUploadCaption] = useState('');
+  const [galleryUploadMessage, setGalleryUploadMessage] = useState('');
+  const [isGalleryUploading, setIsGalleryUploading] = useState(false);
+  const [announcementPosterFile, setAnnouncementPosterFile] = useState(null);
+  const [editAnnouncementPosterFile, setEditAnnouncementPosterFile] = useState(null);
   const [announcements, setAnnouncements] = useState([]);
   const [newAnnouncement, setNewAnnouncement] = useState({
     title: '',
     content: '',
-    date: '',
+    date: getTodayDate(),
+    event_date: '',
+    event_id: '',
+    poster_url: '',
+    poster_thumbnail_url: '',
+    poster_provider: '',
+    poster_provider_key: '',
     icon: 'Megaphone'
   });
   const [editingAnnouncement, setEditingAnnouncement] = useState(null);
@@ -1069,6 +1105,12 @@ const AppContent = () => {
     title: '',
     content: '',
     date: '',
+    event_date: '',
+    event_id: '',
+    poster_url: '',
+    poster_thumbnail_url: '',
+    poster_provider: '',
+    poster_provider_key: '',
     icon: 'Megaphone'
   });
 
@@ -1169,6 +1211,21 @@ const AppContent = () => {
     '/images/hero/hero-3.jpg'
   ];
 
+  const localGalleryModules = import.meta.glob('./assets/gallery/*.{png,jpg,jpeg,svg,webp}', { eager: true });
+  const localGalleryImages = Object.values(localGalleryModules).map((module) => module.default);
+
+  // About page photo canvas state
+  const [aboutImagePool, setAboutImagePool] = useState([]);
+  const [aboutImageIndex, setAboutImageIndex] = useState(0);
+  const [aboutImageLoading, setAboutImageLoading] = useState(true);
+  const [aboutImageSrc, setAboutImageSrc] = useState('');
+  const [aboutImageFallbackSrc, setAboutImageFallbackSrc] = useState('');
+  const [aboutImageAspect, setAboutImageAspect] = useState(16 / 10);
+  const [aboutLoadedUrls, setAboutLoadedUrls] = useState(new Set());
+  const [aboutFailedUrls, setAboutFailedUrls] = useState(new Set());
+  const [aboutDriveGalleryItems, setAboutDriveGalleryItems] = useState([]);
+  const aboutPreloadCacheRef = useRef(new Map());
+
   // Authentication utility functions
   const isTokenExpired = (token) => {
     if (!token) return true;
@@ -1221,6 +1278,129 @@ const AppContent = () => {
     }
     return !!tokenToCheck; // Return true only if we have a token
   };
+
+  const normalizeDriveImageUrl = (url) => {
+    if (!url) return null;
+    if (url.includes('drive.google.com')) {
+      const fileId = extractDriveFileId(url);
+      if (fileId) {
+        return `https://drive.google.com/uc?export=view&id=${fileId}`;
+      }
+    }
+    return url;
+  };
+
+  const normalizeEventImageUrl = (url) => normalizeDriveImageUrl(url);
+
+  const shuffleArray = (items) => {
+    const list = [...items];
+    for (let i = list.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  };
+
+  const buildAboutImageEntry = (url, fallbackUrl, source) => {
+    const primary = normalizeDriveImageUrl(url);
+    const fallback = normalizeDriveImageUrl(fallbackUrl);
+    const resolved = primary || fallback;
+    if (!resolved) return null;
+    return {
+      url: resolved,
+      fallbackUrl: fallback && fallback !== resolved ? fallback : null,
+      source
+    };
+  };
+
+  const buildAboutImagePool = () => {
+    const pool = [];
+
+    heroImages.forEach((url) => {
+      const entry = buildAboutImageEntry(url, null, 'hero');
+      if (entry) pool.push(entry);
+    });
+
+    localGalleryImages.forEach((url) => {
+      const entry = buildAboutImageEntry(url, null, 'site');
+      if (entry) pool.push(entry);
+    });
+
+    mainGalleryItems.forEach((item) => {
+      if (item?.type === 'video') return;
+      const entry = buildAboutImageEntry(item?.url, item?.fallbackUrl || item?.thumbnail, 'gallery');
+      if (entry) pool.push(entry);
+    });
+
+    aboutDriveGalleryItems.forEach((item) => {
+      if (item?.type === 'video') return;
+      const entry = buildAboutImageEntry(item?.url || item?.fallbackUrl, item?.fallbackUrl, 'event-gallery');
+      if (entry) pool.push(entry);
+    });
+
+    events.forEach((eventItem) => {
+      const imageUrl = normalizeEventImageUrl(eventItem?.image_url);
+      const entry = buildAboutImageEntry(imageUrl, null, 'event');
+      if (entry) pool.push(entry);
+    });
+
+    const unique = [];
+    const seen = new Set();
+    pool.forEach((item) => {
+      if (!item?.url || seen.has(item.url)) return;
+      seen.add(item.url);
+      unique.push(item);
+    });
+
+    return shuffleArray(unique);
+  };
+
+  useEffect(() => {
+    const fetchAboutDriveGalleries = async () => {
+      const eventsWithFolders = (events || []).filter((eventItem) =>
+        extractDriveFolderId(eventItem?.gallery_folder_url)
+      );
+
+      if (eventsWithFolders.length === 0) {
+        setAboutDriveGalleryItems([]);
+        return;
+      }
+
+      try {
+        const results = await Promise.all(
+          eventsWithFolders.map(async (eventItem) => {
+            try {
+              const response = await fetch(`${API_BASE_URL}/api/events/${eventItem.id}/gallery`);
+              if (!response.ok) return [];
+              const result = await response.json();
+              return result.data || [];
+            } catch (error) {
+              console.warn('Failed to fetch event gallery for about slider:', eventItem.id, error);
+              return [];
+            }
+          })
+        );
+
+        const files = results.flat().filter((file) =>
+          file?.type === 'image' || file?.mimeType?.startsWith('image/')
+        );
+
+        const unique = new Map();
+        files.forEach((file) => {
+          const key = file?.id || file?.url || file?.thumbnail;
+          if (!key || unique.has(key)) return;
+          unique.set(key, file);
+        });
+
+        setAboutDriveGalleryItems(Array.from(unique.values()));
+      } catch (error) {
+        console.error('Failed to build about gallery pool from Drive folders:', error);
+        setAboutDriveGalleryItems([]);
+      }
+    };
+
+    fetchAboutDriveGalleries();
+  }, [events]);
 
   // Session timeout management
   const SESSION_TIMEOUT = 30 * 60 * 1000; // 30 minutes in milliseconds
@@ -1290,6 +1470,114 @@ const AppContent = () => {
 
     return () => clearInterval(interval);
   }, [currentImageIndex, heroImages.length]);
+
+  useEffect(() => {
+    const pool = buildAboutImagePool();
+    if (pool.length === 0) {
+      const fallback = heroImages
+        .map((url) => buildAboutImageEntry(url, null, 'hero'))
+        .filter(Boolean);
+      setAboutImagePool(fallback);
+      setAboutImageIndex(0);
+      return;
+    }
+
+    setAboutImagePool(pool);
+    setAboutImageIndex(0);
+  }, [events, mainGalleryItems, aboutDriveGalleryItems]);
+
+  useEffect(() => {
+    if (aboutImagePool.length === 0) return;
+
+    aboutImagePool.forEach((item) => {
+      const candidates = [item?.url, item?.fallbackUrl].filter(Boolean);
+      candidates.forEach((src) => {
+        if (aboutPreloadCacheRef.current.has(src)) return;
+
+        const img = new window.Image();
+        aboutPreloadCacheRef.current.set(src, { status: 'loading' });
+
+        img.onload = () => {
+          aboutPreloadCacheRef.current.set(src, {
+            status: 'loaded',
+            width: img.naturalWidth,
+            height: img.naturalHeight
+          });
+          setAboutLoadedUrls((prev) => {
+            const next = new Set(prev);
+            next.add(src);
+            return next;
+          });
+        };
+
+        img.onerror = () => {
+          aboutPreloadCacheRef.current.set(src, { status: 'error' });
+          setAboutFailedUrls((prev) => {
+            const next = new Set(prev);
+            next.add(src);
+            return next;
+          });
+        };
+
+        img.src = src;
+      });
+    });
+  }, [aboutImagePool]);
+
+  useEffect(() => {
+    if (aboutImagePool.length === 0) {
+      setAboutImageSrc('');
+      setAboutImageFallbackSrc('');
+      setAboutImageLoading(false);
+      return;
+    }
+
+    const current = aboutImagePool[aboutImageIndex];
+    if (!current) {
+      setAboutImageSrc('');
+      setAboutImageFallbackSrc('');
+      setAboutImageLoading(false);
+      return;
+    }
+
+    const primary = current.url;
+    const fallback = current.fallbackUrl;
+    const resolved = primary || fallback || '';
+
+    setAboutImageSrc(resolved);
+    setAboutImageFallbackSrc(primary && fallback && primary !== fallback ? fallback : '');
+
+    const isReady = resolved ? aboutLoadedUrls.has(resolved) : false;
+    setAboutImageLoading(!isReady);
+  }, [aboutImageIndex, aboutImagePool, aboutLoadedUrls]);
+
+  useEffect(() => {
+    if (!aboutImageSrc) return;
+    const meta = aboutPreloadCacheRef.current.get(aboutImageSrc);
+    if (meta?.width && meta?.height) {
+      setAboutImageAspect(meta.width / meta.height);
+    }
+  }, [aboutImageSrc]);
+
+  useEffect(() => {
+    if (aboutImagePool.length <= 1) return;
+
+    let isVisible = document.visibilityState === 'visible';
+    const handleVisibility = () => {
+      isVisible = document.visibilityState === 'visible';
+    };
+
+    const interval = setInterval(() => {
+      if (!isVisible) return;
+      setAboutImageIndex((prev) => (prev + 1) % aboutImagePool.length);
+    }, 6500);
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [aboutImagePool.length]);
 
   // Form handling functions
   const handleInputChange = (e) => {
@@ -1428,7 +1716,40 @@ const AppContent = () => {
     fetchEvents();
     fetchAnnouncements();
     fetchBibleStudy();
+    fetchGallery();
   }, []);
+
+  useEffect(() => {
+    if (location.pathname !== '/about') return;
+
+    fetchEvents();
+    const intervalId = setInterval(() => {
+      fetchEvents();
+    }, 5 * 60 * 1000);
+
+    return () => clearInterval(intervalId);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isPosterOverlayOpen) {
+      document.body.style.overflow = 'unset';
+      return;
+    }
+
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        closePosterOverlay();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = 'unset';
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isPosterOverlayOpen]);
 
   // Fetch admin data when adminToken is available
   useEffect(() => {
@@ -1438,6 +1759,7 @@ const AppContent = () => {
       fetchAdminEvents();
       fetchAdminAnnouncements();
       fetchAdminBibleStudies();
+      fetchAdminGallery();
     }
   }, [adminToken]);
 
@@ -1504,6 +1826,34 @@ const AppContent = () => {
       setAnnouncements([]);
     } finally {
       setIsAnnouncementsLoading(false);
+    }
+  };
+
+  // Fetch public gallery
+  const fetchGallery = async () => {
+    setIsMainGalleryLoading(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/gallery`);
+      if (response.ok) {
+        const result = await response.json();
+        const items = (result.success ? result.data : []).map((item, index) => ({
+          id: item.id || index,
+          url: normalizeDriveImageUrl(item.public_url) || item.public_url,
+          thumbnail: normalizeDriveImageUrl(item.thumbnail_url) || normalizeDriveImageUrl(item.public_url) || item.public_url,
+          fallbackUrl: normalizeDriveImageUrl(item.public_url) || item.public_url,
+          type: item.mime_type && item.mime_type.startsWith('video/') ? 'video' : 'image',
+          alt: item.caption || `Gallery item ${index + 1}`,
+          caption: item.caption || ''
+        }));
+        setMainGalleryItems(items);
+      } else {
+        setMainGalleryItems([]);
+      }
+    } catch (error) {
+      console.error('Failed to fetch gallery:', error);
+      setMainGalleryItems([]);
+    } finally {
+      setIsMainGalleryLoading(false);
     }
   };
 
@@ -1925,6 +2275,25 @@ const AppContent = () => {
     }
   };
 
+  const fetchAdminGallery = async () => {
+    if (!adminToken) return;
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/gallery`, {
+        headers: { 'Authorization': `Bearer ${adminToken}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setAdminGalleryItems(data.data || []);
+      } else {
+        console.error('Failed to fetch admin gallery, status:', response.status);
+      }
+    } catch (error) {
+      console.error('Failed to fetch admin gallery', error);
+    }
+  };
+
   const handleAddSermon = async (e) => {
     e.preventDefault();
     if (!adminToken) return;
@@ -2018,6 +2387,156 @@ Living Hope AG Team`;
       }
     } catch (error) {
       alert('Failed to delete sermon');
+    }
+  };
+
+  const handleGalleryFileChange = (e) => {
+    const files = Array.from(e.target.files || []);
+    setGalleryUploadFiles(files);
+    setGalleryUploadMessage('');
+  };
+
+  const handleGalleryUpload = async (e) => {
+    e.preventDefault();
+    if (!adminToken || galleryUploadFiles.length === 0) return;
+
+    const currentToken = adminToken || localStorage.getItem('adminToken');
+    setIsGalleryUploading(true);
+    setGalleryUploadMessage('');
+
+    try {
+      for (const file of galleryUploadFiles) {
+        const intentResponse = await fetch(`${API_BASE_URL}/api/admin/gallery/upload-intent`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${currentToken}`
+          },
+          body: JSON.stringify({
+            filename: file.name,
+            mimeType: file.type,
+            sizeBytes: file.size
+          })
+        });
+
+        if (!intentResponse.ok) {
+          throw new Error('Failed to create upload intent');
+        }
+
+        const intentResult = await intentResponse.json();
+        const intent = intentResult.data;
+
+        if (!intent || !intent.provider) {
+          throw new Error('Upload intent missing provider');
+        }
+
+        let confirmPayload = {
+          caption: galleryUploadCaption || null,
+          provider: intent.provider,
+          mime_type: file.type,
+          size_bytes: file.size
+        };
+
+        if (intent.provider === 'supabase') {
+          const uploadResponse = await fetch(intent.uploadUrl, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': file.type
+            },
+            body: file
+          });
+
+          if (!uploadResponse.ok) {
+            throw new Error('Supabase upload failed');
+          }
+
+          confirmPayload = {
+            ...confirmPayload,
+            public_url: intent.publicUrl,
+            thumbnail_url: intent.publicUrl,
+            provider_key: intent.path
+          };
+        } else if (intent.provider === 'cloudinary') {
+          const formData = new FormData();
+          formData.append('file', file);
+
+          Object.entries(intent.params || {}).forEach(([key, value]) => {
+            if (value !== undefined && value !== null) {
+              formData.append(key, value);
+            }
+          });
+
+          const uploadResponse = await fetch(intent.uploadUrl, {
+            method: 'POST',
+            body: formData
+          });
+
+          const uploadResult = await uploadResponse.json();
+
+          if (!uploadResponse.ok) {
+            throw new Error(uploadResult?.error?.message || 'Cloudinary upload failed');
+          }
+
+          const secureUrl = uploadResult.secure_url;
+          const thumbnailUrl = secureUrl
+            ? secureUrl.replace('/upload/', '/upload/c_fill,w_400/')
+            : null;
+
+          confirmPayload = {
+            ...confirmPayload,
+            public_url: secureUrl,
+            thumbnail_url: thumbnailUrl || secureUrl,
+            provider_key: uploadResult.public_id
+          };
+        } else {
+          throw new Error('Unsupported provider');
+        }
+
+        const confirmResponse = await fetch(`${API_BASE_URL}/api/admin/gallery/confirm`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${currentToken}`
+          },
+          body: JSON.stringify(confirmPayload)
+        });
+
+        if (!confirmResponse.ok) {
+          throw new Error('Failed to save gallery image');
+        }
+      }
+
+      setGalleryUploadMessage('Gallery upload complete.');
+      setGalleryUploadFiles([]);
+      setGalleryUploadCaption('');
+      fetchAdminGallery();
+      fetchGallery();
+    } catch (error) {
+      console.error('Gallery upload failed:', error);
+      setGalleryUploadMessage('Gallery upload failed. Please try again.');
+    } finally {
+      setIsGalleryUploading(false);
+    }
+  };
+
+  const deleteGalleryImage = async (imageId) => {
+    if (!adminToken || !confirm('Are you sure you want to delete this image?')) return;
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/gallery/${imageId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${adminToken}` }
+      });
+
+      if (response.ok) {
+        fetchAdminGallery();
+        fetchGallery();
+      } else {
+        alert('Failed to delete gallery image');
+      }
+    } catch (error) {
+      console.error('Error deleting gallery image:', error);
+      alert('Error deleting gallery image');
     }
   };
 
@@ -2231,23 +2750,136 @@ Living Hope AG Team`;
     }
   };
 
+  const uploadAnnouncementPoster = async (file, token) => {
+    const intentResponse = await fetch(`${API_BASE_URL}/api/admin/announcements/upload-intent`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        filename: file.name,
+        mimeType: file.type,
+        sizeBytes: file.size
+      })
+    });
+
+    if (!intentResponse.ok) {
+      throw new Error('Failed to create poster upload intent');
+    }
+
+    const intentResult = await intentResponse.json();
+    const intent = intentResult.data;
+
+    if (!intent || !intent.provider) {
+      throw new Error('Poster upload intent missing provider');
+    }
+
+    if (intent.provider === 'supabase') {
+      const uploadResponse = await fetch(intent.uploadUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': file.type
+        },
+        body: file
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error('Supabase poster upload failed');
+      }
+
+      return {
+        poster_url: intent.publicUrl,
+        poster_thumbnail_url: intent.publicUrl,
+        poster_provider: 'supabase',
+        poster_provider_key: intent.path
+      };
+    }
+
+    if (intent.provider === 'cloudinary') {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      Object.entries(intent.params || {}).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          formData.append(key, value);
+        }
+      });
+
+      const uploadResponse = await fetch(intent.uploadUrl, {
+        method: 'POST',
+        body: formData
+      });
+
+      const uploadResult = await uploadResponse.json();
+
+      if (!uploadResponse.ok) {
+        throw new Error(uploadResult?.error?.message || 'Cloudinary poster upload failed');
+      }
+
+      const secureUrl = uploadResult.secure_url;
+      const thumbnailUrl = secureUrl
+        ? secureUrl.replace('/upload/', '/upload/c_fill,w_400/')
+        : null;
+
+      return {
+        poster_url: secureUrl,
+        poster_thumbnail_url: thumbnailUrl || secureUrl,
+        poster_provider: 'cloudinary',
+        poster_provider_key: uploadResult.public_id
+      };
+    }
+
+    throw new Error('Unsupported poster provider');
+  };
+
   const handleAddAnnouncement = async (e) => {
     e.preventDefault();
     if (!adminToken) return;
     try {
+      const currentToken = adminToken || localStorage.getItem('adminToken');
+      let posterData = null;
+
+      if (announcementPosterFile) {
+        posterData = await uploadAnnouncementPoster(announcementPosterFile, currentToken);
+      }
+
+      const payload = {
+        ...newAnnouncement,
+        date: newAnnouncement.date || getTodayDate(),
+        event_date: newAnnouncement.event_date || null,
+        event_id: newAnnouncement.event_id || null,
+        poster_url: posterData?.poster_url || newAnnouncement.poster_url || null,
+        poster_thumbnail_url: posterData?.poster_thumbnail_url || newAnnouncement.poster_thumbnail_url || null,
+        poster_provider: posterData?.poster_provider || newAnnouncement.poster_provider || null,
+        poster_provider_key: posterData?.poster_provider_key || newAnnouncement.poster_provider_key || null
+      };
+
       const response = await fetch(`${API_BASE_URL}/api/admin/announcements`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${adminToken}`
+          'Authorization': `Bearer ${currentToken}`
         },
-        body: JSON.stringify(newAnnouncement)
+        body: JSON.stringify(payload)
       });
 
       if (response.ok) {
         fetchAdminAnnouncements();
         fetchAnnouncements(); // Also refresh public announcements
-        setNewAnnouncement({ title: '', content: '', date: '', icon: 'Megaphone' });
+        setNewAnnouncement({
+          title: '',
+          content: '',
+          date: getTodayDate(),
+          event_date: '',
+          event_id: '',
+          poster_url: '',
+          poster_thumbnail_url: '',
+          poster_provider: '',
+          poster_provider_key: '',
+          icon: 'Megaphone'
+        });
+        setAnnouncementPosterFile(null);
         alert('Announcement added successfully!');
       } else {
         alert('Failed to add announcement');
@@ -2285,8 +2917,15 @@ Living Hope AG Team`;
       title: announcement.title,
       content: announcement.content,
       date: announcement.date,
+      event_date: announcement.event_date || '',
+      event_id: announcement.event_id || '',
+      poster_url: announcement.poster_url || '',
+      poster_thumbnail_url: announcement.poster_thumbnail_url || '',
+      poster_provider: announcement.poster_provider || '',
+      poster_provider_key: announcement.poster_provider_key || '',
       icon: announcement.icon
     });
+    setEditAnnouncementPosterFile(null);
   };
 
   const cancelEditAnnouncement = () => {
@@ -2295,21 +2934,45 @@ Living Hope AG Team`;
       title: '',
       content: '',
       date: '',
+      event_date: '',
+      event_id: '',
+      poster_url: '',
+      poster_thumbnail_url: '',
+      poster_provider: '',
+      poster_provider_key: '',
       icon: 'Megaphone'
     });
+    setEditAnnouncementPosterFile(null);
   };
 
   const handleEditAnnouncement = async (e) => {
     e.preventDefault();
     if (!adminToken) return;
     try {
+      const currentToken = adminToken || localStorage.getItem('adminToken');
+      let posterData = null;
+
+      if (editAnnouncementPosterFile) {
+        posterData = await uploadAnnouncementPoster(editAnnouncementPosterFile, currentToken);
+      }
+
+      const payload = {
+        ...editAnnouncementData,
+        event_date: editAnnouncementData.event_date || null,
+        event_id: editAnnouncementData.event_id || null,
+        poster_url: posterData?.poster_url || editAnnouncementData.poster_url || null,
+        poster_thumbnail_url: posterData?.poster_thumbnail_url || editAnnouncementData.poster_thumbnail_url || null,
+        poster_provider: posterData?.poster_provider || editAnnouncementData.poster_provider || null,
+        poster_provider_key: posterData?.poster_provider_key || editAnnouncementData.poster_provider_key || null
+      };
+
       const response = await fetch(`${API_BASE_URL}/api/admin/announcements/${editingAnnouncement}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${adminToken}`
+          'Authorization': `Bearer ${currentToken}`
         },
-        body: JSON.stringify(editAnnouncementData)
+        body: JSON.stringify(payload)
       });
 
       if (response.ok) {
@@ -2479,17 +3142,7 @@ Living Hope AG Team`;
     </div>
   );
 
-  // Dynamically import gallery images
-  const galleryModules = import.meta.glob('./assets/gallery/*.{png,jpg,jpeg,svg,webp}', { eager: true });
-  
-  const galleryImages = Object.entries(galleryModules).map(([path, module], index) => {
-    return {
-      id: index + 1,
-      url: module.default,
-      type: 'image',
-      alt: path.split('/').pop().split('.')[0]
-    };
-  });
+  const galleryImages = mainGalleryItems;
 
   const renderGallery = () => (
     <div className="min-h-screen pt-20 pb-16 bg-gray-50 section-enter">
@@ -2504,31 +3157,45 @@ Living Hope AG Team`;
           </p>
         </div>
 
-        {/* Masonry-like Grid using Tailwind columns */}
-        <div className="columns-1 sm:columns-2 md:columns-3 gap-4 space-y-4">
-          {galleryImages.map((image, index) => (
-            <div 
-              key={image.id}
-              className="break-inside-avoid rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer group bg-white relative"
-              onClick={() => {
-                setMainGalleryLightboxIndex(index);
-                setIsMainGalleryLightboxOpen(true);
-              }}
-            >
-              <img 
-                src={image.url} 
-                alt={image.alt} 
-                className="w-full h-auto transform group-hover:scale-105 transition-transform duration-500"
-                loading="lazy"
-              />
-              <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-opacity duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
-                <div className="bg-white/90 p-2 rounded-full shadow-lg transform scale-0 group-hover:scale-110 transition-transform duration-300 delay-100">
-                  <ImageIcon className="h-6 w-6 text-blue-600" />
+        {isMainGalleryLoading ? (
+          <div className="text-center py-12">
+            <div className="inline-flex items-center justify-center w-16 h-16 mx-auto mb-4">
+              <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent"></div>
+            </div>
+            <h3 className="text-lg md:text-xl font-semibold text-gray-600 mb-2">Loading gallery...</h3>
+            <p className="text-gray-500">Please wait while we load photos</p>
+          </div>
+        ) : galleryImages.length === 0 ? (
+          <div className="text-center py-12 text-gray-500">
+            <ImageIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <p>No gallery photos yet.</p>
+          </div>
+        ) : (
+          <div className="columns-1 sm:columns-2 md:columns-3 gap-4 space-y-4">
+            {galleryImages.map((image, index) => (
+              <div 
+                key={image.id}
+                className="break-inside-avoid rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer group bg-white relative"
+                onClick={() => {
+                  setMainGalleryLightboxIndex(index);
+                  setIsMainGalleryLightboxOpen(true);
+                }}
+              >
+                <img 
+                  src={image.thumbnail || image.url} 
+                  alt={image.alt} 
+                  className="w-full h-auto transform group-hover:scale-105 transition-transform duration-500"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-opacity duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
+                  <div className="bg-white/90 p-2 rounded-full shadow-lg transform scale-0 group-hover:scale-110 transition-transform duration-300 delay-100">
+                    <ImageIcon className="h-6 w-6 text-blue-600" />
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
         {isMainGalleryLightboxOpen && (
           <GalleryLightbox 
@@ -2721,8 +3388,41 @@ Living Hope AG Team`;
                     <div className={`text-2xl md:text-3xl mb-4 icon-float ${iconColor}`}>
                       <IconComponent className="h-8 w-8" />
                     </div>
-                    <h3 className="text-xl font-semibold mb-3">{announcement.title}</h3>
+                    <h3 className="text-xl font-semibold mb-2">{announcement.title}</h3>
+                    {announcement.event_date && (
+                      <div className="flex items-center text-sm md:text-base font-semibold text-blue-700 mb-2">
+                        <Calendar className="h-4 w-4 mr-1" />
+                        {new Date(announcement.event_date).toLocaleDateString('en-US', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric'
+                        })}
+                      </div>
+                    )}
                     <p className="text-gray-600 mb-4">{announcement.content}</p>
+                    {(announcement.poster_url || announcement.event_id) && (
+                      <div className="flex flex-wrap items-center gap-3 text-sm text-blue-600 mb-3">
+                        {announcement.poster_url && (
+                          <button
+                            type="button"
+                            onClick={() => openPosterOverlay(announcement.poster_url, announcement.title, announcement.poster_thumbnail_url)}
+                            className="inline-flex items-center gap-1 hover:text-blue-800"
+                          >
+                            View Poster
+                            <ImageIcon className="h-3 w-3" />
+                          </button>
+                        )}
+                        {announcement.event_id && (
+                          <Link
+                            to={`/events/${announcement.event_id}`}
+                            className="inline-flex items-center gap-1 hover:text-blue-800"
+                          >
+                            View Event
+                            <ArrowRight className="h-3 w-3" />
+                          </Link>
+                        )}
+                      </div>
+                    )}
                     <div className="flex items-center text-sm text-gray-500">
                       <Clock className="h-4 w-4 mr-1" />
                       {new Date(announcement.date).toLocaleDateString('en-US', {
@@ -2915,8 +3615,41 @@ Living Hope AG Team`;
                   <div className={`text-3xl mb-4 icon-float ${iconColor}`}>
                     <IconComponent className="h-8 w-8" />
                   </div>
-                  <h3 className="text-xl font-semibold mb-3">{announcement.title}</h3>
+                  <h3 className="text-xl font-semibold mb-2">{announcement.title}</h3>
+                  {announcement.event_date && (
+                    <div className="flex items-center text-sm md:text-base font-semibold text-blue-700 mb-2">
+                      <Calendar className="h-4 w-4 mr-1" />
+                      {new Date(announcement.event_date).toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                      })}
+                    </div>
+                  )}
                   <p className="text-gray-600 mb-4">{announcement.content}</p>
+                  {(announcement.poster_url || announcement.event_id) && (
+                    <div className="flex flex-wrap items-center gap-3 text-sm text-blue-600 mb-3">
+                      {announcement.poster_url && (
+                        <button
+                          type="button"
+                          onClick={() => openPosterOverlay(announcement.poster_url, announcement.title, announcement.poster_thumbnail_url)}
+                          className="inline-flex items-center gap-1 hover:text-blue-800"
+                        >
+                          View Poster
+                          <ImageIcon className="h-3 w-3" />
+                        </button>
+                      )}
+                      {announcement.event_id && (
+                        <Link
+                          to={`/events/${announcement.event_id}`}
+                          className="inline-flex items-center gap-1 hover:text-blue-800"
+                        >
+                          View Event
+                          <ArrowRight className="h-3 w-3" />
+                        </Link>
+                      )}
+                    </div>
+                  )}
                   <div className="flex items-center text-sm text-gray-500">
                     <Clock className="h-4 w-4 mr-1" />
                     {new Date(announcement.date).toLocaleDateString('en-US', {
@@ -2937,8 +3670,8 @@ Living Hope AG Team`;
   const renderAbout = () => (
     <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-start py-8 md:py-12 lg:py-16">
       <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 relative z-10 w-full">
-        <div className="text-center mb-8 md:mb-12 lg:mb-16 fade-scale">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-4 md:mb-6 modern-heading leading-tight">
+        <div className="text-center mb-8 md:mb-12 lg:mb-16 fade-scale space-y-3 md:space-y-4">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold modern-heading leading-tight">
             About Living Hope AG
           </h2>
           <p className="text-base sm:text-lg md:text-xl text-gray-700 max-w-3xl mx-auto leading-relaxed px-2 font-medium">
@@ -2948,11 +3681,74 @@ Living Hope AG Team`;
 
         <div className="grid lg:grid-cols-2 gap-6 md:gap-8 lg:gap-12 items-center mb-8 md:mb-12 lg:mb-16">
           <div className="slide-in-left order-2 lg:order-1">
-            <img
-              src="https://images.unsplash.com/photo-1695938746747-ec185ea81325"
-              alt="Church Community"
-              className="rounded-xl shadow-lg w-full h-64 sm:h-80 md:h-96 object-cover img-transition"
-            />
+            {(() => {
+              const currentImage = aboutImagePool[aboutImageIndex];
+              const resolvedAspect = aboutImageAspect || (16 / 10);
+              return (
+                <div
+                  className="relative w-full rounded-2xl overflow-hidden shadow-lg border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-blue-50 transition-all duration-700"
+                  style={{
+                    aspectRatio: resolvedAspect
+                  }}
+                >
+                  {aboutImageLoading && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-blue-600/80 bg-white/70">
+                      <div className="h-10 w-10 rounded-full border-2 border-blue-500 border-t-transparent animate-spin"></div>
+                      <p className="text-xs font-semibold tracking-wide">Refreshing moments...</p>
+                    </div>
+                  )}
+                  {currentImage && aboutImageSrc ? (
+                    <img
+                      key={`${currentImage.url}-${aboutImageSrc}`}
+                      src={aboutImageSrc}
+                      alt="Living Hope moments"
+                      className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-700 ${
+                        aboutImageLoading ? 'opacity-0' : 'opacity-100'
+                      }`}
+                      loading="eager"
+                      onLoad={(event) => {
+                        const { naturalWidth, naturalHeight } = event.currentTarget;
+                        if (naturalWidth && naturalHeight) {
+                          setAboutImageAspect(naturalWidth / naturalHeight);
+                        }
+                        setAboutLoadedUrls((prev) => {
+                          const next = new Set(prev);
+                          next.add(aboutImageSrc);
+                          return next;
+                        });
+                        setAboutImageLoading(false);
+                      }}
+                      onError={() => {
+                        setAboutFailedUrls((prev) => {
+                          const next = new Set(prev);
+                          next.add(aboutImageSrc);
+                          return next;
+                        });
+
+                        if (aboutImageFallbackSrc && aboutImageFallbackSrc !== aboutImageSrc) {
+                          setAboutImageSrc(aboutImageFallbackSrc);
+                          setAboutImageLoading(true);
+                          return;
+                        }
+
+                        setAboutImageSrc('');
+                        setAboutImageLoading(false);
+
+                        if (aboutImagePool.length > 1) {
+                          setTimeout(() => {
+                            setAboutImageIndex((prev) => (prev + 1) % aboutImagePool.length);
+                          }, 300);
+                        }
+                      }}
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="h-10 w-10 rounded-full border-2 border-blue-500/50 border-t-transparent animate-spin"></div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
           <div className="slide-fade-up order-1 lg:order-2">
             <div className="glass-card rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8 modern-card-hover">
@@ -3946,24 +4742,39 @@ Living Hope AG Team`;
           {/* Add New Announcement Form */}
           <form onSubmit={handleAddAnnouncement} className="mb-8 p-6 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
             <h4 className="text-lg font-semibold mb-4 text-gray-700">Add New Announcement</h4>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-              <input
-                type="text"
-                placeholder="Announcement Title"
-                value={newAnnouncement.title}
-                onChange={(e) => setNewAnnouncement({...newAnnouncement, title: e.target.value})}
-                className="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                required
-              />
-              <input
-                type="date"
-                placeholder="Date"
-                value={newAnnouncement.date}
-                onChange={(e) => setNewAnnouncement({...newAnnouncement, date: e.target.value})}
-                className="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                required
-              />
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Announcement Title</label>
+                <input
+                  type="text"
+                  placeholder="Announcement Title"
+                  value={newAnnouncement.title}
+                  onChange={(e) => setNewAnnouncement({...newAnnouncement, title: e.target.value})}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Announcement Date</label>
+                <input
+                  type="date"
+                  value={newAnnouncement.date}
+                  onChange={(e) => setNewAnnouncement({...newAnnouncement, date: e.target.value})}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Event Date (optional)</label>
+                <input
+                  type="date"
+                  value={newAnnouncement.event_date}
+                  onChange={(e) => setNewAnnouncement({...newAnnouncement, event_date: e.target.value})}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
               <div className="relative">
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Announcement Icon</label>
                 <button
                   type="button"
                   onClick={() => setIsAnnouncementIconDropdownOpen(!isAnnouncementIconDropdownOpen)}
@@ -4014,14 +4825,46 @@ Living Hope AG Team`;
                 )}
               </div>
             </div>
-            <textarea
-              placeholder="Announcement Content"
-              value={newAnnouncement.content}
-              onChange={(e) => setNewAnnouncement({...newAnnouncement, content: e.target.value})}
-              className="w-full px-3 py-2 border rounded-lg mb-4 focus:ring-2 focus:ring-blue-500"
-              rows="3"
-              required
-            ></textarea>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Link to Event (optional)</label>
+                <select
+                  value={newAnnouncement.event_id}
+                  onChange={(e) => setNewAnnouncement({...newAnnouncement, event_id: e.target.value})}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">No linked event</option>
+                  {adminEvents.map((event) => (
+                    <option key={event.id} value={event.id}>
+                      {event.title} • {new Date(event.date).toLocaleDateString()}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Poster Image (optional)</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setAnnouncementPosterFile(e.target.files?.[0] || null)}
+                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                />
+                {announcementPosterFile && (
+                  <p className="text-xs text-gray-500 mt-1">Selected: {announcementPosterFile.name}</p>
+                )}
+              </div>
+            </div>
+            <div className="mb-4">
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Announcement Content</label>
+              <textarea
+                placeholder="Announcement Content"
+                value={newAnnouncement.content}
+                onChange={(e) => setNewAnnouncement({...newAnnouncement, content: e.target.value})}
+                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                rows="3"
+                required
+              ></textarea>
+            </div>
             <button
               type="submit"
               className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg flex items-center gap-2 transition-colors duration-200"
@@ -4049,22 +4892,38 @@ Living Hope AG Team`;
                     {editingAnnouncement === announcement.id ? (
                       // Edit Mode
                       <form onSubmit={handleEditAnnouncement} className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                          <input
-                            type="text"
-                            value={editAnnouncementData.title}
-                            onChange={(e) => setEditAnnouncementData({...editAnnouncementData, title: e.target.value})}
-                            className="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                            required
-                          />
-                          <input
-                            type="date"
-                            value={editAnnouncementData.date}
-                            onChange={(e) => setEditAnnouncementData({...editAnnouncementData, date: e.target.value})}
-                            className="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                            required
-                          />
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                          <div>
+                            <label className="block text-xs font-semibold text-gray-600 mb-1">Announcement Title</label>
+                            <input
+                              type="text"
+                              value={editAnnouncementData.title}
+                              onChange={(e) => setEditAnnouncementData({...editAnnouncementData, title: e.target.value})}
+                              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-gray-600 mb-1">Announcement Date</label>
+                            <input
+                              type="date"
+                              value={editAnnouncementData.date}
+                              onChange={(e) => setEditAnnouncementData({...editAnnouncementData, date: e.target.value})}
+                              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-gray-600 mb-1">Event Date (optional)</label>
+                            <input
+                              type="date"
+                              value={editAnnouncementData.event_date}
+                              onChange={(e) => setEditAnnouncementData({...editAnnouncementData, event_date: e.target.value})}
+                              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                            />
+                          </div>
                           <div className="relative">
+                            <label className="block text-xs font-semibold text-gray-600 mb-1">Announcement Icon</label>
                             <button
                               type="button"
                               onClick={() => setIsEditAnnouncementIconDropdownOpen(!isEditAnnouncementIconDropdownOpen)}
@@ -4118,13 +4977,62 @@ Living Hope AG Team`;
                             )}
                           </div>
                         </div>
-                        <textarea
-                          value={editAnnouncementData.content}
-                          onChange={(e) => setEditAnnouncementData({...editAnnouncementData, content: e.target.value})}
-                          className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                          rows="3"
-                          required
-                        />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-xs font-semibold text-gray-600 mb-1">Link to Event (optional)</label>
+                            <select
+                              value={editAnnouncementData.event_id}
+                              onChange={(e) => setEditAnnouncementData({...editAnnouncementData, event_id: e.target.value})}
+                              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                            >
+                              <option value="">No linked event</option>
+                              {adminEvents.map((event) => (
+                                <option key={event.id} value={event.id}>
+                                  {event.title} • {new Date(event.date).toLocaleDateString()}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-gray-600 mb-1">Poster Image (optional)</label>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => setEditAnnouncementPosterFile(e.target.files?.[0] || null)}
+                              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                            />
+                            {editAnnouncementPosterFile && (
+                              <p className="text-xs text-gray-500 mt-1">Selected: {editAnnouncementPosterFile.name}</p>
+                            )}
+                          </div>
+                        </div>
+                        {editAnnouncementData.poster_url && (
+                          <div className="flex items-center gap-3">
+                            <img
+                              src={editAnnouncementData.poster_thumbnail_url || editAnnouncementData.poster_url}
+                              alt="Announcement poster"
+                              className="h-16 w-16 rounded-lg object-cover border"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => openPosterOverlay(editAnnouncementData.poster_url, editAnnouncementData.title, editAnnouncementData.poster_thumbnail_url)}
+                              className="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1"
+                            >
+                              View current poster
+                              <ImageIcon className="h-4 w-4" />
+                            </button>
+                          </div>
+                        )}
+                        <div>
+                          <label className="block text-xs font-semibold text-gray-600 mb-1">Announcement Content</label>
+                          <textarea
+                            value={editAnnouncementData.content}
+                            onChange={(e) => setEditAnnouncementData({...editAnnouncementData, content: e.target.value})}
+                            className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                            rows="3"
+                            required
+                          />
+                        </div>
                         <div className="flex gap-2">
                           <button
                             type="submit"
@@ -4149,10 +5057,33 @@ Living Hope AG Team`;
                             <IconComponent className="h-6 w-6" />
                           </div>
                           <div className="flex-1">
+                            {(() => {
+                              const linkedEvent = adminEvents.find(event => event.id === announcement.event_id);
+                              return (
+                                <>
                             <h4 className="font-bold text-lg text-gray-800">{announcement.title}</h4>
-                            <p className="text-gray-600 mb-2">Date: {new Date(announcement.date).toLocaleDateString()}</p>
+                            <p className="text-gray-600 mb-2">Announcement Date: {new Date(announcement.date).toLocaleDateString()}</p>
+                            {announcement.event_date && (
+                              <p className="text-gray-600 mb-2">Event Date: {new Date(announcement.event_date).toLocaleDateString()}</p>
+                            )}
+                            {linkedEvent && (
+                              <p className="text-gray-600 mb-2">Linked Event: {linkedEvent.title}</p>
+                            )}
                             <p className="text-gray-700 mb-3">{announcement.content}</p>
+                            {announcement.poster_url && (
+                              <button
+                                type="button"
+                                onClick={() => openPosterOverlay(announcement.poster_url, announcement.title, announcement.poster_thumbnail_url)}
+                                className="inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800 mb-2"
+                              >
+                                View Poster
+                                <ImageIcon className="h-4 w-4" />
+                              </button>
+                            )}
                             <p className="text-xs text-gray-400">Created: {new Date(announcement.created_at).toLocaleDateString()}</p>
+                                </>
+                              );
+                            })()}
                           </div>
                         </div>
                         <div className="flex gap-2">
@@ -4516,6 +5447,97 @@ Living Hope AG Team`;
                       </div>
                     </div>
                   )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Gallery Management Section */}
+        <div className="bg-white/80 backdrop-blur-sm rounded-lg shadow-lg p-6">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-2xl font-bold text-gray-800">Manage Gallery</h3>
+            <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">
+              {adminGalleryItems.length} images
+            </span>
+          </div>
+
+          <div className="bg-gray-50 rounded-lg p-6 mb-6">
+            <h4 className="text-lg font-semibold mb-4 flex items-center gap-2">
+              <Plus className="h-5 w-5" />
+              Upload Gallery Images
+            </h4>
+            <form onSubmit={handleGalleryUpload} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleGalleryFileChange}
+                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                />
+                <input
+                  type="text"
+                  placeholder="Caption (optional, applies to all uploads)"
+                  value={galleryUploadCaption}
+                  onChange={(e) => setGalleryUploadCaption(e.target.value)}
+                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              {galleryUploadMessage && (
+                <p className="text-sm text-gray-600">{galleryUploadMessage}</p>
+              )}
+
+              <button
+                type="submit"
+                disabled={isGalleryUploading || galleryUploadFiles.length === 0}
+                className={`px-6 py-2 rounded-lg flex items-center gap-2 transition-colors duration-200 text-white ${
+                  isGalleryUploading || galleryUploadFiles.length === 0
+                    ? 'bg-gray-400 cursor-not-allowed'
+                    : 'bg-blue-600 hover:bg-blue-700'
+                }`}
+              >
+                <Plus className="h-4 w-4" />
+                {isGalleryUploading ? 'Uploading...' : 'Upload Images'}
+              </button>
+            </form>
+          </div>
+
+          {adminGalleryItems.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              <ImageIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <p>No gallery images added yet.</p>
+            </div>
+          ) : (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {adminGalleryItems.map((image) => (
+                <div key={image.id} className="border border-gray-200 rounded-lg overflow-hidden bg-white">
+                  <div className="aspect-square overflow-hidden bg-gray-100">
+                    <img
+                      src={image.thumbnail_url || image.public_url}
+                      alt={image.caption || 'Gallery image'}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  </div>
+                  <div className="p-3">
+                    <p className="text-sm text-gray-700 break-words">
+                      {image.caption || 'No caption'}
+                    </p>
+                    <div className="flex items-center justify-between mt-3">
+                      <span className="text-xs text-gray-500">
+                        {image.created_at ? new Date(image.created_at).toLocaleDateString() : ''}
+                      </span>
+                      <button
+                        onClick={() => deleteGalleryImage(image.id)}
+                        className="text-red-600 hover:text-white hover:bg-red-600 p-2 rounded-lg transition-all duration-200"
+                        title="Delete image"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>
@@ -5349,6 +6371,51 @@ Living Hope AG Team`;
           <Route path="/admin" element={adminToken ? renderAdminDashboard() : renderAdminLogin()} />
         </Routes>
       </main>
+
+      {isPosterOverlayOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          onClick={closePosterOverlay}
+        >
+          <div
+            className="relative inline-flex items-center justify-center"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="relative inline-flex items-center justify-center">
+              <img
+                src={posterOverlayData.url}
+                alt={posterOverlayData.title || 'Announcement poster'}
+                className={`block max-h-[85vh] max-w-[92vw] w-auto h-auto rounded-2xl shadow-2xl bg-black transition-opacity duration-500 ${
+                  posterOverlayStatus === 'loaded' ? 'opacity-100' : 'opacity-0'
+                }`}
+                loading="lazy"
+                onLoad={() => setPosterOverlayStatus('loaded')}
+                onError={() => setPosterOverlayStatus('error')}
+              />
+              {posterOverlayStatus !== 'loaded' && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white/80 bg-black/60 rounded-2xl">
+                  {posterOverlayStatus === 'error' ? (
+                    <p className="text-sm font-medium">Poster failed to load.</p>
+                  ) : (
+                    <>
+                      <div className="h-10 w-10 rounded-full border-2 border-white/70 border-t-transparent animate-spin"></div>
+                      <p className="text-sm font-medium">Loading poster...</p>
+                    </>
+                  )}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={closePosterOverlay}
+                className="absolute top-3 right-3 z-10 p-2 rounded-full bg-white/95 shadow-lg hover:bg-white transition-colors"
+                aria-label="Close poster preview"
+              >
+                <X className="h-5 w-5 text-gray-700" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Footer */}
       <footer className="bg-gray-800 text-white py-12 relative overflow-hidden z-20">

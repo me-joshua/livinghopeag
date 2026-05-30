@@ -715,6 +715,7 @@ html {
 /* Elegant section transitions */
 .section-enter {
   animation: sectionEnter 0.8s ease-out;
+}
 
 /* Modern Glassmorphism Effect */
 .glass-card {
@@ -827,8 +828,6 @@ html {
 
 .pulse-glow {
   animation: pulseGlow 3s ease-in-out infinite;
-}
-
 }
 
 @keyframes sectionEnter {

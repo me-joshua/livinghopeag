@@ -684,6 +684,148 @@ class SupabaseDB {
       return false;
     }
   }
+
+  // Gallery Images
+  async getAllGalleryImages() {
+    const client = this.getClient();
+    if (!client) return [];
+
+    try {
+      const { data, error } = await client
+        .from('gallery_images')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error getting gallery images:', error);
+        return [];
+      }
+
+      return data || [];
+    } catch (error) {
+      console.error('Error getting gallery images:', error);
+      return [];
+    }
+  }
+
+  async getPublishedGalleryImages() {
+    const client = this.getClient();
+    if (!client) return [];
+
+    try {
+      const { data, error } = await client
+        .from('gallery_images')
+        .select('*')
+        .eq('is_published', true)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error getting published gallery images:', error);
+        return [];
+      }
+
+      return data || [];
+    } catch (error) {
+      console.error('Error getting published gallery images:', error);
+      return [];
+    }
+  }
+
+  async getGalleryImageById(id) {
+    const client = this.getClient();
+    if (!client) return null;
+
+    try {
+      const { data, error } = await client
+        .from('gallery_images')
+        .select('*')
+        .eq('id', id)
+        .single();
+
+      if (error) {
+        console.error('Error getting gallery image by ID:', error);
+        return null;
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Error getting gallery image by ID:', error);
+      return null;
+    }
+  }
+
+  async createGalleryImage(imageData) {
+    const client = this.getClient();
+    if (!client) return null;
+
+    try {
+      const data = {
+        id: uuidv4(),
+        ...imageData,
+        created_at: new Date().toISOString()
+      };
+
+      const { data: result, error } = await client
+        .from('gallery_images')
+        .insert(data)
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Error creating gallery image:', error);
+        return null;
+      }
+
+      return result;
+    } catch (error) {
+      console.error('Error creating gallery image:', error);
+      return null;
+    }
+  }
+
+  async deleteGalleryImage(id) {
+    const client = this.getClient();
+    if (!client) return false;
+
+    try {
+      const { error } = await client
+        .from('gallery_images')
+        .delete()
+        .eq('id', id);
+
+      if (error) {
+        console.error('Error deleting gallery image:', error);
+        return false;
+      }
+
+      return true;
+    } catch (error) {
+      console.error('Error deleting gallery image:', error);
+      return false;
+    }
+  }
+
+  async getGalleryProviderCount(provider) {
+    const client = this.getClient();
+    if (!client) return 0;
+
+    try {
+      const { count, error } = await client
+        .from('gallery_images')
+        .select('*', { count: 'exact', head: true })
+        .eq('provider', provider);
+
+      if (error) {
+        console.error('Error counting gallery images:', error);
+        return 0;
+      }
+
+      return count || 0;
+    } catch (error) {
+      console.error('Error counting gallery images:', error);
+      return 0;
+    }
+  }
 }
 
 // Utility functions
@@ -701,6 +843,7 @@ const db = new SupabaseDB();
 
 module.exports = {
   db,
+  getSupabaseClient,
   verifyPassword,
   SupabaseDB
 };

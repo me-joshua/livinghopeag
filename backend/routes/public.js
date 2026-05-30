@@ -26,6 +26,30 @@ router.get('/announcements', async (req, res) => {
   }
 });
 
+// Get public gallery images
+router.get('/gallery', async (req, res) => {
+  try {
+    const images = await db.getPublishedGalleryImages();
+    res.json({
+      success: true,
+      data: (images || []).map((image) => ({
+        id: image.id,
+        caption: image.caption,
+        public_url: image.public_url,
+        thumbnail_url: image.thumbnail_url,
+        mime_type: image.mime_type,
+        created_at: image.created_at
+      }))
+    });
+  } catch (error) {
+    console.error('Error fetching gallery images:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch gallery images'
+    });
+  }
+});
+
 // Get active events (public)
 router.get('/events', async (req, res) => {
   try {
@@ -348,36 +372,49 @@ router.get('/events/:id/gallery', async (req, res) => {
       });
     }
 
-    // Fetch files from the folder using HTTPS module
-    const apiUrl = `https://www.googleapis.com/drive/v3/files?q='${folderId}'+in+parents+and+trashed=false&fields=files(id,name,mimeType,thumbnailLink,webContentLink,webViewLink)&key=${apiKey}`;
-    
-    const driveData = await new Promise((resolve, reject) => {
-      https.get(apiUrl, (response) => {
-        let data = '';
-        
-        response.on('data', (chunk) => {
-          data += chunk;
-        });
-        
-        response.on('end', () => {
-          try {
-            const parsed = JSON.parse(data);
-            if (response.statusCode === 200) {
-              resolve(parsed);
-            } else {
-              reject(new Error(parsed.error?.message || 'Failed to fetch gallery files'));
+    const fetchDrivePage = (pageToken = null) => {
+      const tokenParam = pageToken ? `&pageToken=${pageToken}` : '';
+      const apiUrl = `https://www.googleapis.com/drive/v3/files?q='${folderId}'+in+parents+and+trashed=false&fields=nextPageToken,files(id,name,mimeType,thumbnailLink,webContentLink,webViewLink)&pageSize=1000${tokenParam}&key=${apiKey}`;
+
+      return new Promise((resolve, reject) => {
+        https.get(apiUrl, (response) => {
+          let data = '';
+
+          response.on('data', (chunk) => {
+            data += chunk;
+          });
+
+          response.on('end', () => {
+            try {
+              const parsed = JSON.parse(data);
+              if (response.statusCode === 200) {
+                resolve(parsed);
+              } else {
+                reject(new Error(parsed.error?.message || 'Failed to fetch gallery files'));
+              }
+            } catch (e) {
+              reject(e);
             }
-          } catch (e) {
-            reject(e);
-          }
+          });
+        }).on('error', (error) => {
+          reject(error);
         });
-      }).on('error', (error) => {
-        reject(error);
       });
-    });
+    };
+
+    const allFiles = [];
+    let nextPageToken = null;
+
+    do {
+      const page = await fetchDrivePage(nextPageToken);
+      if (page?.files?.length) {
+        allFiles.push(...page.files);
+      }
+      nextPageToken = page?.nextPageToken || null;
+    } while (nextPageToken);
 
     // Filter and format files
-    const files = (driveData.files || [])
+    const files = (allFiles || [])
       .filter(file => {
         const isImage = file.mimeType?.startsWith('image/');
         const isVideo = file.mimeType?.startsWith('video/');
