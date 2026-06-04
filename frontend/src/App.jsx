@@ -57,7 +57,8 @@ import {
   Globe,
   Quote,
   CheckCircle,
-  ArrowRight
+  ArrowRight,
+  X
 } from 'lucide-react';
 
 // Comprehensive list of countries with phone codes (sorted alphabetically)
@@ -920,9 +921,6 @@ const EventDetailPage = () => {
                   ))}
                 </div>
                 
-                <p className="text-xs text-gray-500 text-center mt-4">
-                  📸 Click on any thumbnail to view in full screen • Use arrow keys or buttons to navigate
-                </p>
               </>
             )}
           </div>
@@ -960,7 +958,7 @@ const AppContent = () => {
   const openPosterOverlay = (url, title = 'Announcement Poster', thumbnailUrl = '') => {
     if (!url) return;
     setPosterOverlayData({ url, title, thumbnailUrl: thumbnailUrl || url });
-    setPosterOverlayStatus('loading');
+    setIsPosterOverlayLoading(true);
     setIsPosterOverlayOpen(true);
   };
 
@@ -987,7 +985,7 @@ const AppContent = () => {
   // Poster overlay state
   const [isPosterOverlayOpen, setIsPosterOverlayOpen] = useState(false);
   const [posterOverlayData, setPosterOverlayData] = useState({ url: '', title: '', thumbnailUrl: '' });
-  const [posterOverlayStatus, setPosterOverlayStatus] = useState('loading');
+  const [isPosterOverlayLoading, setIsPosterOverlayLoading] = useState(false);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -6411,7 +6409,7 @@ Living Hope AG Team`;
 
       {isPosterOverlayOpen && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4"
           onClick={closePosterOverlay}
         >
           <div
@@ -6419,36 +6417,28 @@ Living Hope AG Team`;
             onClick={(event) => event.stopPropagation()}
           >
             <div className="relative inline-flex items-center justify-center">
+              {posterOverlayData.thumbnailUrl && (
+                <img
+                  src={posterOverlayData.thumbnailUrl}
+                  alt="Poster preview"
+                  className={`absolute inset-0 w-full h-full object-cover rounded-2xl blur-md scale-105 transition-opacity duration-300 ${
+                    isPosterOverlayLoading ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+              )}
               <img
                 src={posterOverlayData.url}
                 alt={posterOverlayData.title || 'Announcement poster'}
-                className={`block max-h-[85vh] max-w-[92vw] w-auto h-auto rounded-2xl shadow-2xl bg-black transition-opacity duration-500 ${
-                  posterOverlayStatus === 'loaded' ? 'opacity-100' : 'opacity-0'
-                }`}
+                className="block max-h-[85vh] max-w-[92vw] w-auto h-auto rounded-2xl shadow-2xl bg-black"
                 loading="lazy"
-                onLoad={() => setPosterOverlayStatus('loaded')}
-                onError={() => setPosterOverlayStatus('error')}
+                onLoad={() => setIsPosterOverlayLoading(false)}
+                onError={() => setIsPosterOverlayLoading(false)}
               />
-              {posterOverlayStatus !== 'loaded' && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white/80 bg-black/60 rounded-2xl">
-                  {posterOverlayStatus === 'error' ? (
-                    <p className="text-sm font-medium">Poster failed to load.</p>
-                  ) : (
-                    <>
-                      <div className="h-10 w-10 rounded-full border-2 border-white/70 border-t-transparent animate-spin"></div>
-                      <p className="text-sm font-medium">Loading poster...</p>
-                    </>
-                  )}
+              {isPosterOverlayLoading && (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="h-10 w-10 rounded-full border-2 border-white/70 border-t-transparent animate-spin"></div>
                 </div>
               )}
-              <button
-                type="button"
-                onClick={closePosterOverlay}
-                className="absolute top-3 right-3 z-10 p-2 rounded-full bg-white/95 shadow-lg hover:bg-white transition-colors"
-                aria-label="Close poster preview"
-              >
-                <X className="h-5 w-5 text-gray-700" />
-              </button>
             </div>
           </div>
         </div>

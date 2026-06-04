@@ -27,7 +27,6 @@ const Particles = React.memo(({
     if (!canvas || isInitializedRef.current) return;
     
     particlesRef.current = [];
-    console.log('Initializing', config.particleCount, 'particles');
     for (let i = 0; i < config.particleCount; i++) {
       particlesRef.current.push({
         x: Math.random() * canvas.width,
@@ -40,7 +39,6 @@ const Particles = React.memo(({
       });
     }
     isInitializedRef.current = true;
-    console.log('Particles initialized:', particlesRef.current.length);
   }, [config]);
 
   useEffect(() => {
@@ -52,7 +50,6 @@ const Particles = React.memo(({
     const resizeCanvas = () => {
       canvas.width = canvas.offsetWidth;
       canvas.height = canvas.offsetHeight;
-      console.log('Canvas resized to:', canvas.width, 'x', canvas.height);
     };
 
     const animate = () => {
