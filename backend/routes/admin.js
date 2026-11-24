@@ -532,6 +532,31 @@ router.patch('/contact-forms/:id/read', requireAuth, async (req, res) => {
     });
   }
 });
+// Delete contact form / message (protected)
+router.delete(['/contact-forms/:id', '/contact-messages/:id'], requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const success = await db.deleteContactForm(id);
+
+    if (!success) {
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to delete contact message'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: { message: 'Contact message deleted successfully' }
+    });
+  } catch (error) {
+    console.error('Error deleting contact message:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to delete contact message'
+    });
+  }
+});
 
 // Get all announcements (protected)
 router.get('/announcements', requireAuth, async (req, res) => {
