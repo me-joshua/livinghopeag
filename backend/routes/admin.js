@@ -734,7 +734,7 @@ router.get('/events', requireAuth, async (req, res) => {
 
 router.post('/events', requireAuth, async (req, res) => {
   try {
-    const { title, description, date, time, location, category, registration_required, contact_info, gallery_folder_url } = req.body;
+    const { title, description, date, time, location, category, registration_required, contact_info, gallery_folder_url, image_url } = req.body;
 
     if (!title || !description || !date || !time || !location) {
       return res.status(400).json({
