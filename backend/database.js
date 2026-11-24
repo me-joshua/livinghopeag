@@ -159,6 +159,27 @@ class SupabaseDB {
       return false;
     }
   }
+  async deleteContactForm(id) {
+    const client = this.getClient();
+    if (!client) return false;
+
+    try {
+      const { error } = await client
+        .from('contact_forms')
+        .delete()
+        .eq('id', id);
+
+      if (error) {
+        console.error('Error deleting contact form:', error);
+        return false;
+      }
+
+      return true;
+    } catch (error) {
+      console.error('Error deleting contact form:', error);
+      return false;
+    }
+  }
 
   // Events
   async getAllEvents() {
