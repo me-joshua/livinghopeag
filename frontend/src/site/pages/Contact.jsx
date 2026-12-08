@@ -1,0 +1,186 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Phone, Mail, MessageCircle, ChevronDown, Check, AlertTriangle, Send, Clock } from 'lucide-react';
+import { COUNTRIES, SUBJECT_OPTIONS } from '../../constants';
+import { CHURCH } from '../content';
+import { GATHERINGS } from '../lib/time';
+import { PageHero, Reveal, Tilt, Eyebrow } from '../ui/motion';
+import { NextGathering } from '../ui/blocks';
+
+const QUICK = [
+  { icon: Phone, label: 'Call us', value: CHURCH.phones[0].display, href: `tel:${CHURCH.phones[0].tel}` },
+  { icon: MessageCircle, label: 'WhatsApp', value: 'Message us instantly', href: `https://wa.me/${CHURCH.whatsapp}`, external: true },
+  { icon: Mail, label: 'Email', value: CHURCH.email, href: `mailto:${CHURCH.email}` },
+];
+
+const CountryPicker = ({ value, onChange }) => {
+  const [open, setOpen] = useState(false);
+  const [term, setTerm] = useState('');
+  const ref = useRef(null);
+  const current = COUNTRIES.find((c) => c.code === value) || { code: '+968', name: 'Oman' };
+  const list = useMemo(() => {
+    const t = term.toLowerCase();
+    return COUNTRIES.filter((c) => !t || c.name.toLowerCase().includes(t) || c.code.includes(t));
+  }, [term]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => { if (!ref.current?.contains(e.target)) { setOpen(false); setTerm(''); } };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+
+  return (
+    <div className="country" ref={ref}>
+      <button type="button" className="field country-btn" onClick={() => setOpen((v) => !v)} aria-haspopup="listbox" aria-expanded={open}>
+        <span className="mono">{current.code}</span><span className="country-name">{current.name}</span><ChevronDown size={16} />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div className="country-pop glass" initial={{ opacity: 0, y: -8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
+            <input className="field" autoFocus placeholder="Search countries…" value={term} onChange={(e) => setTerm(e.target.value)} aria-label="Search countries" />
+            <ul role="listbox" data-lenis-prevent>
+              {list.map((c) => (
+                <li key={`${c.code}-${c.name}`}>
+                  <button type="button" role="option" aria-selected={c.code === value} className={c.code === value ? 'is-active' : ''} onClick={() => { onChange(c.code); setOpen(false); setTerm(''); }}>
+                    <span className="mono">{c.code}</span> {c.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+export default function Contact({ formData, setFormData, onChange, onSubmit, isSubmitting, submitMessage, formRef }) {
+  const [params] = useSearchParams();
+  const success = submitMessage?.includes('successfully');
+
+  useEffect(() => {
+    const subject = params.get('subject');
+    const message = params.get('message');
+    if (!subject && !message) return;
+    setFormData((prev) => ({
+      ...prev,
+      ...(subject && SUBJECT_OPTIONS.some((s) => s.value === subject) ? { subject } : {}),
+      ...(message && !prev.message ? { message } : {}),
+    }));
+  }, [params, setFormData]);
+
+  return (
+    <>
+      <PageHero eyebrow="Contact" title="Let’s" accent="talk." lead="Planning a visit, need prayer, or just have a question? A real person from our church will get back to you.">
+        <Reveal delay={0.5}><NextGathering compact /></Reveal>
+      </PageHero>
+
+      <section className="section-tight container">
+        <div className="quick">
+          {QUICK.map((q, i) => (
+            <Reveal key={q.label} delay={i * 0.08}>
+              <Tilt as="div" className="quick-card glass" max={8}>
+                <a href={q.href} {...(q.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="quick-link">
+                  <q.icon className="quick-icon" />
+                  <span className="quick-label">{q.label}</span>
+                  <span className="quick-value">{q.value}</span>
+                </a>
+              </Tilt>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      <section className="section-tight container contact-split">
+        <div className="contact-aside">
+          <Reveal><Eyebrow>Gatherings</Eyebrow></Reveal>
+          <ul className="contact-times">
+            {GATHERINGS.map((g, i) => (
+              <Reveal as="li" key={g.id} delay={i * 0.06}>
+                <Clock size={16} />
+                <div><strong>{g.name}</strong><span>{g.when}</span></div>
+              </Reveal>
+            ))}
+          </ul>
+          <Reveal delay={0.2}>
+            <div className="callout">
+              <strong>Planning to join us?</strong>
+              <p>Give us a call or send a message and we’ll share the location and details with you personally.</p>
+            </div>
+          </Reveal>
+          <Reveal delay={0.25}>
+            <p className="muted small">Other number: <a href={`tel:${CHURCH.phones[1].tel}`} className="underline">{CHURCH.phones[1].display}</a></p>
+          </Reveal>
+        </div>
+
+        <Reveal className="contact-form-wrap">
+          <form ref={formRef} onSubmit={onSubmit} className="contact-form glass">
+            <h2 className="form-title">Send us a message</h2>
+
+            <AnimatePresence>
+              {submitMessage && (
+                <motion.div
+                  className={`form-alert ${success ? 'is-ok' : 'is-err'}`}
+                  initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
+                  role="status"
+                >
+                  {success ? <Check /> : <AlertTriangle />}
+                  <div><strong>{success ? 'Message sent!' : 'Something went wrong'}</strong><p>{submitMessage}</p></div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <fieldset className="subject-set">
+              <legend>What’s it about?</legend>
+              <div className="chips-row">
+                {SUBJECT_OPTIONS.map((s) => (
+                  <button
+                    key={s.value}
+                    type="button"
+                    className={`chip chip-btn ${formData.subject === s.value ? 'is-active' : ''}`}
+                    onClick={() => setFormData((p) => ({ ...p, subject: s.value }))}
+                    aria-pressed={formData.subject === s.value}
+                  >
+                    <s.icon size={14} /> {s.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="form-row">
+              <label className="float">
+                <input className="field" name="fullName" value={formData.fullName} onChange={onChange} placeholder=" " required autoComplete="name" />
+                <span>Full name</span>
+              </label>
+              <label className="float">
+                <input className="field" type="email" name="email" value={formData.email} onChange={onChange} placeholder=" " required autoComplete="email" />
+                <span>Email address</span>
+              </label>
+            </div>
+
+            <div className="phone-row">
+              <CountryPicker value={formData.countryCode} onChange={(code) => setFormData((p) => ({ ...p, countryCode: code }))} />
+              <label className="float flex-1">
+                <input className="field" type="tel" name="phone" value={formData.phone} onChange={onChange} placeholder=" " autoComplete="tel-national" />
+                <span>Phone (optional)</span>
+              </label>
+            </div>
+
+            <label className="float">
+              <textarea className="field" name="message" rows={5} value={formData.message} onChange={onChange} placeholder=" " required />
+              <span>How can we help?</span>
+            </label>
+
+            <button type="submit" className="btn btn-solid btn-lg w-full justify-center" disabled={isSubmitting}>
+              <span className="btn-label">
+                {isSubmitting ? <><span className="spinner" /> Sending…</> : <><Send size={16} /> Send message</>}
+              </span>
+            </button>
+          </form>
+        </Reveal>
+      </section>
+    </>
+  );
+}
