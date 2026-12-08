@@ -101,7 +101,14 @@ export const relativeDay = (date, now = new Date()) => {
   return formatOman(date, { month: 'short', day: 'numeric' });
 };
 
-export const timeAgo = (dateString) => {
+/** "Today, Dec 11" · "Friday, Dec 11" · "Fri, Dec 25" (never repeats the date). */
+export const dayAndDate = (date, now = new Date()) => {
+  const rel = relativeDay(date, now);
+  const d = formatOman(date, { month: 'short', day: 'numeric' });
+  return rel === d ? `${formatOman(date, { weekday: 'short' })}, ${d}` : `${rel}, ${d}`;
+};
+
+export const timeAgo =(dateString) => {
   const diff = Math.floor((Date.now() - new Date(dateString).getTime()) / 1000);
   const units = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
   for (const [unit, secs] of units) {

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowRight, HeartHandshake, Sparkles } from 'lucide-react';
 import { CHURCH, FIRST_VISIT, SCRIPTURES } from '../content';
-import { GATHERINGS, formatOman, isLiveNow, relativeDay } from '../lib/time';
+import { GATHERINGS, isLiveNow, dayAndDate } from '../lib/time';
 import { Reveal, SplitText, Button, Marquee, SectionHead, Tilt, Eyebrow } from '../ui/motion';
 import { NextGathering, BibleStudyCard, AnnouncementCard, MediaCard, EventRow, useNow, studyIsUpcoming } from '../ui/blocks';
 import { scrollToEl } from '../ui/chrome';
@@ -86,7 +86,7 @@ const Rhythm = () => {
                 </div>
                 <div className="rhythm-when">
                   <span>{g.when}</span>
-                  <strong>{live ? 'Happening now' : `Next: ${relativeDay(start, now)}, ${formatOman(start, { month: 'short', day: 'numeric' })}`}</strong>
+                  <strong>{live ? 'Happening now' : `Next: ${dayAndDate(start, now)}`}</strong>
                 </div>
               </div>
             </Reveal>
