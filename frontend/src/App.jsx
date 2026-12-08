@@ -293,131 +293,6 @@ const EVENT_CATEGORY_OPTIONS = [
   { value: 'special', label: 'Special Event', icon: <PartyPopper className="w-4 h-4" /> }
 ];
 
-// Helper function to convert various Google Maps URL formats to proper embed URLs
-const convertToGoogleMapsEmbed = (location) => {
-  if (!location) return null;
-  
-  // If it's already an embed URL, return as is
-  if (location.includes('maps/embed')) {
-    return location;
-  }
-  
-  // If it's coordinates (lat,lng format)
-  const coordRegex = /^(-?\d+\.?\d*),\s*(-?\d+\.?\d*)$/;
-  const coordMatch = location.match(coordRegex);
-  if (coordMatch) {
-    const [, lat, lng] = coordMatch;
-    // Use a format that includes a marker pin
-    return `https://maps.google.com/maps?q=${lat},${lng}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-  }
-  
-  // If it's a Google Maps URL with coordinates in q parameter
-  const qParamMatch = location.match(/[?&]q=([^&]+)/);
-  if (qParamMatch) {
-    const qValue = decodeURIComponent(qParamMatch[1]);
-    const coordInQ = qValue.match(/^(-?\d+\.?\d*),\s*(-?\d+\.?\d*)$/);
-    if (coordInQ) {
-      const [, lat, lng] = coordInQ;
-      return `https://maps.google.com/maps?q=${lat},${lng}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-    }
-    // For place names or addresses, include the query which will show a pin
-    return `https://maps.google.com/maps?q=${encodeURIComponent(qValue)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-  }
-  
-  // If it's a full Google Maps URL, try to extract coordinates from the URL path
-  if (location.includes('google.com/maps') || location.includes('maps.google.com')) {
-    // Handle /place/ URLs with DMS coordinates like: /place/23°38'03.8"N+58°06'20.0"E
-    if (location.includes('/place/')) {
-      const placeMatch = location.match(/\/place\/([^\/\?]+)/);
-      if (placeMatch) {
-        const placeString = decodeURIComponent(placeMatch[1]);
-        
-        // Parse DMS (Degrees Minutes Seconds) format
-        const dmsRegex = /(\d+)°(\d+)'([\d.]+)"([NS])\+(\d+)°(\d+)'([\d.]+)"([EW])/;
-        const dmsMatch = placeString.match(dmsRegex);
-        
-        if (dmsMatch) {
-          const [, latDeg, latMin, latSec, latDir, lngDeg, lngMin, lngSec, lngDir] = dmsMatch;
-          
-          // Convert DMS to decimal degrees
-          let lat = parseInt(latDeg) + parseInt(latMin)/60 + parseFloat(latSec)/3600;
-          let lng = parseInt(lngDeg) + parseInt(lngMin)/60 + parseFloat(lngSec)/3600;
-          
-          // Apply direction (negative for S and W)
-          if (latDir === 'S') lat = -lat;
-          if (lngDir === 'W') lng = -lng;
-          
-          return `https://maps.google.com/maps?q=${lat},${lng}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-        }
-      }
-    }
-    
-    // Handle URLs like: https://maps.google.com/@23.634389,58.105556,15z
-    const atMatch = location.match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/);
-    if (atMatch) {
-      const [, lat, lng] = atMatch;
-      return `https://maps.google.com/maps?q=${lat},${lng}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-    }
-    
-    // Handle URLs like: https://www.google.com/maps/search/22.868934,+57.546221
-    if (location.includes('/maps/search/')) {
-      const searchMatch = location.match(/\/maps\/search\/([^?&]+)/);
-      if (searchMatch) {
-        const searchQuery = decodeURIComponent(searchMatch[1]);
-        // Check if it's coordinates
-        const coordMatch = searchQuery.match(/(-?\d+\.?\d*)[,\s]+\+?(-?\d+\.?\d*)/);
-        if (coordMatch) {
-          const [, lat, lng] = coordMatch;
-          return `https://maps.google.com/maps?q=${lat},${lng}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-        }
-        // Otherwise use the search query as is
-        return `https://maps.google.com/maps?q=${encodeURIComponent(searchQuery)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-      }
-    }
-    
-    // Handle standard /maps URLs by converting to embed format
-    if (location.includes('/maps?')) {
-      const urlParams = new URLSearchParams(location.split('?')[1]);
-      const q = urlParams.get('q');
-      if (q) {
-        return `https://maps.google.com/maps?q=${encodeURIComponent(q)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-      }
-      // If no q parameter, try to convert the URL directly
-      return location.replace('maps.google.com/maps', 'maps.google.com/maps').replace(/([?&])([^=]+=[^&]*)/g, (match, prefix, param) => {
-        if (param.startsWith('q=')) {
-          return `${prefix}${param}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-        }
-        return '';
-      }) || `${location}&output=embed`;
-    }
-    
-    // If it's a Google Maps share URL (shortened URLs)
-    // These should be resolved by the backend before calling this function
-    if (location.includes('goo.gl/maps') || location.includes('maps.app.goo.gl')) {
-      // If we still get a shortened URL here, try to use it anyway
-      return `https://maps.google.com/maps?q=${encodeURIComponent(location)}&output=embed`;
-    }
-    
-    // Handle regular google.com/maps URLs with place IDs
-    if (location.includes('google.com/maps') && location.includes('/place/')) {
-      // Try to extract coordinates from the URL
-      const coordMatch = location.match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/);
-      if (coordMatch) {
-        const [, lat, lng] = coordMatch;
-        return `https://maps.google.com/maps?q=${lat},${lng}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-      }
-    }
-  }
-  
-  // If it's just a place name or address, create an embed URL with pin
-  if (!location.includes('http')) {
-    return `https://maps.google.com/maps?q=${encodeURIComponent(location)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-  }
-  
-  // Default fallback - try to convert any URL to show a pin
-  return `https://maps.google.com/maps?q=${encodeURIComponent(location)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-};
-
 // Helper function to extract Google Drive file ID from various URL formats
 const extractDriveFileId = (url) => {
   if (!url) return null;
@@ -578,7 +453,6 @@ const EventDetailPage = () => {
   const [eventDetail, setEventDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [resolvedMapUrl, setResolvedMapUrl] = useState(null);
   const [galleryFiles, setGalleryFiles] = useState([]);
   const [galleryLoading, setGalleryLoading] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -595,28 +469,6 @@ const EventDetailPage = () => {
         if (response.ok) {
           const result = await response.json();
           setEventDetail(result.data);
-          
-          // If location is a shortened URL, resolve it
-          if (result.data.location && 
-              (result.data.location.includes('maps.app.goo.gl') || 
-               result.data.location.includes('goo.gl/maps'))) {
-            try {
-              const resolveResponse = await fetch(`${API_BASE_URL}/api/resolve-map-url`, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ url: result.data.location })
-              });
-              
-              if (resolveResponse.ok) {
-                const resolveResult = await resolveResponse.json();
-                setResolvedMapUrl(resolveResult.data.resolvedUrl);
-              }
-            } catch (err) {
-              // If resolution fails, we'll still show the original URL
-            }
-          }
         } else {
           setError('Event not found');
         }
@@ -824,58 +676,6 @@ const EventDetailPage = () => {
           </div>
         </div>
 
-        {/* Location Section - Only show for upcoming events */}
-        {eventDetail.location && !isPastEvent && (
-          <div className="bg-white rounded-lg shadow-lg p-4 md:p-6 lg:p-8 mb-4 md:mb-8">
-            <h2 className="text-lg md:text-xl lg:text-2xl font-bold text-gray-800 mb-4 flex items-center">
-              <MapPin className="h-5 w-5 md:h-6 md:w-6 mr-2 text-blue-600 flex-shrink-0" />
-              Location
-            </h2>
-            
-            {(() => {
-              // Use resolved URL if available, otherwise use the original location
-              const locationToUse = resolvedMapUrl || eventDetail.location;
-              const embedUrl = convertToGoogleMapsEmbed(locationToUse);
-              const isMapUrl = eventDetail.location.includes('google.com/maps') || 
-                               eventDetail.location.includes('maps.google.com') || 
-                               eventDetail.location.includes('maps.app.goo.gl') ||
-                               eventDetail.location.includes('goo.gl/maps') ||
-                               /^(-?\d+\.?\d*),\s*(-?\d+\.?\d*)$/.test(eventDetail.location);
-              
-              return isMapUrl ? (
-                <div className="space-y-3 md:space-y-4">
-                  <a
-                    href={locationToUse}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center text-blue-600 hover:text-blue-700 text-sm md:text-base"
-                  >
-                    <ExternalLink className="h-4 w-4 mr-2 flex-shrink-0" />
-                    View on Google Maps
-                  </a>
-                  
-                  {embedUrl ? (
-                    <div className="w-full h-48 md:h-56 lg:h-64 border border-gray-300 rounded-lg overflow-hidden">
-                      <iframe
-                        src={embedUrl}
-                        width="100%"
-                        height="100%"
-                        style={{ border: 0 }}
-                        allowFullScreen=""
-                        loading="lazy"
-                        referrerPolicy="no-referrer-when-downgrade"
-                        title="Event Location"
-                      />
-                    </div>
-                  ) : null}
-                </div>
-              ) : (
-                <p className="text-gray-600 text-sm md:text-base break-words">{eventDetail.location}</p>
-              );
-            })()}
-          </div>
-        )}
-
         {/* Gallery Section */}
         {eventDetail.gallery_folder_url && extractDriveFolderId(eventDetail.gallery_folder_url) && (
           <div className="bg-white rounded-lg shadow-lg p-4 md:p-6 lg:p-8 mb-4 md:mb-8">
@@ -979,8 +779,6 @@ const AppContent = () => {
   const [mainGalleryLightboxIndex, setMainGalleryLightboxIndex] = useState(0);
   const [mainGalleryItems, setMainGalleryItems] = useState([]);
   const [isMainGalleryLoading, setIsMainGalleryLoading] = useState(true);
-  const CONTACT_MAP_URL = 'https://maps.app.goo.gl/DmePYb1wHTK44eyY8';
-  const [contactMapResolvedUrl, setContactMapResolvedUrl] = useState('');
 
   // Poster overlay state
   const [isPosterOverlayOpen, setIsPosterOverlayOpen] = useState(false);
@@ -1040,38 +838,6 @@ const AppContent = () => {
     }
   }, [isLoading]);
 
-  useEffect(() => {
-    const resolveContactMapUrl = async () => {
-      if (!CONTACT_MAP_URL) return;
-
-      if (!CONTACT_MAP_URL.includes('maps.app.goo.gl') && !CONTACT_MAP_URL.includes('goo.gl/maps')) {
-        setContactMapResolvedUrl(CONTACT_MAP_URL);
-        return;
-      }
-
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/resolve-map-url`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ url: CONTACT_MAP_URL })
-        });
-
-        if (response.ok) {
-          const result = await response.json();
-          setContactMapResolvedUrl(result.data?.resolvedUrl || CONTACT_MAP_URL);
-        } else {
-          setContactMapResolvedUrl(CONTACT_MAP_URL);
-        }
-      } catch (error) {
-        setContactMapResolvedUrl(CONTACT_MAP_URL);
-      }
-    };
-
-    resolveContactMapUrl();
-  }, []);
-  
   // Contact form state
   const [formData, setFormData] = useState({
     fullName: '',
@@ -1239,7 +1005,6 @@ const AppContent = () => {
     description: '',
     date: '',
     time: '',
-    location: '',
     category: 'service',
     registration_required: false,
     contact_info: '',
@@ -1252,7 +1017,6 @@ const AppContent = () => {
     description: '',
     date: '',
     time: '',
-    location: '',
     category: 'service',
     registration_required: false,
     contact_info: '',
@@ -2729,7 +2493,6 @@ Living Hope AG Team`;
           description: '',
           date: '',
           time: '',
-          location: '',
           category: 'service',
           registration_required: false,
           contact_info: '',
@@ -2774,7 +2537,6 @@ Living Hope AG Team`;
       description: event.description,
       date: event.date,
       time: event.time,
-      location: event.location,
       category: event.category,
       registration_required: event.registration_required,
       contact_info: event.contact_info || '',
@@ -2790,7 +2552,6 @@ Living Hope AG Team`;
       description: '',
       date: '',
       time: '',
-      location: '',
       category: 'service',
       registration_required: false,
       contact_info: '',
@@ -3369,15 +3130,14 @@ Living Hope AG Team`;
             <div className="bg-white/20 rounded-lg p-3 md:p-4 mt-3 mb-4 md:mb-6 card-hover subtle-glow slide-in-right max-w-md mx-auto">
               <h3 className="text-sm md:text-lg font-semibold mb-2 flex items-center justify-center"><PartyPopper className="mr-2 h-4 w-4 md:h-5 md:w-5" /> Join Us This Friday</h3>
               <p className="text-sm md:text-base">10:00 AM Oman Time</p>
-              <a 
-                href="https://maps.google.com/?q=23.634389,58.105556" 
-                target="_blank" 
-                rel="noopener noreferrer"
+              <button
+                type="button"
+                onClick={() => navigate('/contact')}
                 className="text-sm opacity-90 mb-1 hover:opacity-100 hover:underline transition-all duration-200 inline-flex items-center justify-center"
               >
-                <MapPin className="mr-1 h-3 w-3" />
-                Location
-              </a>
+                <Phone className="mr-1 h-3 w-3" />
+                Call or message us for details
+              </button>
               
             </div>
             <div className="flex flex-col items-center">
@@ -4140,8 +3900,6 @@ Living Hope AG Team`;
   );
 
   const renderContact = () => {
-    const contactMapEmbedUrl = convertToGoogleMapsEmbed(contactMapResolvedUrl || CONTACT_MAP_URL);
-
     return (
     <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-start py-8 md:py-12 lg:py-16">
       <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 relative z-10 w-full">
@@ -4155,7 +3913,6 @@ Living Hope AG Team`;
             
             <div className="space-y-4 md:space-y-6">
               {[
-                { icon: MapPin, title: "Address", content: "Near Badr Al Samaa, Mabelah\nMuscat, Oman" },
                 { icon: Phone, title: "Phone", content: "+968 9569 4096\n+968 9300 1084" },
                 { icon: Mail, title: "Email", content: "livinghopeag.om@gmail.com" },
                 { icon: Clock, title: "Service Times", content: "Friday Service: 10:00 AM\nSunday Kids Meeting: 9:00 AM\nMonthly All Night: Last Friday" }
@@ -4172,20 +3929,10 @@ Living Hope AG Team`;
               ))}
             </div>
 
-            <div className="mt-6 md:mt-8">
-              <h4 className="font-semibold text-gray-800 mb-3 md:mb-4 text-sm sm:text-base">Location</h4>
-              <div className="bg-gray-200 rounded-lg h-48 sm:h-56 md:h-64 overflow-hidden card-hover">
-                <iframe
-                  src={contactMapEmbedUrl || ''}
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  allowFullScreen=""
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  title="Living Hope AG Location"
-                ></iframe>
-              </div>
+            <div className="mt-6 md:mt-8 rounded-lg bg-blue-50 border border-blue-100 p-4">
+              <p className="text-gray-700 text-sm sm:text-base">
+                Planning to join us? Please give us a call or send us a message using the form, and we'll be glad to share the details with you.
+              </p>
             </div>
           </div>
 
@@ -5652,14 +5399,6 @@ Living Hope AG Team`;
                   )}
                 </div>
               </div>
-              <input
-                type="text"
-                placeholder="Location"
-                value={newEvent.location}
-                onChange={(e) => setNewEvent({...newEvent, location: e.target.value})}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
-                required
-              />
               <textarea
                 placeholder="Event Description"
                 value={newEvent.description}
@@ -5824,14 +5563,6 @@ Living Hope AG Team`;
                           )}
                         </div>
                       </div>
-                      <input
-                        type="text"
-                        placeholder="Location"
-                        value={editEventData.location}
-                        onChange={(e) => setEditEventData({...editEventData, location: e.target.value})}
-                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
-                        required
-                      />
                       <textarea
                         placeholder="Event Description"
                         value={editEventData.description}
@@ -5946,23 +5677,6 @@ Living Hope AG Team`;
                           <span className="flex items-center gap-1">
                             <Clock className="h-4 w-4" />
                             {event.time}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <MapPin className="h-4 w-4" />
-                            {event.location && event.location.startsWith('http') ? (
-                              <a 
-                                href={event.location} 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                                className="text-blue-600 hover:text-blue-800 underline"
-                              >
-                                {event.location.includes('google.com/maps') ? 'View on Google Maps' : 
-                                 event.location.includes('maps.apple.com') ? 'View on Apple Maps' :
-                                 'View Location'}
-                              </a>
-                            ) : (
-                              event.location
-                            )}
                           </span>
                         </p>
                         <p className="text-gray-700 mb-3">{event.description}</p>

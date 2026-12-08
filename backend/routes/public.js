@@ -117,10 +117,9 @@ router.get('/church-info', async (req, res) => {
       success: true,
       data: {
         name: 'Living Hope AG',
-        address: 'Your Church Address',
         phone: 'Your Church Phone',
         email: 'contact@livinghopeag.com',
-        serviceTime: 'Sunday 10:00 AM',
+        serviceTime: 'Friday 10:00 AM',
         description: 'A welcoming community of faith'
       }
     });
@@ -262,71 +261,6 @@ router.post('/extract-youtube', async (req, res) => {
     res.status(500).json({
       success: false,
       error: 'Failed to extract video metadata'
-    });
-  }
-});
-
-// Resolve shortened Google Maps URLs to get full URL with coordinates
-router.post('/resolve-map-url', async (req, res) => {
-  try {
-    const { url } = req.body;
-
-    if (!url) {
-      return res.status(400).json({
-        success: false,
-        error: 'URL is required'
-      });
-    }
-
-    // Check if it's a shortened URL
-    const isShortenedUrl = url.includes('maps.app.goo.gl') || url.includes('goo.gl/maps');
-    
-    if (!isShortenedUrl) {
-      return res.json({
-        success: true,
-        data: { resolvedUrl: url }
-      });
-    }
-
-    // Follow redirects to get the final URL
-    const resolvedUrl = await new Promise((resolve, reject) => {
-      const protocol = url.startsWith('https') ? https : http;
-      
-      const request = protocol.get(url, (response) => {
-        // Follow redirects
-        if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
-          resolve(response.headers.location);
-        } else {
-          resolve(url);
-        }
-      });
-
-      request.on('error', (error) => {
-        reject(error);
-      });
-
-      request.setTimeout(10000, () => {
-        request.destroy();
-        reject(new Error('Request timeout'));
-      });
-    });
-
-    if (!resolvedUrl || resolvedUrl === url) {
-      return res.status(500).json({
-        success: false,
-        error: 'Failed to resolve shortened URL'
-      });
-    }
-
-    res.json({
-      success: true,
-      data: { resolvedUrl }
-    });
-  } catch (error) {
-    console.error('Error resolving map URL:', error);
-    res.status(500).json({
-      success: false,
-      error: 'Failed to resolve map URL'
     });
   }
 });

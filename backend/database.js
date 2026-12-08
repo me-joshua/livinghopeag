@@ -23,6 +23,13 @@ function getSupabaseClient() {
   return supabase;
 }
 
+// Event locations are no longer published: strip them from anything returned
+const stripEventLocation = (event) => {
+  if (!event || typeof event !== 'object') return event;
+  const { location, ...rest } = event;
+  return rest;
+};
+
 // Database operations class
 class SupabaseDB {
   constructor() {
@@ -197,7 +204,7 @@ class SupabaseDB {
         return [];
       }
 
-      return data || [];
+      return (data || []).map(stripEventLocation);
     } catch (error) {
       console.error('Error getting events:', error);
       return [];
@@ -220,7 +227,7 @@ class SupabaseDB {
         return null;
       }
 
-      return data;
+      return stripEventLocation(data);
     } catch (error) {
       console.error('Error getting event by ID:', error);
       return null;
@@ -242,7 +249,7 @@ class SupabaseDB {
         return [];
       }
 
-      return data || [];
+      return (data || []).map(stripEventLocation);
     } catch (error) {
       console.error('Error getting active events:', error);
       return [];
@@ -257,6 +264,7 @@ class SupabaseDB {
       const data = {
         id: uuidv4(),
         ...eventData,
+        location: '', // column kept for compatibility; never stores an address
         created_at: new Date().toISOString()
       };
 
@@ -271,7 +279,7 @@ class SupabaseDB {
         return null;
       }
 
-      return result;
+      return stripEventLocation(result);
     } catch (error) {
       console.error('Error creating event:', error);
       return null;
@@ -285,7 +293,7 @@ class SupabaseDB {
     try {
       const { data, error } = await client
         .from('events')
-        .update(eventData)
+        .update({ ...eventData, location: '' })
         .eq('id', id)
         .select()
         .single();
@@ -295,7 +303,7 @@ class SupabaseDB {
         return null;
       }
 
-      return data;
+      return stripEventLocation(data);
     } catch (error) {
       console.error('Error updating event:', error);
       return null;

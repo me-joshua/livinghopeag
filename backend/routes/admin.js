@@ -759,12 +759,12 @@ router.get('/events', requireAuth, async (req, res) => {
 
 router.post('/events', requireAuth, async (req, res) => {
   try {
-    const { title, description, date, time, location, category, registration_required, contact_info, gallery_folder_url, image_url } = req.body;
+    const { title, description, date, time, category, registration_required, contact_info, gallery_folder_url, image_url } = req.body;
 
-    if (!title || !description || !date || !time || !location) {
+    if (!title || !description || !date || !time) {
       return res.status(400).json({
         success: false,
-        error: 'Title, description, date, time, and location are required'
+        error: 'Title, description, date, and time are required'
       });
     }
 
@@ -773,7 +773,6 @@ router.post('/events', requireAuth, async (req, res) => {
       description,
       date,
       time,
-      location,
       category: category || null,
       registration_required: registration_required || false,
       contact_info: contact_info || null,
@@ -804,14 +803,13 @@ router.post('/events', requireAuth, async (req, res) => {
 router.put('/events/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, description, date, time, location, category, registration_required, contact_info, gallery_folder_url, image_url } = req.body;
+    const { title, description, date, time, category, registration_required, contact_info, gallery_folder_url, image_url } = req.body;
 
     const event = await db.updateEvent(id, {
       title,
       description,
       date,
       time,
-      location,
       category,
       registration_required,
       contact_info,

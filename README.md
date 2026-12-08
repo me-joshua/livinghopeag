@@ -16,7 +16,7 @@ A modern, responsive church website built with React and Node.js, featuring dyna
 - **Particle Animation System** for enhanced visual appeal
 - **Dynamic Content Management** for announcements and events
 - **Google Drive Gallery Integration** with lightbox viewing
-- **Interactive Event Management** with location links
+- **Interactive Event Management**
 - **Mobile-optimized Navigation** with hamburger menu
 - **Admin Dashboard** for content management
 
