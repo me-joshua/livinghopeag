@@ -202,8 +202,8 @@ body.site-body {
   position: fixed; inset: 0; z-index: 200; background: var(--ink);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
 }
-.loader-mark { position: relative; width: 112px; height: 112px; display: grid; place-items: center; }
-.loader-mark img { position: relative; width: 84px; height: 84px; object-fit: contain; border-radius: 50%; background: #fff; padding: 8px; }
+.loader-mark { position: relative; width: clamp(150px, 30vw, 190px); height: clamp(150px, 30vw, 190px); display: grid; place-items: center; }
+.loader-mark img { position: relative; width: 79%; height: 79%; object-fit: contain; border-radius: 50%; background: #fff; padding: 0; transform: scale(1.08); }
 .loader-glow { position: absolute; inset: -40px; border-radius: 50%; background: radial-gradient(circle, rgba(96, 140, 255, 0.6), transparent 65%); animation: breathe 2s ease-in-out infinite; }
 .loader-word { display: flex; overflow: hidden; font: 700 clamp(2rem, 6vw, 3.5rem)/1 var(--f-display); letter-spacing: -0.03em; }
 .loader-word span { display: inline-block; }
@@ -223,7 +223,7 @@ body.site-body {
 .nav.is-scrolled { background: rgba(5, 12, 32, 0.62); border-color: var(--line); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); top: 10px; }
 .nav-brand { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .nav-logo { width: 42px; height: 42px; border-radius: 50%; background: #fff; display: grid; place-items: center; overflow: hidden; box-shadow: 0 0 0 4px rgba(96, 140, 255, 0.15), 0 0 30px rgba(96, 140, 255, 0.35); }
-.nav-logo img { width: 34px; height: 34px; object-fit: contain; }
+.nav-logo img { width: 100%; height: 100%; object-fit: contain; transform: scale(1.12); }
 .nav-name { font: 700 1.05rem/1 var(--f-display); letter-spacing: -0.02em; }
 .nav-name em { font-family: var(--f-serif); font-weight: 400; color: var(--gold-2); font-size: 1.15em; }
 .nav-links { display: flex; align-items: center; gap: 2px; }
@@ -682,7 +682,7 @@ textarea.field { resize: vertical; min-height: 140px; }
   .nav { padding: 8px 8px 8px 10px; }
   .nav-cta { display: none; }
   .nav-logo { width: 38px; height: 38px; }
-  .nav-logo img { width: 30px; height: 30px; }
+  .nav-logo img { width: 100%; height: 100%; }
   .rhythm-row { grid-template-columns: 1fr; gap: 10px; padding: 28px 0; }
   .rhythm-row:hover { padding-left: 0; }
   .rhythm-when { text-align: left; }
