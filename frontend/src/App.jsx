@@ -11,7 +11,7 @@ import {
   extractDriveFileId, extractDriveFolderId, convertDriveToEmbedUrl, getDriveThumbnail, getDriveFolderEmbedUrl,
 } from './site/lib/drive';
 import SceneLayer from './site/three/SceneLayer';
-import { Nav, Footer, Loader, Cursor, SmoothScroll, PosterOverlay, scrollToTop } from './site/ui/chrome';
+import { Nav, Footer, Loader, SmoothScroll, PosterOverlay, scrollToTop } from './site/ui/chrome';
 import { Button } from './site/ui/motion';
 import HomePage from './site/pages/Home';
 import KnowGodPage from './site/pages/KnowGod';
@@ -3961,7 +3961,6 @@ Living Hope AG Team`;
       {!isAdminRoute && <SceneLayer route={sceneRoute} onReady={handleSceneReady} />}
       <Loader done={!isLoading && (sceneReady || isAdminRoute)} />
       <SmoothScroll />
-      <Cursor />
       <Nav />
 
       <main>

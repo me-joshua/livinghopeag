@@ -57,12 +57,12 @@ export const GATHERINGS = [
   },
   {
     id: 'kids',
-    name: "Kids' Meeting",
-    short: 'Sunday Kids',
-    when: 'Every Sunday · 9:00 AM',
-    next: (now) => nextWeekly(0, 9, 0, 1.5, now),
-    durationH: 1.5,
-    blurb: 'Ages 3 to 12. Bible stories, music, games and activities about God’s love, made for kids.',
+    name: 'Sunday School',
+    short: 'Sunday School',
+    when: 'Every Friday · 9:00 AM',
+    next: (now) => nextWeekly(5, 9, 0, 1, now),
+    durationH: 1,
+    blurb: 'For children aged 3 to 12. Bible stories, music, games and activities about God’s love, right before the main service.',
   },
   {
     id: 'allnight',

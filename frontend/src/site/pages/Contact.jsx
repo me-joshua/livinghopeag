@@ -107,7 +107,7 @@ export default function Contact({ formData, setFormData, onChange, onSubmit, isS
           <Reveal delay={0.2}>
             <div className="callout">
               <strong>Planning to join us?</strong>
-              <p>Give us a call or send a message and we’ll share the location and details with you personally.</p>
+              <p>Let us know you’re coming and we’ll be ready to welcome you. Questions are always welcome too.</p>
             </div>
           </Reveal>
           <Reveal delay={0.25}>

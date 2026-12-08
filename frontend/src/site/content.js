@@ -37,7 +37,7 @@ export const FIRST_VISIT = [
   {
     n: '01',
     title: 'Reach out',
-    body: 'Call or message us before your first Friday. We’ll share the location and someone will be looking out for you.',
+    body: 'Say hello before your first Friday. Someone will be looking out for you and happy to answer any questions.',
     cta: { label: 'Message us', to: '/contact?subject=visit' },
   },
   {
@@ -49,7 +49,7 @@ export const FIRST_VISIT = [
   {
     n: '03',
     title: 'Find your people',
-    body: 'Stay for fellowship, bring the kids on Sunday, and join a Bible study. Faith grows best together.',
+    body: 'Stay for fellowship, bring the kids to Sunday School at 9:00 AM, and join a Bible study. Faith grows best together.',
     cta: { label: 'Upcoming events', to: '/events' },
   },
 ];

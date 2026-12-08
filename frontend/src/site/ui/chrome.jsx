@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import Lenis from 'lenis';
@@ -77,47 +77,6 @@ export const Loader = ({ done }) => (
     )}
   </AnimatePresence>
 );
-
-/* --------------------------------- Cursor --------------------------------- */
-export const Cursor = () => {
-  const dot = useRef(null);
-  const ring = useRef(null);
-  useEffect(() => {
-    if (!window.matchMedia('(pointer: fine)').matches) return undefined;
-    document.documentElement.classList.add('has-cursor');
-    let x = window.innerWidth / 2; let y = window.innerHeight / 2; let rx = x; let ry = y; let raf;
-    const move = (e) => {
-      x = e.clientX; y = e.clientY;
-      const interactive = e.target.closest?.('a, button, [role="button"], input, textarea, select, label, .tilt');
-      ring.current?.classList.toggle('is-hover', !!interactive);
-    };
-    const down = () => ring.current?.classList.add('is-down');
-    const up = () => ring.current?.classList.remove('is-down');
-    const loop = () => {
-      rx += (x - rx) * 0.18; ry += (y - ry) * 0.18;
-      if (dot.current) dot.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      if (ring.current) ring.current.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
-      raf = requestAnimationFrame(loop);
-    };
-    window.addEventListener('pointermove', move, { passive: true });
-    window.addEventListener('pointerdown', down);
-    window.addEventListener('pointerup', up);
-    raf = requestAnimationFrame(loop);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerdown', down);
-      window.removeEventListener('pointerup', up);
-      document.documentElement.classList.remove('has-cursor');
-    };
-  }, []);
-  return (
-    <>
-      <div ref={ring} className="cursor-ring" aria-hidden="true" />
-      <div ref={dot} className="cursor-dot" aria-hidden="true" />
-    </>
-  );
-};
 
 /* ---------------------------------- Nav ----------------------------------- */
 export const Nav = () => {

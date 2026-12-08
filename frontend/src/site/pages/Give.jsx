@@ -4,7 +4,7 @@ import { PageHero, Reveal, SectionHead, Tilt, Button } from '../ui/motion';
 
 const IMPACT = [
   { icon: HandHeart, title: 'Worship & the Word', body: 'Keeping our Friday gatherings, all-night prayer and online Bible studies running every week.' },
-  { icon: Users, title: 'The next generation', body: 'Resources, materials and care for our Sunday Kids’ Meeting.' },
+  { icon: Users, title: 'The next generation', body: 'Resources, materials and care for our Sunday School.' },
   { icon: Globe, title: 'Mission & outreach', body: 'Sharing the Gospel and practical love with our community and beyond.' },
 ];
 
