@@ -108,7 +108,7 @@ export const Nav = () => {
       <motion.div className="scroll-progress" style={{ scaleX: progress }} aria-hidden="true" />
       <header className={`nav ${scrolled ? 'is-scrolled' : ''}`}>
         <Link to="/" className="nav-brand" aria-label="Living Hope AG home">
-          <span className="nav-logo"><img src="/images/logo/lhag-logo.png" alt="" /></span>
+          <span className="nav-logo"><img src="/images/logo/lhag-logo-nav.png" srcSet="/images/logo/lhag-logo-nav.png 1x, /images/logo/lhag-logo-nav@2x.png 2x" width="42" height="42" alt="" /></span>
           <span className="nav-name">Living Hope <em>AG</em></span>
         </Link>
         <nav className="nav-links" aria-label="Primary">
