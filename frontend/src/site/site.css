@@ -535,9 +535,8 @@ body.site-body {
 .about-copy { display: flex; flex-direction: column; gap: 22px; }
 .about-copy .lead { margin: 0; }
 .pull-quote { margin: 0; font-size: clamp(1.6rem, 3vw, 2.4rem); line-height: 1.2; }
-.values { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); }
-.value { padding: 36px 24px 36px 0; border-right: 1px solid var(--line); height: 100%; }
-.values > :last-child .value { border-right: 0; }
+.values { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: clamp(20px, 3vw, 40px); }
+.value { padding: 36px 0; height: 100%; }
 .value-n { font-size: 0.8rem; color: var(--gold); letter-spacing: 0.15em; }
 .value-title { font: 400 italic clamp(2.4rem, 4vw, 3.6rem)/1 var(--f-serif); margin: 16px 0 12px; }
 .value p { color: var(--muted); margin: 0; }
@@ -671,8 +670,7 @@ textarea.field { resize: vertical; min-height: 140px; }
   .journey-list { display: none; }
   .journey-step { min-height: 70vh; }
   .values { grid-template-columns: 1fr 1fr; }
-  .values > :nth-child(2) .value { border-right: 0; }
-  .value { padding-right: 18px; border-bottom: 1px solid var(--line); }
+  .value { padding: 24px 0; }
   .footer-grid { grid-template-columns: 1fr 1fr; }
   .contact-aside { position: static; }
   .ed-cover { aspect-ratio: 16 / 10; }
