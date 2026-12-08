@@ -9,7 +9,7 @@ import { PageHero, Reveal, Tilt, Eyebrow } from '../ui/motion';
 import { NextGathering } from '../ui/blocks';
 
 const QUICK = [
-  { icon: Phone, label: 'Call us', value: CHURCH.phones[0].display, href: `tel:${CHURCH.phones[0].tel}` },
+  { icon: Phone, label: 'Call us', phones: CHURCH.phones },
   { icon: MessageCircle, label: 'WhatsApp', value: 'Message us instantly', href: `https://wa.me/${CHURCH.whatsapp}`, external: true },
   { icon: Mail, label: 'Email', value: CHURCH.email, href: `mailto:${CHURCH.email}` },
 ];
@@ -82,11 +82,21 @@ export default function Contact({ formData, setFormData, onChange, onSubmit, isS
           {QUICK.map((q, i) => (
             <Reveal key={q.label} delay={i * 0.08}>
               <Tilt as="div" className="quick-card glass" max={8}>
-                <a href={q.href} {...(q.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="quick-link">
-                  <q.icon className="quick-icon" />
-                  <span className="quick-label">{q.label}</span>
-                  <span className="quick-value">{q.value}</span>
-                </a>
+                {q.phones ? (
+                  <div className="quick-link">
+                    <q.icon className="quick-icon" />
+                    <span className="quick-label">{q.label}</span>
+                    <span className="quick-phones">
+                      {q.phones.map((p) => <a key={p.tel} href={`tel:${p.tel}`} className="quick-value">{p.display}</a>)}
+                    </span>
+                  </div>
+                ) : (
+                  <a href={q.href} {...(q.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="quick-link">
+                    <q.icon className="quick-icon" />
+                    <span className="quick-label">{q.label}</span>
+                    <span className="quick-value">{q.value}</span>
+                  </a>
+                )}
               </Tilt>
             </Reveal>
           ))}
@@ -109,9 +119,6 @@ export default function Contact({ formData, setFormData, onChange, onSubmit, isS
               <strong>Planning to join us?</strong>
               <p>Let us know you’re coming and we’ll be ready to welcome you. Questions are always welcome too.</p>
             </div>
-          </Reveal>
-          <Reveal delay={0.25}>
-            <p className="muted small">Other number: <a href={`tel:${CHURCH.phones[1].tel}`} className="underline">{CHURCH.phones[1].display}</a></p>
           </Reveal>
         </div>
 

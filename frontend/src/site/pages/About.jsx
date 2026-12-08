@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import AboutPhoto from '../ui/AboutPhoto';
 import { Users, Moon, Star } from 'lucide-react';
 import { VALUES } from '../content';
 import { GATHERINGS } from '../lib/time';
@@ -7,7 +7,7 @@ import { PageHero, Reveal, SectionHead, Tilt, Button, Eyebrow } from '../ui/moti
 
 const MINISTRY_ICONS = { friday: Star, kids: Users, allnight: Moon };
 
-export default function About({ image, imageIndex, poolSize, onNext, onImgLoad, onImgError }) {
+export default function About({ photos = [] }) {
   return (
     <>
       <PageHero
@@ -19,24 +19,7 @@ export default function About({ image, imageIndex, poolSize, onNext, onImgLoad, 
 
       <section className="section-tight container about-split">
         <Reveal className="about-photo-wrap">
-          <button type="button" className="about-photo" onClick={onNext} aria-label="Show another photo">
-            <AnimatePresence mode="popLayout">
-              {image && (
-                <motion.img
-                  key={image}
-                  src={image}
-                  alt="Life at Living Hope AG"
-                  onLoad={onImgLoad}
-                  onError={onImgError}
-                  initial={{ opacity: 0, scale: 1.12, rotateY: -14 }}
-                  animate={{ opacity: 1, scale: 1, rotateY: 0 }}
-                  exit={{ opacity: 0, scale: 0.94, rotateY: 14 }}
-                  transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
-                />
-              )}
-            </AnimatePresence>
-            {poolSize > 1 && <span className="about-photo-count">{imageIndex + 1} / {poolSize}</span>}
-          </button>
+          <AboutPhoto photos={photos} />
         </Reveal>
         <div className="about-copy">
           <Reveal><Eyebrow>Life at Living Hope AG</Eyebrow></Reveal>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import './App.css';
@@ -351,17 +351,8 @@ const AppContent = () => {
   const localGalleryModules = import.meta.glob('./assets/gallery/*.{png,jpg,jpeg,svg,webp}', { eager: true });
   const localGalleryImages = Object.values(localGalleryModules).map((module) => module.default);
 
-  // About page photo canvas state
-  const [aboutImagePool, setAboutImagePool] = useState([]);
-  const [aboutImageIndex, setAboutImageIndex] = useState(0);
-  const [aboutImageLoading, setAboutImageLoading] = useState(true);
-  const [aboutImageSrc, setAboutImageSrc] = useState('');
-  const [aboutImageFallbackSrc, setAboutImageFallbackSrc] = useState('');
-  const [aboutImageAspect, setAboutImageAspect] = useState(16 / 10);
-  const [aboutLoadedUrls, setAboutLoadedUrls] = useState(new Set());
-  const [aboutFailedUrls, setAboutFailedUrls] = useState(new Set());
+  // About page: photos pulled from event Drive folders (fetched while /about is open)
   const [aboutDriveGalleryItems, setAboutDriveGalleryItems] = useState([]);
-  const aboutPreloadCacheRef = useRef(new Map());
 
   // Authentication utility functions
   const isTokenExpired = (token) => {
@@ -427,76 +418,8 @@ const AppContent = () => {
     return url;
   };
 
-  const normalizeEventImageUrl = (url) => normalizeDriveImageUrl(url);
-
-  const shuffleArray = (items) => {
-    const list = [...items];
-    for (let i = list.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [list[i], list[j]] = [list[j], list[i]];
-    }
-    return list;
-  };
-
-  const buildAboutImageEntry = (url, fallbackUrl, source) => {
-    const primary = normalizeDriveImageUrl(url);
-    const fallback = normalizeDriveImageUrl(fallbackUrl);
-    const resolved = primary || fallback;
-    if (!resolved) return null;
-    return {
-      url: resolved,
-      fallbackUrl: fallback && fallback !== resolved ? fallback : null,
-      source
-    };
-  };
-
-  const buildAboutImagePool = () => {
-    const pool = [];
-
-    heroImages.forEach((url) => {
-      const entry = buildAboutImageEntry(url, null, 'hero');
-      if (entry) pool.push(entry);
-    });
-
-    localGalleryImages.forEach((url) => {
-      const entry = buildAboutImageEntry(url, null, 'site');
-      if (entry) pool.push(entry);
-    });
-
-    mainGalleryItems.forEach((item) => {
-      if (item?.type === 'video') return;
-      const entry = buildAboutImageEntry(item?.url, item?.fallbackUrl || item?.thumbnail, 'gallery');
-      if (entry) pool.push(entry);
-    });
-
-    aboutDriveGalleryItems.forEach((item) => {
-      if (item?.type === 'video') return;
-      const entry = buildAboutImageEntry(item?.url || item?.fallbackUrl, item?.fallbackUrl, 'event-gallery');
-      if (entry) pool.push(entry);
-    });
-
-    events.forEach((eventItem) => {
-      const imageUrl = normalizeEventImageUrl(eventItem?.image_url);
-      const entry = buildAboutImageEntry(imageUrl, null, 'event');
-      if (entry) pool.push(entry);
-    });
-
-    const unique = [];
-    const seen = new Set();
-    pool.forEach((item) => {
-      if (!item?.url || seen.has(item.url)) return;
-      seen.add(item.url);
-      unique.push(item);
-    });
-
-    return shuffleArray(unique);
-  };
-
   useEffect(() => {
-    if (!isAboutActive) {
-      setAboutDriveGalleryItems([]);
-      return;
-    }
+    if (!isAboutActive || aboutDriveGalleryItems.length > 0) return;
 
     const fetchAboutDriveGalleries = async () => {
       const eventsWithFolders = (events || []).filter((eventItem) =>
@@ -542,6 +465,7 @@ const AppContent = () => {
     };
 
     fetchAboutDriveGalleries();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, isAboutActive]);
 
   // Session timeout management
@@ -593,125 +517,39 @@ const AppContent = () => {
   }, [adminToken]);
 
 
-  useEffect(() => {
-    if (!isAboutActive) {
-      const fallback = heroImages
-        .map((url) => buildAboutImageEntry(url, null, 'hero'))
-        .filter(Boolean)
-        .slice(0, 1);
-      setAboutImagePool(fallback);
-      setAboutImageIndex(0);
-      return;
-    }
-
-    const pool = buildAboutImagePool();
-    if (pool.length === 0) {
-      const fallback = heroImages
-        .map((url) => buildAboutImageEntry(url, null, 'hero'))
-        .filter(Boolean);
-      setAboutImagePool(fallback);
-      setAboutImageIndex(0);
-      return;
-    }
-
-    setAboutImagePool(pool);
-    setAboutImageIndex(0);
-  }, [events, mainGalleryItems, aboutDriveGalleryItems, isAboutActive]);
-
-  useEffect(() => {
-    if (!isAboutActive) return;
-    if (aboutImagePool.length === 0) return;
-
-    aboutImagePool.forEach((item) => {
-      const candidates = [item?.url, item?.fallbackUrl].filter(Boolean);
-      candidates.forEach((src) => {
-        if (aboutPreloadCacheRef.current.has(src)) return;
-
-        const img = new window.Image();
-        aboutPreloadCacheRef.current.set(src, { status: 'loading' });
-
-        img.onload = () => {
-          aboutPreloadCacheRef.current.set(src, {
-            status: 'loaded',
-            width: img.naturalWidth,
-            height: img.naturalHeight
-          });
-          setAboutLoadedUrls((prev) => {
-            const next = new Set(prev);
-            next.add(src);
-            return next;
-          });
-        };
-
-        img.onerror = () => {
-          aboutPreloadCacheRef.current.set(src, { status: 'error' });
-          setAboutFailedUrls((prev) => {
-            const next = new Set(prev);
-            next.add(src);
-            return next;
-          });
-        };
-
-        img.src = src;
-      });
-    });
-  }, [aboutImagePool, isAboutActive]);
-
-  useEffect(() => {
-    if (aboutImagePool.length === 0) {
-      setAboutImageSrc('');
-      setAboutImageFallbackSrc('');
-      setAboutImageLoading(false);
-      return;
-    }
-
-    const current = aboutImagePool[aboutImageIndex];
-    if (!current) {
-      setAboutImageSrc('');
-      setAboutImageFallbackSrc('');
-      setAboutImageLoading(false);
-      return;
-    }
-
-    const primary = current.url;
-    const fallback = current.fallbackUrl;
-    const resolved = primary || fallback || '';
-
-    setAboutImageSrc(resolved);
-    setAboutImageFallbackSrc(primary && fallback && primary !== fallback ? fallback : '');
-
-    const isReady = resolved ? aboutLoadedUrls.has(resolved) : false;
-    setAboutImageLoading(!isReady);
-  }, [aboutImageIndex, aboutImagePool, aboutLoadedUrls]);
-
-  useEffect(() => {
-    if (!aboutImageSrc) return;
-    const meta = aboutPreloadCacheRef.current.get(aboutImageSrc);
-    if (meta?.width && meta?.height) {
-      setAboutImageAspect(meta.width / meta.height);
-    }
-  }, [aboutImageSrc]);
-
-  useEffect(() => {
-    if (!isAboutActive) return;
-    if (aboutImagePool.length <= 1) return;
-
-    let isVisible = document.visibilityState === 'visible';
-    const handleVisibility = () => {
-      isVisible = document.visibilityState === 'visible';
+  // About page photo list. Order is stable (seeded per session) so photos that arrive
+  // later are slotted in without reshuffling or jumping away from the one on screen.
+  const aboutPhotos = useMemo(() => {
+    const seed = Number(sessionStorage.getItem('lhag-about-seed')) || (() => {
+      const v = Math.floor(Math.random() * 1e9);
+      sessionStorage.setItem('lhag-about-seed', String(v));
+      return v;
+    })();
+    const rank = (key) => {
+      let h = seed;
+      for (let i = 0; i < key.length; i += 1) h = Math.imul(h ^ key.charCodeAt(i), 2654435761);
+      return (h ^ (h >>> 15)) >>> 0;
     };
-
-    const interval = setInterval(() => {
-      if (!isVisible) return;
-      setAboutImageIndex((prev) => (prev + 1) % aboutImagePool.length);
-    }, 6500);
-
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', handleVisibility);
+    const seen = new Set();
+    const list = [];
+    const add = (url, backup) => {
+      if (!url) return;
+      const id = extractDriveFileId(url);
+      const key = id || url;
+      if (seen.has(key)) return;
+      seen.add(key);
+      list.push(id
+        ? { key, src: `https://drive.google.com/thumbnail?sz=w1600&id=${id}`, fallback: `https://lh3.googleusercontent.com/d/${id}=w1600` }
+        : { key, src: url, fallback: backup && backup !== url ? backup : '' });
     };
-  }, [aboutImagePool.length, isAboutActive]);
+    heroImages.forEach((url) => add(url));
+    localGalleryImages.forEach((url) => add(url));
+    mainGalleryItems.forEach((it) => { if (it?.type !== 'video') add(it?.url || it?.thumbnail, it?.thumbnail); });
+    aboutDriveGalleryItems.forEach((it) => { if (it?.type !== 'video') add(it?.url || it?.fallbackUrl || it?.thumbnail, it?.thumbnail); });
+    events.forEach((ev) => add(ev?.image_url));
+    return list.sort((a, b) => rank(a.key) - rank(b.key));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, mainGalleryItems, aboutDriveGalleryItems]);
 
   // Form handling functions
   const handleInputChange = (e) => {
@@ -3925,24 +3763,6 @@ Living Hope AG Team`;
     exit: { opacity: 0, y: -16, filter: 'blur(6px)', transition: { duration: 0.35, ease: [0.7, 0, 0.84, 0] } },
   };
 
-  const aboutNext = () => {
-    if (aboutImagePool.length > 1) setAboutImageIndex((prev) => (prev + 1) % aboutImagePool.length);
-  };
-  const aboutImgLoad = () => {
-    setAboutLoadedUrls((prev) => new Set(prev).add(aboutImageSrc));
-    setAboutImageLoading(false);
-  };
-  const aboutImgError = () => {
-    setAboutFailedUrls((prev) => new Set(prev).add(aboutImageSrc));
-    if (aboutImageFallbackSrc && aboutImageFallbackSrc !== aboutImageSrc) {
-      setAboutImageSrc(aboutImageFallbackSrc);
-      return;
-    }
-    setAboutImageSrc('');
-    setAboutImageLoading(false);
-    if (aboutImagePool.length > 1) setTimeout(aboutNext, 300);
-  };
-
   const homeElement = (
     <HomePage
       announcements={announcements}
@@ -3978,14 +3798,7 @@ Living Hope AG Team`;
               <Route
                 path="/about"
                 element={(
-                  <AboutPage
-                    image={aboutImageSrc}
-                    imageIndex={aboutImageIndex}
-                    poolSize={aboutImagePool.length}
-                    onNext={aboutNext}
-                    onImgLoad={aboutImgLoad}
-                    onImgError={aboutImgError}
-                  />
+                  <AboutPage photos={aboutPhotos} />
                 )}
               />
               <Route path="/give" element={<GivePage />} />

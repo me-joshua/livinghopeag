@@ -158,7 +158,15 @@ export const Nav = () => {
               ))}
             </nav>
             <motion.div className="menu-foot" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}>
-              <a href={`tel:${CHURCH.phones[0].tel}`}><Phone size={16} /> {CHURCH.phones[0].display}</a>
+              <span className="menu-call">
+                <Phone size={16} />
+                {CHURCH.phones.map((p, i) => (
+                  <React.Fragment key={p.tel}>
+                    {i > 0 && <span className="menu-call-sep" aria-hidden="true">/</span>}
+                    <a href={`tel:${p.tel}`}>{p.display}</a>
+                  </React.Fragment>
+                ))}
+              </span>
               <a href={CHURCH.socials.youtube} target="_blank" rel="noopener noreferrer"><Youtube size={16} /> YouTube</a>
               <a href={CHURCH.socials.instagram} target="_blank" rel="noopener noreferrer"><Instagram size={16} /> Instagram</a>
             </motion.div>
@@ -199,9 +207,10 @@ export const Footer = () => (
         <div>
           <h4>Talk to us</h4>
           <ul>
-            {CHURCH.phones.map((p) => (
-              <li key={p.tel}><a href={`tel:${p.tel}`}><Phone size={14} /> {p.display}</a></li>
-            ))}
+            <li className="footer-call">
+              <span className="footer-call-label"><Phone size={14} /> Call us</span>
+              {CHURCH.phones.map((p) => <a key={p.tel} href={`tel:${p.tel}`}>{p.display}</a>)}
+            </li>
             <li><a href={`mailto:${CHURCH.email}`}><Mail size={14} /> {CHURCH.email}</a></li>
           </ul>
         </div>

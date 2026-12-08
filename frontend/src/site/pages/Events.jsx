@@ -1,13 +1,26 @@
-import React, { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Calendar } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Calendar, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { PageHero, Reveal, Loading, Empty, SectionHead, Button } from '../ui/motion';
 import { EventRow, PastEventCard, categoryLabel } from '../ui/blocks';
 
 const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 
+/** 3 / 2 / 1 masonry columns depending on width. */
+const useColumns = () => {
+  const get = () => (window.innerWidth >= 1024 ? 3 : window.innerWidth >= 640 ? 2 : 1);
+  const [n, setN] = useState(get);
+  useEffect(() => {
+    const on = () => setN(get());
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return n;
+};
+
 export default function Events({ events, loading }) {
   const [cat, setCat] = useState('all');
+  const cols = useColumns();
   const all = Array.isArray(events) ? events : [];
 
   const cats = useMemo(() => ['all', ...new Set(all.map((e) => e.category).filter(Boolean))], [all]);
@@ -42,25 +55,35 @@ export default function Events({ events, loading }) {
               </div>
             )}
 
-            <div className="mb-20">
-              <SectionHead eyebrow={`${upcoming.length} upcoming`} title="Coming" accent="up." />
-              {upcoming.length === 0 ? (
-                <Empty icon={Calendar} title="Nothing scheduled in this category" body="Check back soon, or explore past events below." />
-              ) : (
+            {upcoming.length > 0 ? (
+              <div className="events-upcoming">
+                <SectionHead eyebrow={`${upcoming.length} upcoming`} title="Coming" accent="up." />
                 <div className="event-list">
                   {upcoming.map((e, i) => <EventRow key={e.id || i} e={e} index={i} />)}
                 </div>
-              )}
-            </div>
+              </div>
+            ) : (
+              <Reveal>
+                <div className="events-none glass">
+                  <span className="events-none-icon"><Calendar size={20} /></span>
+                  <p><strong>No upcoming events right now.</strong> Our weekly gatherings continue as usual.</p>
+                  <Link to="/#rhythm" className="link-arrow">Weekly gatherings <ArrowRight size={14} /></Link>
+                </div>
+              </Reveal>
+            )}
 
             {past.length > 0 && (
-              <div>
+              <div className="events-past">
                 <SectionHead eyebrow="Archive" title="Moments" accent="we shared." lead="Relive past events through their photo galleries." />
-                <motion.div className="past-grid">
-                  {past.map((e, i) => (
-                    <Reveal key={e.id || i} delay={(i % 3) * 0.08}><PastEventCard e={e} /></Reveal>
+                <div className="past-masonry" style={{ '--cols': cols }}>
+                  {Array.from({ length: cols }, (_, c) => (
+                    <div className="past-col" key={c}>
+                      {past.filter((_, i) => i % cols === c).map((e, j) => (
+                        <Reveal key={e.id || `${c}-${j}`} delay={c * 0.08}><PastEventCard e={e} /></Reveal>
+                      ))}
+                    </div>
                   ))}
-                </motion.div>
+                </div>
               </div>
             )}
           </>
