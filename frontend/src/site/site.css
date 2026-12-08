@@ -616,7 +616,16 @@ textarea.field { resize: vertical; min-height: 140px; }
 .footer-social { display: flex; gap: 10px; }
 .footer-social a { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-2); transition: all 0.4s var(--ease); }
 .footer-social a:hover { background: var(--gold); color: var(--ink); border-color: var(--gold); transform: translateY(-4px); }
-.footer-wordmark { font: 800 clamp(2.6rem, 9.6vw, 10.5rem)/0.9 var(--f-display); overflow: hidden; letter-spacing: -0.06em; text-align: center; white-space: nowrap; background: linear-gradient(to bottom, rgba(226, 233, 248, 0.14), transparent 85%); -webkit-background-clip: text; background-clip: text; color: transparent; margin-top: 20px; user-select: none; }
+/* Sized from the footer's own width (text ≈ 8.56em wide) so it always fits, with room for the "g" descender. */
+.footer-wordmark { container-type: inline-size; margin-top: 20px; text-align: center; user-select: none; }
+.footer-wordmark span {
+  display: inline-block; white-space: nowrap; letter-spacing: -0.06em;
+  font: 800 clamp(2.4rem, 8.6vw, 9rem)/1.15 var(--f-display);
+  font-size: 11.2cqw;
+  padding: 0 0.08em 0.06em;
+  background: linear-gradient(to bottom, rgba(226, 233, 248, 0.16) 20%, rgba(226, 233, 248, 0.04) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
 .footer-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 22px 0 30px; border-top: 1px solid var(--line); color: var(--faint); font-size: 0.82rem; }
 
 /* --------------------------------- Admin shell ----------------------------- */

@@ -221,7 +221,7 @@ export const Footer = () => (
         </div>
       </div>
 
-      <div className="footer-wordmark" aria-hidden="true">Living Hope</div>
+      <div className="footer-wordmark" aria-hidden="true"><span>Living Hope</span></div>
       <div className="footer-base">
         <span>© {new Date().getFullYear()} {CHURCH.long}</span>
         <span>{CHURCH.tagline}</span>
