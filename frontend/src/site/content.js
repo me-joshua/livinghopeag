@@ -1,6 +1,6 @@
 export const CHURCH = {
   name: 'Living Hope AG',
-  long: 'Living Hope Assembly of God',
+  long: 'Living Hope Assemblies of God',
   tagline: 'Sharing the life-changing love of Jesus Christ with our community and the world.',
   phones: [
     { display: '+968 9569 4096', tel: '+96895694096' },
