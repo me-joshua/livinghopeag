@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Calendar, CalendarPlus, Clock, ImageIcon, Phone, Share2 } from 'lucide-react';
 import GalleryLightbox from '../../components/GalleryLightbox';
 import { extractDriveFolderId } from '../lib/drive';
-import { downloadIcs } from '../lib/time';
+import { downloadIcs, formatDay, isUpcomingDay } from '../lib/time';
 import { Eyebrow, Reveal, Loading, Empty, Button, SplitText } from '../ui/motion';
 import { EventCover, categoryLabel } from '../ui/blocks';
 
@@ -87,8 +87,7 @@ export default function EventDetail({ apiBase }) {
     );
   }
 
-  const date = new Date(ev.date);
-  const isPast = date < new Date(new Date().setHours(0, 0, 0, 0));
+  const isPast = !isUpcomingDay(ev.date);
   const hasGallery = ev.gallery_folder_url && extractDriveFolderId(ev.gallery_folder_url);
 
   const share = async () => {
@@ -118,7 +117,7 @@ export default function EventDetail({ apiBase }) {
             <h1 className="h-page ed-title"><SplitText text={ev.title} delay={0.1} stagger={0.015} /></h1>
             <Reveal delay={0.3}>
               <div className="ed-meta">
-                <span><Calendar size={16} /> {date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                <span><Calendar size={16} /> {formatDay(ev.date, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
                 {ev.time && <span><Clock size={16} /> {ev.time}</span>}
               </div>
             </Reveal>

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowRight, HeartHandshake, Sparkles } from 'lucide-react';
 import { CHURCH, FIRST_VISIT, SCRIPTURES } from '../content';
-import { GATHERINGS, isLiveNow, dayAndDate } from '../lib/time';
+import { GATHERINGS, isLiveNow, dayAndDate, dayOf, isUpcomingDay } from '../lib/time';
 import { Reveal, SplitText, Button, Marquee, SectionHead, Tilt, Eyebrow } from '../ui/motion';
 import { NextGathering, BibleStudyCard, AnnouncementCard, MediaCard, EventRow, useNow, studyIsUpcoming } from '../ui/blocks';
 import { scrollToEl } from '../ui/chrome';
@@ -128,8 +128,8 @@ const FirstVisit = () => (
 
 const Happening = ({ announcements, loading, events, onPoster }) => {
   const upcoming = (events || [])
-    .filter((e) => new Date(e.date) >= new Date(new Date().setHours(0, 0, 0, 0)))
-    .sort((a, b) => new Date(a.date) - new Date(b.date))
+    .filter((e) => isUpcomingDay(e.date))
+    .sort((a, b) => dayOf(a.date) - dayOf(b.date))
     .slice(0, 2);
   const list = (Array.isArray(announcements) ? announcements : []).slice(0, 3);
   if (loading || (list.length === 0 && upcoming.length === 0)) return null;

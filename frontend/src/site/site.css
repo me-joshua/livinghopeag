@@ -766,3 +766,23 @@ body:has(.admin-shell) { background: radial-gradient(ellipse 60% 45% at 75% 0%, 
 /* overlays inside admin */
 .admin-shell .fixed.inset-0.bg-black { background: rgba(3, 8, 23, 0.78) !important; backdrop-filter: blur(8px); }
 .admin-modal-root .bg-white { background: var(--ink-2) !important; border: 1px solid var(--a-line); border-radius: var(--radius); }
+
+/* ------------------------------ Toasts & confirm dialog ------------------------------ */
+.toast-stack { position: fixed; right: 20px; bottom: 20px; z-index: 400; display: flex; flex-direction: column; gap: 10px; max-width: min(380px, calc(100vw - 40px)); pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: rgba(8, 17, 44, 0.95); border: 1px solid var(--line-2); color: var(--paper); font-size: 14px; line-height: 1.4; box-shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.8); backdrop-filter: blur(14px); }
+.toast span { flex: 1; }
+.toast svg { flex-shrink: 0; }
+.toast.is-success svg { color: #5ee0a0; }
+.toast.is-error { border-color: rgba(255, 90, 95, 0.55); }
+.toast.is-error svg { color: var(--live); }
+.toast button { background: none; border: 0; color: var(--faint); cursor: pointer; padding: 4px; display: grid; place-items: center; }
+.toast button:hover { color: var(--paper); }
+.confirm-backdrop { position: fixed; inset: 0; z-index: 410; display: grid; place-items: center; padding: 20px; background: rgba(3, 8, 23, 0.72); backdrop-filter: blur(8px); }
+.confirm-box { width: min(420px, 100%); padding: 28px; border-radius: var(--radius); text-align: center; }
+.confirm-box p { margin: 14px 0 22px; color: var(--paper); font-size: 16px; }
+.confirm-icon { width: 32px; height: 32px; color: var(--live); }
+.confirm-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+/* Honeypot field for the contact form: invisible to people, tempting to bots. */
+.hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.gallery-more { display: flex; justify-content: center; margin-top: 40px; }

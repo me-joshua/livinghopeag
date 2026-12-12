@@ -4,7 +4,7 @@ const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
 
 // Returns a Date (absolute instant) for a wall-clock time in Oman.
-const omanInstant = (y, m, d, h, min = 0) => new Date(Date.UTC(y, m, d, h - OMAN_OFFSET_H, min));
+export const omanInstant = (y, m, d, h, min = 0) => new Date(Date.UTC(y, m, d, h - OMAN_OFFSET_H, min));
 
 // "Now" as Oman wall-clock parts.
 const omanParts = (now = new Date()) => {
@@ -108,8 +108,54 @@ export const dayAndDate = (date, now = new Date()) => {
   return rel === d ? `${formatOman(date, { weekday: 'short' })}, ${d}` : `${rel}, ${d}`;
 };
 
-export const timeAgo =(dateString) => {
-  const diff = Math.floor((Date.now() - new Date(dateString).getTime()) / 1000);
+/* ------------------------------ Calendar days ------------------------------ */
+// The API stores event / announcement / study dates as plain calendar days ("2026-12-11").
+// Treat them as days, not instants: parsing them with `new Date()` shifts them by the
+// viewer's time zone (a visitor in the US would see the day before, and today's event
+// would already count as "past"). "Today" is always Oman's today, where the church meets.
+
+/** Calendar day (ms at UTC midnight) for "YYYY-MM-DD" or an ISO timestamp's date part. */
+export const dayOf = (value) => {
+  const [y, m, d] = String(value || '').split('T')[0].split('-').map(Number);
+  return Date.UTC(y || 1970, (m || 1) - 1, d || 1);
+};
+
+const omanDayNow = (now = new Date()) => {
+  const p = omanParts(now);
+  return Date.UTC(p.y, p.m, p.d);
+};
+
+/** Today's date in Oman as "YYYY-MM-DD" (used to pre-fill date fields). */
+export const todayOman = (now = new Date()) => new Date(omanDayNow(now)).toISOString().slice(0, 10);
+
+/** Whole days from today (Oman) until the given day. Negative = in the past. */
+export const daysUntil = (value, now = new Date()) => Math.round((dayOf(value) - omanDayNow(now)) / DAY);
+
+/** True for today and any future day. */
+export const isUpcomingDay = (value, now = new Date()) => daysUntil(value, now) >= 0;
+
+/** Formats a calendar day without time-zone drift. */
+export const formatDay = (value, opts = { year: 'numeric', month: 'long', day: 'numeric' }) =>
+  new Date(dayOf(value)).toLocaleDateString('en-US', { timeZone: 'UTC', ...opts });
+
+export const longDate = (value) => formatDay(value);
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+export const timeAgo = (value) => {
+  if (!value) return '';
+  if (DATE_ONLY.test(String(value))) {
+    const days = -daysUntil(value);
+    if (days <= 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return `${days} days ago`;
+    const units = [['year', 365], ['month', 30], ['week', 7]];
+    for (const [unit, size] of units) {
+      const n = Math.floor(days / size);
+      if (n >= 1) return `${n} ${unit}${n === 1 ? '' : 's'} ago`;
+    }
+  }
+  const diff = Math.floor((Date.now() - new Date(value).getTime()) / 1000);
   const units = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
   for (const [unit, secs] of units) {
     const n = Math.floor(diff / secs);
@@ -118,11 +164,11 @@ export const timeAgo =(dateString) => {
   return 'Just now';
 };
 
-export const isNewAnnouncement = (dateString) =>
-  Math.floor((Date.now() - new Date(dateString).getTime()) / DAY) <= 3;
-
-export const longDate = (d) =>
-  new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+/** Posted within the last 3 days (never for future-dated items). */
+export const isNewAnnouncement = (value) => {
+  const age = -daysUntil(value);
+  return age >= 0 && age <= 3;
+};
 
 /** Parse free-text event time like "7:30 PM" / "19:00" → {h, m} or null. */
 export const parseClock = (text) => {

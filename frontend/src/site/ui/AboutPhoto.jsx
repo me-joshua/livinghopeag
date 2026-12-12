@@ -56,7 +56,6 @@ export default function AboutPhoto({ photos }) {
     for (let step = 0; step < list.length; step += 1) {
       const p = list[(start + step) % list.length];
       if (failed.current.has(p.key) || (fromKey && p.key === fromKey && list.length > 1)) continue;
-      // eslint-disable-next-line no-await-in-loop
       const r = await loadPhoto(p);
       if (my !== token.current) return; // superseded by a newer request
       if (r) {

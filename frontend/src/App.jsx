@@ -1,14 +1,17 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import './App.css';
 import './site/site.css';
 import {
-  COUNTRIES, ANNOUNCEMENT_ICONS, getIconComponent, SUBJECT_OPTIONS, MEDIA_TYPE_OPTIONS, EVENT_CATEGORY_OPTIONS,
+  ANNOUNCEMENT_ICONS, getIconComponent, SUBJECT_OPTIONS, MEDIA_TYPE_OPTIONS, EVENT_CATEGORY_OPTIONS,
 } from './constants';
-import {
-  extractDriveFileId, extractDriveFolderId, convertDriveToEmbedUrl, getDriveThumbnail, getDriveFolderEmbedUrl,
-} from './site/lib/drive';
+import { extractDriveFileId, extractDriveFolderId } from './site/lib/drive';
+import { youTubeId } from './site/lib/media';
+import { optimizeImageUrl } from './site/lib/images';
+import { todayOman } from './site/lib/time';
+import { API_BASE_URL } from './lib/api';
+import { useFeedback } from './site/ui/feedback';
 import SceneLayer from './site/three/SceneLayer';
 import { Nav, Footer, Loader, SmoothScroll, PosterOverlay, scrollToTop } from './site/ui/chrome';
 import { Button } from './site/ui/motion';
@@ -23,68 +26,32 @@ import GivePage from './site/pages/Give';
 import ContactPage from './site/pages/Contact';
 import AnnouncementsPage from './site/pages/Announcements';
 
-// API Base URL - use environment variable or fallback to localhost
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8001';
-
 import { 
-  Home, 
   BookOpen, 
   Video,  // Added Video icon for media
-  Info, 
   Calendar, 
-  Heart, 
-  Phone, 
-  Cross,
-  PartyPopper,
-  Megaphone,
-  Users,
-  Moon,
-  Star,
-  MapPin,
   Image as ImageIcon,
   Mail,
   MessageCircle,
   MessageSquare,
   ChevronDown,
   Clock,
-  Map as MapIcon,
-  Church,
-  Sparkles,
-  HandHeart,
-  Settings,
   Shield,
   Edit,
   Trash2,
   Plus,
   LogOut,
-  Play,
-  ExternalLink,
   Eye,
-  EyeOff,
-  Youtube,
-  Instagram,
-  Facebook,
-  CreditCard,
-  Building,
-  Copy,
-  Wallet,
-  FileText,
-  Gift,
-  Target,
-  Globe,
-  Quote,
-  CheckCircle,
-  ArrowRight,
-  X
 } from 'lucide-react';
 
 
 // Main component that will contain all the routing logic
 const AppContent = () => {
-  const getTodayDate = () => new Date().toISOString().split('T')[0];
+  const getTodayDate = todayOman; // Oman's today, not UTC's
+  const { notify, askConfirm, feedbackHost } = useFeedback();
   const openPosterOverlay = (url, title = 'Announcement Poster', thumbnailUrl = '') => {
     if (!url) return;
-    setPosterOverlayData({ url, title, thumbnailUrl: thumbnailUrl || url });
+    setPosterOverlayData({ url: optimizeImageUrl(url, 1800), title, thumbnailUrl: thumbnailUrl || url });
     setIsPosterOverlayLoading(true);
     setIsPosterOverlayOpen(true);
   };
@@ -142,17 +109,13 @@ const AppContent = () => {
     countryCode: '+968',
     phone: '',
     subject: '',
-    message: ''
+    message: '',
+    website: '' // honeypot: hidden from people, bots fill it in
   });
   
-  // Country dropdown state
-  const [isCountryDropdownOpen, setIsCountryDropdownOpen] = useState(false);
-  const [countrySearchTerm, setCountrySearchTerm] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState('');
-  
-  // Subject dropdown state
-  const [isSubjectDropdownOpen, setIsSubjectDropdownOpen] = useState(false);
+  const [submitOk, setSubmitOk] = useState(false);
   
   // Admin dropdown states
   const [isAnnouncementIconDropdownOpen, setIsAnnouncementIconDropdownOpen] = useState(false);
@@ -231,11 +194,10 @@ const AppContent = () => {
     setIsSavingCaption(true);
     setCaptionError('');
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/gallery/${id}/caption`, {
+      const response = await adminFetch(`/api/admin/gallery/${id}/caption`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${adminToken}`
         },
         body: JSON.stringify({ caption: editingCaptionValue })
       });
@@ -332,7 +294,6 @@ const AppContent = () => {
 
   // Contact form ref for scrolling
   const contactFormRef = useRef(null);
-  const bibleStudyRef = useRef(null);
 
   // Logout confirmation modal state
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -354,26 +315,16 @@ const AppContent = () => {
   const [aboutDriveGalleryItems, setAboutDriveGalleryItems] = useState([]);
 
   // Authentication utility functions
+  // JWT payloads are base64url (- and _ instead of + and /), which atob() cannot read directly.
   const isTokenExpired = (token) => {
     if (!token) return true;
     try {
-      // Validate token format first
-      if (!token.includes('.') || token.split('.').length !== 3) {
-        console.error('Token format invalid:', token);
-        return true;
-      }
-      
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      const currentTime = Date.now() / 1000;
-      const expirationTime = payload.exp;
-      
-      // Add 30 seconds buffer to account for minor time differences
-      const timeUntilExpiry = expirationTime - currentTime;
-      const isExpired = timeUntilExpiry <= 30; // 30-second buffer
-      
-      return isExpired;
+      const parts = token.split('.');
+      if (parts.length !== 3) return true;
+      const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const payload = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')));
+      return !payload.exp || payload.exp - Date.now() / 1000 <= 30; // 30-second safety margin
     } catch (error) {
-      console.error('Error parsing token:', error);
       return true;
     }
   };
@@ -386,13 +337,30 @@ const AppContent = () => {
     setAdminSermons([]);
     setAdminEvents([]);
     setAdminAnnouncements([]);
-    
+    setAdminGalleryItems([]);
+    setAdminBibleStudies([]);
+
     // Show user-friendly message
     if (reason === 'Session expired') {
       setAuthError('Your session has expired. Please log in again.');
     } else if (reason === 'Inactivity') {
       setAuthError('You have been logged out due to inactivity. Please log in again.');
     }
+  };
+
+  // Always-current token (event handlers can otherwise capture a stale one).
+  const adminTokenRef = useRef(adminToken);
+  adminTokenRef.current = adminToken;
+
+  // fetch() for /api/admin/*: adds the token and signs the admin out if the server rejects it.
+  const adminFetch = async (path, options = {}) => {
+    const token = adminTokenRef.current || localStorage.getItem('adminToken');
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      headers: { ...(options.headers || {}), Authorization: `Bearer ${token}` },
+    });
+    if (response.status === 401) handleTokenExpired('Session expired');
+    return response;
   };
 
   const validateTokenAndLogout = () => {
@@ -421,9 +389,12 @@ const AppContent = () => {
     if (!isAboutActive || aboutDriveGalleryItems.length > 0) return;
 
     const fetchAboutDriveGalleries = async () => {
-      const eventsWithFolders = (events || []).filter((eventItem) =>
-        extractDriveFolderId(eventItem?.gallery_folder_url)
-      );
+      // Newest few events only: the About slideshow does not need every album, and each
+      // album is one Google Drive request.
+      const eventsWithFolders = (events || [])
+        .filter((eventItem) => extractDriveFolderId(eventItem?.gallery_folder_url))
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+        .slice(0, 5);
 
       if (eventsWithFolders.length === 0) {
         setAboutDriveGalleryItems([]);
@@ -467,52 +438,29 @@ const AppContent = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, isAboutActive]);
 
-  // Session timeout management
-  const SESSION_TIMEOUT = 30 * 60 * 1000; // 30 minutes in milliseconds
-  const [lastActivity, setLastActivity] = useState(Date.now());
-  const [sessionTimeoutId, setSessionTimeoutId] = useState(null);
+  // Session timeout: sign the admin out after 30 minutes without activity (or when the token expires).
+  // Activity is only a ref write, so it never re-renders the app.
+  const SESSION_TIMEOUT = 30 * 60 * 1000;
+  const lastActivityRef = useRef(Date.now());
 
-  const resetSessionTimeout = () => {
-    setLastActivity(Date.now());
-    if (sessionTimeoutId) {
-      clearTimeout(sessionTimeoutId);
-    }
-    
-    if (adminToken) {
-      const timeoutId = setTimeout(() => {
-        handleTokenExpired('Inactivity');
-      }, SESSION_TIMEOUT);
-      setSessionTimeoutId(timeoutId);
-    }
-  };
-
-  // Track user activity for session management
   useEffect(() => {
-    const handleUserActivity = () => {
-      if (adminToken) {
-        resetSessionTimeout();
-      }
-    };
+    if (!adminToken) return undefined;
 
-    // Add event listeners for user activity
-    const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'click'];
-    events.forEach(event => {
-      document.addEventListener(event, handleUserActivity, { passive: true });
-    });
+    lastActivityRef.current = Date.now();
+    const markActive = () => { lastActivityRef.current = Date.now(); };
+    const activity = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart'];
+    activity.forEach((name) => document.addEventListener(name, markActive, { passive: true }));
 
-    // Initial session timeout setup
-    if (adminToken) {
-      resetSessionTimeout();
-    }
+    const check = setInterval(() => {
+      if (isTokenExpired(adminTokenRef.current)) handleTokenExpired('Session expired');
+      else if (Date.now() - lastActivityRef.current > SESSION_TIMEOUT) handleTokenExpired('Inactivity');
+    }, 30 * 1000);
 
     return () => {
-      events.forEach(event => {
-        document.removeEventListener(event, handleUserActivity);
-      });
-      if (sessionTimeoutId) {
-        clearTimeout(sessionTimeoutId);
-      }
+      clearInterval(check);
+      activity.forEach((name) => document.removeEventListener(name, markActive));
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adminToken]);
 
 
@@ -559,19 +507,6 @@ const AppContent = () => {
     }));
   };
 
-  // Custom country dropdown functions
-  const handleCountrySelect = (countryCode) => {
-    setFormData(prev => ({ ...prev, countryCode }));
-    setIsCountryDropdownOpen(false);
-    setCountrySearchTerm('');
-  };
-
-  // Custom subject dropdown functions
-  const handleSubjectSelect = (subjectValue) => {
-    setFormData(prev => ({ ...prev, subject: subjectValue }));
-    setIsSubjectDropdownOpen(false);
-  };
-
   // Custom announcement icon dropdown functions
   const handleAnnouncementIconSelect = (iconName) => {
     setNewAnnouncement(prev => ({ ...prev, icon: iconName }));
@@ -590,27 +525,6 @@ const AppContent = () => {
     setIsEventCategoryDropdownOpen(false);
   };
 
-  const handleCountrySearch = (e) => {
-    const searchTerm = e.target.value.toLowerCase();
-    setCountrySearchTerm(searchTerm);
-    
-    // Find first country that starts with the search term
-    const matchedCountry = COUNTRIES.find(country => 
-      country.name.toLowerCase().startsWith(searchTerm)
-    );
-    if (matchedCountry) {
-      setFormData(prev => ({ ...prev, countryCode: matchedCountry.code }));
-    }
-  };
-
-  // Filter countries based on search term
-  const getFilteredCountries = () => {
-    if (!countrySearchTerm) return COUNTRIES;
-    return COUNTRIES.filter(country => 
-      country.name.toLowerCase().includes(countrySearchTerm.toLowerCase())
-    );
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -625,7 +539,7 @@ const AppContent = () => {
         phone: formData.phone,
         subject: formData.subject,
         message: formData.message,
-        contact_permission: false
+        website: formData.website
       };
 
       const response = await fetch(`${API_BASE_URL}/api/contact`, {
@@ -637,6 +551,7 @@ const AppContent = () => {
       });
 
       if (response.ok) {
+        setSubmitOk(true);
         setSubmitMessage('Message sent successfully! We will get back to you soon.');
         setFormData({
           fullName: '',
@@ -644,7 +559,8 @@ const AppContent = () => {
           countryCode: '+968',
           phone: '',
           subject: '',
-          message: ''
+          message: '',
+          website: ''
         });
         
         // Professional scroll behavior - scroll to top of form with proper offset
@@ -666,10 +582,14 @@ const AppContent = () => {
           setSubmitMessage('');
         }, 8000);
       } else {
-        setSubmitMessage('Failed to send message. Please try again.');
+        // 4xx answers carry a helpful reason (invalid email, too many messages…); 5xx do not.
+        const problem = await response.json().catch(() => ({}));
+        setSubmitOk(false);
+        setSubmitMessage(response.status < 500 && problem.error ? problem.error : 'Failed to send message. Please try again.');
       }
     } catch (error) {
       console.error('Error sending message:', error);
+      setSubmitOk(false);
       setSubmitMessage('Error sending message. Please check your connection.');
     } finally {
       setIsSubmitting(false);
@@ -688,14 +608,15 @@ const AppContent = () => {
     fetchAnnouncements();
     fetchBibleStudy();
     fetchGallery();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (location.pathname !== '/about') return;
 
-    fetchEvents();
+    fetchEvents({ silent: true });
     const intervalId = setInterval(() => {
-      fetchEvents();
+      fetchEvents({ silent: true });
     }, 5 * 60 * 1000);
 
     return () => clearInterval(intervalId);
@@ -732,6 +653,7 @@ const AppContent = () => {
       fetchAdminBibleStudies();
       fetchAdminGallery();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adminToken]);
 
   // Validate token on app load
@@ -767,13 +689,15 @@ const AppContent = () => {
   };
 
   // Fetch public events
-  const fetchEvents = async () => {
-    setIsEventsLoading(true);
+  // `silent` refreshes in the background: no loading flicker, and no re-render if nothing changed.
+  const fetchEvents = async ({ silent = false } = {}) => {
+    if (!silent) setIsEventsLoading(true);
     try {
       const response = await fetch(`${API_BASE_URL}/api/events`);
       if (response.ok) {
         const result = await response.json();
-        setEvents(result.success ? result.data : []);
+        const next = result.success ? result.data : [];
+        setEvents((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
       }
     } catch (error) {
       console.error('Failed to fetch events:', error);
@@ -809,8 +733,8 @@ const AppContent = () => {
         const result = await response.json();
         const items = (result.success ? result.data : []).map((item, index) => ({
           id: item.id || index,
-          url: normalizeDriveImageUrl(item.public_url) || item.public_url,
-          thumbnail: normalizeDriveImageUrl(item.thumbnail_url) || normalizeDriveImageUrl(item.public_url) || item.public_url,
+          url: optimizeImageUrl(normalizeDriveImageUrl(item.public_url) || item.public_url, 2200),
+          thumbnail: optimizeImageUrl(normalizeDriveImageUrl(item.thumbnail_url) || normalizeDriveImageUrl(item.public_url) || item.public_url),
           fallbackUrl: normalizeDriveImageUrl(item.public_url) || item.public_url,
           type: item.mime_type && item.mime_type.startsWith('video/') ? 'video' : 'image',
           alt: item.caption || `Gallery item ${index + 1}`,
@@ -842,256 +766,52 @@ const AppContent = () => {
     }
   };
 
-  // Utility function to check if announcement is new (less than 3 days old)
-  const isNewAnnouncement = (dateString) => {
-    const now = new Date();
-    const announcementDate = new Date(dateString);
-    const diffInDays = Math.floor((now - announcementDate) / (1000 * 60 * 60 * 24));
-    return diffInDays <= 3;
-  };
-
-  // Auto-extract title and description from video URL
+  // Fill the media form from a video link (YouTube via our API, Vimeo via its public oEmbed).
   const autoExtractFromURL = async (url) => {
     if (!url || !url.trim()) return;
-
-
     setIsAutoExtracting(true);
 
     try {
-      let title = '';
-      let description = '';
-
-      if (url.includes('youtube.com') || url.includes('youtu.be')) {
-        // Extract video ID
-        let videoId = '';
-        if (url.includes('youtube.com/watch?v=')) {
-          videoId = url.split('watch?v=')[1].split('&')[0];
-        } else if (url.includes('youtu.be/')) {
-          videoId = url.split('youtu.be/')[1].split('?')[0];
+      if (youTubeId(url)) {
+        const response = await adminFetch('/api/admin/extract-youtube', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          notify(result.error || 'Could not read that video. Please fill in the details manually.', 'error');
+          return;
         }
-
-
-
-        if (videoId) {
-          try {
-
-
-            
-            // Call our backend endpoint for YouTube extraction
-            const response = await fetch(`${API_BASE_URL}/api/extract-youtube`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({ url: url })
-            });
-            
-            if (response.ok) {
-              const result = await response.json();
-
-              
-              if (result.success && result.data) {
-                title = result.data.title || '';
-                description = result.data.description || '';
-                const extractedDate = result.data.date || '';
-                
-                const extractedDuration = result.data.duration || '';
-                
-
-
-
-
-                
-                // Update the form with extracted data
-                setTimeout(() => {
-                  setNewSermon(prev => ({
-                    ...prev,
-                    title: title,
-                    video_url: url,
-                    audio_url: '', // Clear audio URL when setting video
-                    description: description,
-                    date: extractedDate,
-                    duration: extractedDuration,
-                    type: 'video' // Ensure type is set to video for auto-extracted content
-                  }));
-                }, 100);
-              } else {
-
-              }
-            } else {
-              const errorData = await response.json();
-
-
-            }
-          } catch (error) {
-
-          }
-        }
-      } else if (url.includes('vimeo.com')) {
-        const vimeoId = url.split('vimeo.com/')[1]?.split('/')[0];
-        if (vimeoId) {
-          try {
-            const response = await fetch(`https://vimeo.com/api/oembed.json?url=https://vimeo.com/${vimeoId}`, {
-              mode: 'cors'
-            });
-            
-            if (response.ok) {
-              const data = await response.json();
-
-              title = data.title || '';
-              description = `A sermon from ${data.author_name || 'Living Hope AG'}. Watch this inspiring message.`;
-              
-              // Vimeo oEmbed includes upload_date in some cases
-              let extractedDate = '';
-              if (data.upload_date) {
-                extractedDate = data.upload_date.split('T')[0]; // Convert to YYYY-MM-DD
-              } else {
-                // Look for date in title like YouTube
-                const dateMatch = data.title?.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
-                if (dateMatch) {
-                  const [, month, day, year] = dateMatch;
-                  const fullYear = year.length === 2 ? `20${year}` : year;
-                  extractedDate = `${fullYear}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-                } else {
-
-                }
-              }
-              
-              // Update date field
-              if (extractedDate) {
-                setTimeout(() => {
-                  setNewSermon(prev => ({
-                    ...prev,
-                    date: extractedDate
-                  }));
-                }, 500);
-              }
-            }
-          } catch (error) {
-
-            // Don't use fallback values - let user fill manually
-          }
-        }
-      }
-
-      // Update fields if we got data or use defaults
-      if (title) {
-
-        setNewSermon(prev => ({
+        const { title, description, date, duration } = result.data;
+        setNewSermon((prev) => ({
           ...prev,
-          title: title,
-          description: description || prev.description
+          video_url: url,
+          audio_url: '',
+          type: 'video',
+          title: title || prev.title,
+          description: description || prev.description,
+          date: date || prev.date,
+          duration: duration || prev.duration,
+        }));
+      } else if (/vimeo\.com\/\d+/.test(url)) {
+        const response = await fetch(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(url)}`);
+        if (!response.ok) return;
+        const data = await response.json();
+        setNewSermon((prev) => ({
+          ...prev,
+          title: data.title || prev.title,
+          description: prev.description || (data.author_name ? `A message from ${data.author_name}.` : ''),
+          date: (data.upload_date || '').split(' ')[0] || prev.date,
+          duration: data.duration ? `${Math.floor(data.duration / 60)}:${String(data.duration % 60).padStart(2, '0')}` : prev.duration,
         }));
       }
     } catch (error) {
-
+      console.error('Auto-extract failed:', error);
     } finally {
       setIsAutoExtracting(false);
     }
   };
-
-
-
-  // Check if current path is admin for special handling
-  const isAdminPath = location.pathname === '/admin';
-
-  // Helper function to convert YouTube URLs to embed format
-  const getEmbedUrl = (url) => {
-    if (!url) return '';
-    
-    // Handle YouTube URLs
-    if (url.includes('youtube.com/watch?v=')) {
-      const videoId = url.split('watch?v=')[1].split('&')[0];
-      return `https://www.youtube.com/embed/${videoId}`;
-    }
-    if (url.includes('youtu.be/')) {
-      const videoId = url.split('youtu.be/')[1].split('?')[0];
-      return `https://www.youtube.com/embed/${videoId}`;
-    }
-    if (url.includes('youtube.com/embed/')) {
-      return url; // Already in embed format
-    }
-    
-    // Handle Google Drive URLs
-    if (url.includes('drive.google.com')) {
-      // Convert Google Drive sharing URL to preview URL
-      if (url.includes('/file/d/')) {
-        const fileId = url.match(/\/file\/d\/([a-zA-Z0-9-_]+)/)?.[1];
-        if (fileId) {
-          return `https://drive.google.com/file/d/${fileId}/preview`;
-        }
-      }
-      // If already in preview format, return as is
-      if (url.includes('/preview')) {
-        return url;
-      }
-    }
-    
-    return url; // For other video platforms
-  };
-
-  // Check if URL can be embedded for direct playback
-  const canEmbedVideo = (url) => {
-    if (!url) return false;
-    // Allow YouTube, Vimeo, and Google Drive for iframe embedding
-    return url.includes('youtube.com') || 
-           url.includes('youtu.be') || 
-           url.includes('vimeo.com') ||
-           url.includes('drive.google.com');
-  };
-
-  // Check if we should show thumbnail preview instead of direct embed
-  const shouldShowThumbnailPreview = (url) => {
-    if (!url) return false;
-    // We're no longer using thumbnail preview - let Google Drive embed directly
-    return false;
-  };
-
-  // Get direct link for external viewing
-  const getDirectLink = (url) => {
-    if (!url) return '';
-    
-    // For Google Drive, convert to direct view link
-    if (url.includes('drive.google.com') && url.includes('/file/d/')) {
-      const fileId = url.match(/\/file\/d\/([a-zA-Z0-9-_]+)/)?.[1];
-      if (fileId) {
-        return `https://drive.google.com/file/d/${fileId}/view`;
-      }
-    }
-    
-    return url;
-  };
-
-  // Get video thumbnail
-  const getVideoThumbnail = (url) => {
-    if (!url) return null;
-    
-    // YouTube thumbnail
-    if (url.includes('youtube.com') || url.includes('youtu.be')) {
-      let videoId = '';
-      if (url.includes('youtube.com/watch?v=')) {
-        videoId = url.split('watch?v=')[1].split('&')[0];
-      } else if (url.includes('youtu.be/')) {
-        videoId = url.split('youtu.be/')[1].split('?')[0];
-      }
-      if (videoId) {
-        return `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
-      }
-    }
-    
-    // Google Drive thumbnail
-    if (url.includes('drive.google.com') && url.includes('/file/d/')) {
-      const fileId = url.match(/\/file\/d\/([a-zA-Z0-9-_]+)/)?.[1];
-      if (fileId) {
-        // Try multiple Google Drive thumbnail formats for better compatibility
-        return `https://lh3.googleusercontent.com/d/${fileId}=s1920`;
-      }
-    }
-    
-    return null;
-  };
-
-
 
   // Admin functions
   const handleAdminLogin = async (e) => {
@@ -1110,42 +830,18 @@ const AppContent = () => {
         const result = await response.json();
         const data = result.data; // Extract data from the success response wrapper
         
-        // Log token details for debugging
-        try {
-          const payload = JSON.parse(atob(data.access_token.split('.')[1]));
-          const currentTime = Date.now() / 1000;
-          const expirationTime = payload.exp;
-          const timeUntilExpiry = expirationTime - currentTime;
-          
-
-
-
-
-          
-          // Only validate if token expires in less than 1 minute (very suspicious)
-          if (timeUntilExpiry < 60) {
-            setAuthError('Received token expires too soon. Please contact administrator.');
-            return;
-          }
-        } catch (debugError) {
-          console.error('Error parsing token for debug:', debugError);
-        }
-        
         setAdminToken(data.access_token);
         localStorage.setItem('adminToken', data.access_token);
-        resetSessionTimeout(); // Start session timeout
-        navigate('/admin');
-        fetchContactMessages();
-        fetchAdminSermons();
+        navigate('/admin'); // the [adminToken] effect loads the admin data
         setAdminCredentials({ username: '', password: '' });
       } else {
         const errorData = await response.json().catch(() => ({}));
         if (response.status === 401) {
           setAuthError('Invalid username or password');
         } else if (response.status === 429) {
-          setAuthError('Too many login attempts. Please try again later.');
+          setAuthError(errorData.error || 'Too many login attempts. Please try again later.');
         } else {
-          setAuthError(errorData.detail || 'Login failed. Please try again.');
+          setAuthError(errorData.error || 'Login failed. Please try again.');
         }
       }
     } catch (error) {
@@ -1161,11 +857,7 @@ const AppContent = () => {
   };
 
   const confirmLogout = () => {
-    if (sessionTimeoutId) {
-      clearTimeout(sessionTimeoutId);
-      setSessionTimeoutId(null);
-    }
-    handleTokenExpired(); // Use the secure logout function
+    handleTokenExpired('Logout'); // clears the token and all cached admin data
     setShowLogoutModal(false);
     navigate('/home');
   };
@@ -1181,12 +873,10 @@ const AppContent = () => {
     }
     
     // Use the most current token
-    const currentToken = adminToken || localStorage.getItem('adminToken');
     
     try {
 
-      const response = await fetch(`${API_BASE_URL}/api/admin/contact-forms`, {
-        headers: { 'Authorization': `Bearer ${currentToken}` }
+      const response = await adminFetch(`/api/admin/contact-forms`, {
       });
       if (response.ok) {
         const data = await response.json();
@@ -1206,9 +896,8 @@ const AppContent = () => {
   const markMessageAsRead = async (messageId) => {
     if (!validateTokenAndLogout()) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/contact-forms/${messageId}/read`, {
+      const response = await adminFetch(`/api/admin/contact-forms/${messageId}/read`, {
         method: 'PATCH',
-        headers: { 'Authorization': `Bearer ${adminToken}` }
       });
       if (response.ok) {
         // Update the local state to mark message as read
@@ -1229,8 +918,7 @@ const AppContent = () => {
     if (!adminToken) return;
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/media`, {
-        headers: { 'Authorization': `Bearer ${adminToken}` }
+      const response = await adminFetch(`/api/admin/media`, {
       });
 
       if (response.ok) {
@@ -1250,8 +938,7 @@ const AppContent = () => {
     if (!adminToken) return;
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/gallery`, {
-        headers: { 'Authorization': `Bearer ${adminToken}` }
+      const response = await adminFetch(`/api/admin/gallery`, {
       });
 
       if (response.ok) {
@@ -1269,11 +956,10 @@ const AppContent = () => {
     e.preventDefault();
     if (!adminToken) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/media`, {
+      const response = await adminFetch(`/api/admin/media`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${adminToken}`
         },
         body: JSON.stringify(newSermon)
       });
@@ -1291,27 +977,26 @@ const AppContent = () => {
           type: 'video'
         });
         fetchAdminSermons();
-        alert('Sermon added successfully!');
+        notify('Sermon added successfully!');
       } else {
-        alert('Failed to add sermon');
+        notify('Failed to add sermon');
       }
     } catch (error) {
-      alert('Error adding sermon');
+      notify('Error adding sermon');
     }
   };
 
   const deleteContactMessage = async (messageId) => {
-    if (!adminToken || !confirm('Are you sure you want to delete this message?')) return;
+    if (!adminToken || !(await askConfirm('Are you sure you want to delete this message?'))) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/contact-messages/${messageId}`, {
+      const response = await adminFetch(`/api/admin/contact-messages/${messageId}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${adminToken}` }
       });
       if (response.ok) {
         fetchContactMessages();
       }
     } catch (error) {
-      alert('Failed to delete message');
+      notify('Failed to delete message');
     }
   };
 
@@ -1347,17 +1032,16 @@ Living Hope AG Team`;
   };
 
   const deleteSermon = async (sermonId) => {
-    if (!adminToken || !confirm('Are you sure you want to delete this media?')) return;
+    if (!adminToken || !(await askConfirm('Are you sure you want to delete this media?'))) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/media/${sermonId}`, {
+      const response = await adminFetch(`/api/admin/media/${sermonId}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${adminToken}` }
       });
       if (response.ok) {
         fetchAdminSermons();
       }
     } catch (error) {
-      alert('Failed to delete sermon');
+      notify('Failed to delete sermon');
     }
   };
 
@@ -1371,17 +1055,15 @@ Living Hope AG Team`;
     e.preventDefault();
     if (!adminToken || galleryUploadFiles.length === 0) return;
 
-    const currentToken = adminToken || localStorage.getItem('adminToken');
     setIsGalleryUploading(true);
     setGalleryUploadMessage('');
 
     try {
       for (const file of galleryUploadFiles) {
-        const intentResponse = await fetch(`${API_BASE_URL}/api/admin/gallery/upload-intent`, {
+        const intentResponse = await adminFetch(`/api/admin/gallery/upload-intent`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${currentToken}`
           },
           body: JSON.stringify({
             filename: file.name,
@@ -1391,7 +1073,8 @@ Living Hope AG Team`;
         });
 
         if (!intentResponse.ok) {
-          throw new Error('Failed to create upload intent');
+          const problem = await intentResponse.json().catch(() => ({}));
+          throw new Error(problem.error || 'Failed to create upload intent');
         }
 
         const intentResult = await intentResponse.json();
@@ -1463,11 +1146,10 @@ Living Hope AG Team`;
           throw new Error('Unsupported provider');
         }
 
-        const confirmResponse = await fetch(`${API_BASE_URL}/api/admin/gallery/confirm`, {
+        const confirmResponse = await adminFetch(`/api/admin/gallery/confirm`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${currentToken}`
           },
           body: JSON.stringify(confirmPayload)
         });
@@ -1484,30 +1166,29 @@ Living Hope AG Team`;
       fetchGallery();
     } catch (error) {
       console.error('Gallery upload failed:', error);
-      setGalleryUploadMessage('Gallery upload failed. Please try again.');
+      setGalleryUploadMessage(`Gallery upload failed: ${error.message || 'please try again'}.`);
     } finally {
       setIsGalleryUploading(false);
     }
   };
 
   const deleteGalleryImage = async (imageId) => {
-    if (!adminToken || !confirm('Are you sure you want to delete this image?')) return;
+    if (!adminToken || !(await askConfirm('Are you sure you want to delete this image?'))) return;
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/gallery/${imageId}`, {
+      const response = await adminFetch(`/api/admin/gallery/${imageId}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${adminToken}` }
       });
 
       if (response.ok) {
         fetchAdminGallery();
         fetchGallery();
       } else {
-        alert('Failed to delete gallery image');
+        notify('Failed to delete gallery image');
       }
     } catch (error) {
       console.error('Error deleting gallery image:', error);
-      alert('Error deleting gallery image');
+      notify('Error deleting gallery image');
     }
   };
 
@@ -1545,11 +1226,10 @@ Living Hope AG Team`;
     e.preventDefault();
     if (!adminToken) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/media/${editingMedia}`, {
+      const response = await adminFetch(`/api/admin/media/${editingMedia}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${adminToken}`
         },
         body: JSON.stringify(editMediaData)
       });
@@ -1557,13 +1237,13 @@ Living Hope AG Team`;
       if (response.ok) {
         fetchAdminSermons();
         cancelEditMedia();
-        alert('Media updated successfully!');
+        notify('Media updated successfully!');
       } else {
-        alert('Failed to update media');
+        notify('Failed to update media');
       }
     } catch (error) {
       console.error('Error updating media:', error);
-      alert('Error updating media');
+      notify('Error updating media');
     }
   };
 
@@ -1572,8 +1252,7 @@ Living Hope AG Team`;
     if (!adminToken) return;
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/events`, {
-        headers: { 'Authorization': `Bearer ${adminToken}` }
+      const response = await adminFetch(`/api/admin/events`, {
       });
 
       if (response.ok) {
@@ -1593,11 +1272,10 @@ Living Hope AG Team`;
     e.preventDefault();
     if (!adminToken) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/events`, {
+      const response = await adminFetch(`/api/admin/events`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${adminToken}`
         },
         body: JSON.stringify(newEvent)
       });
@@ -1615,33 +1293,32 @@ Living Hope AG Team`;
           image_url: ''
         });
         fetchAdminEvents();
-        alert('Event added successfully!');
+        notify('Event added successfully!');
       } else {
-        alert('Failed to add event');
+        notify('Failed to add event');
       }
     } catch (error) {
       console.error('Error adding event:', error);
-      alert('Error adding event');
+      notify('Error adding event');
     }
   };
 
   const deleteEvent = async (eventId) => {
-    if (!window.confirm('Are you sure you want to delete this event?')) return;
+    if (!(await askConfirm('Are you sure you want to delete this event?'))) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/events/${eventId}`, {
+      const response = await adminFetch(`/api/admin/events/${eventId}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${adminToken}` }
       });
       
       if (response.ok) {
         fetchAdminEvents();
-        alert('Event deleted successfully!');
+        notify('Event deleted successfully!');
       } else {
-        alert('Failed to delete event');
+        notify('Failed to delete event');
       }
     } catch (error) {
       console.error('Error deleting event:', error);
-      alert('Error deleting event');
+      notify('Error deleting event');
     }
   };
 
@@ -1679,11 +1356,10 @@ Living Hope AG Team`;
     e.preventDefault();
     if (!adminToken) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/events/${editingEvent}`, {
+      const response = await adminFetch(`/api/admin/events/${editingEvent}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${adminToken}`
         },
         body: JSON.stringify(editEventData)
       });
@@ -1692,13 +1368,13 @@ Living Hope AG Team`;
         fetchAdminEvents();
         fetchEvents(); // Also refresh public events
         cancelEditEvent();
-        alert('Event updated successfully!');
+        notify('Event updated successfully!');
       } else {
-        alert('Failed to update event');
+        notify('Failed to update event');
       }
     } catch (error) {
       console.error('Error updating event:', error);
-      alert('Error updating event');
+      notify('Error updating event');
     }
   };
 
@@ -1706,8 +1382,7 @@ Living Hope AG Team`;
   const fetchAdminAnnouncements = async () => {
     if (!adminToken) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/announcements`, {
-        headers: { 'Authorization': `Bearer ${adminToken}` }
+      const response = await adminFetch(`/api/admin/announcements`, {
       });
       if (response.ok) {
         const data = await response.json();
@@ -1718,12 +1393,11 @@ Living Hope AG Team`;
     }
   };
 
-  const uploadAnnouncementPoster = async (file, token) => {
-    const intentResponse = await fetch(`${API_BASE_URL}/api/admin/announcements/upload-intent`, {
+  const uploadAnnouncementPoster = async (file) => {
+    const intentResponse = await adminFetch(`/api/admin/announcements/upload-intent`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
       },
       body: JSON.stringify({
         filename: file.name,
@@ -1733,7 +1407,8 @@ Living Hope AG Team`;
     });
 
     if (!intentResponse.ok) {
-      throw new Error('Failed to create poster upload intent');
+      const problem = await intentResponse.json().catch(() => ({}));
+      throw new Error(problem.error || 'Failed to create poster upload intent');
     }
 
     const intentResult = await intentResponse.json();
@@ -1805,11 +1480,10 @@ Living Hope AG Team`;
     e.preventDefault();
     if (!adminToken) return;
     try {
-      const currentToken = adminToken || localStorage.getItem('adminToken');
       let posterData = null;
 
       if (announcementPosterFile) {
-        posterData = await uploadAnnouncementPoster(announcementPosterFile, currentToken);
+        posterData = await uploadAnnouncementPoster(announcementPosterFile);
       }
 
       const payload = {
@@ -1823,11 +1497,10 @@ Living Hope AG Team`;
         poster_provider_key: posterData?.poster_provider_key || newAnnouncement.poster_provider_key || null
       };
 
-      const response = await fetch(`${API_BASE_URL}/api/admin/announcements`, {
+      const response = await adminFetch(`/api/admin/announcements`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${currentToken}`
         },
         body: JSON.stringify(payload)
       });
@@ -1848,34 +1521,33 @@ Living Hope AG Team`;
           icon: 'Megaphone'
         });
         setAnnouncementPosterFile(null);
-        alert('Announcement added successfully!');
+        notify('Announcement added successfully!');
       } else {
-        alert('Failed to add announcement');
+        notify('Failed to add announcement');
       }
     } catch (error) {
       console.error('Error adding announcement:', error);
-      alert('Error adding announcement');
+      notify('Error adding announcement');
     }
   };
 
   const deleteAnnouncement = async (announcementId) => {
-    if (!adminToken || !confirm('Are you sure you want to delete this announcement?')) return;
+    if (!adminToken || !(await askConfirm('Are you sure you want to delete this announcement?'))) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/announcements/${announcementId}`, {
+      const response = await adminFetch(`/api/admin/announcements/${announcementId}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${adminToken}` }
       });
 
       if (response.ok) {
         fetchAdminAnnouncements();
         fetchAnnouncements(); // Also refresh public announcements
-        alert('Announcement deleted successfully!');
+        notify('Announcement deleted successfully!');
       } else {
-        alert('Failed to delete announcement');
+        notify('Failed to delete announcement');
       }
     } catch (error) {
       console.error('Error deleting announcement:', error);
-      alert('Error deleting announcement');
+      notify('Error deleting announcement');
     }
   };
 
@@ -1917,11 +1589,10 @@ Living Hope AG Team`;
     e.preventDefault();
     if (!adminToken) return;
     try {
-      const currentToken = adminToken || localStorage.getItem('adminToken');
       let posterData = null;
 
       if (editAnnouncementPosterFile) {
-        posterData = await uploadAnnouncementPoster(editAnnouncementPosterFile, currentToken);
+        posterData = await uploadAnnouncementPoster(editAnnouncementPosterFile);
       }
 
       const payload = {
@@ -1934,11 +1605,10 @@ Living Hope AG Team`;
         poster_provider_key: posterData?.poster_provider_key || editAnnouncementData.poster_provider_key || null
       };
 
-      const response = await fetch(`${API_BASE_URL}/api/admin/announcements/${editingAnnouncement}`, {
+      const response = await adminFetch(`/api/admin/announcements/${editingAnnouncement}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${currentToken}`
         },
         body: JSON.stringify(payload)
       });
@@ -1947,13 +1617,13 @@ Living Hope AG Team`;
         fetchAdminAnnouncements();
         fetchAnnouncements(); // Also refresh public announcements
         cancelEditAnnouncement();
-        alert('Announcement updated successfully!');
+        notify('Announcement updated successfully!');
       } else {
-        alert('Failed to update announcement');
+        notify('Failed to update announcement');
       }
     } catch (error) {
       console.error('Error updating announcement:', error);
-      alert('Error updating announcement');
+      notify('Error updating announcement');
     }
   };
 
@@ -1961,8 +1631,7 @@ Living Hope AG Team`;
   const fetchAdminBibleStudies = async () => {
     if (!adminToken) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/bible-studies`, {
-        headers: { 'Authorization': `Bearer ${adminToken}` }
+      const response = await adminFetch(`/api/admin/bible-studies`, {
       });
       if (response.ok) {
         const data = await response.json();
@@ -1977,11 +1646,10 @@ Living Hope AG Team`;
     e.preventDefault();
     if (!adminToken) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/bible-studies`, {
+      const response = await adminFetch(`/api/admin/bible-studies`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${adminToken}`
         },
         body: JSON.stringify(newBibleStudy)
       });
@@ -1998,34 +1666,33 @@ Living Hope AG Team`;
           meet_code: '',
           time_description: 'Gulf time : 8.00 pm | IST : 9.30 pm | London: 4.00 pm | New york: 11.00 am'
         });
-        alert('Bible Study added successfully!');
+        notify('Bible Study added successfully!');
       } else {
-        alert('Failed to add bible study');
+        notify('Failed to add bible study');
       }
     } catch (error) {
       console.error('Error adding bible study:', error);
-      alert('Error adding bible study');
+      notify('Error adding bible study');
     }
   };
 
   const deleteBibleStudy = async (id) => {
-    if (!adminToken || !confirm('Are you sure you want to delete this bible study?')) return;
+    if (!adminToken || !(await askConfirm('Are you sure you want to delete this bible study?'))) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/bible-studies/${id}`, {
+      const response = await adminFetch(`/api/admin/bible-studies/${id}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${adminToken}` }
       });
 
       if (response.ok) {
         fetchAdminBibleStudies();
         fetchBibleStudy(); // Also refresh public data
-        alert('Bible Study deleted successfully!');
+        notify('Bible Study deleted successfully!');
       } else {
-        alert('Failed to delete bible study');
+        notify('Failed to delete bible study');
       }
     } catch (error) {
       console.error('Error deleting bible study:', error);
-      alert('Error deleting bible study');
+      notify('Error deleting bible study');
     }
   };
 
@@ -2059,11 +1726,10 @@ Living Hope AG Team`;
     e.preventDefault();
     if (!adminToken) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/admin/bible-studies/${editingBibleStudy}`, {
+      const response = await adminFetch(`/api/admin/bible-studies/${editingBibleStudy}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${adminToken}`
         },
         body: JSON.stringify(editBibleStudyData)
       });
@@ -2072,26 +1738,15 @@ Living Hope AG Team`;
         fetchAdminBibleStudies();
         fetchBibleStudy(); // Also refresh public data
         cancelEditBibleStudy();
-        alert('Bible Study updated successfully!');
+        notify('Bible Study updated successfully!');
       } else {
-        alert('Failed to update bible study');
+        notify('Failed to update bible study');
       }
     } catch (error) {
       console.error('Error updating bible study:', error);
-      alert('Error updating bible study');
+      notify('Error updating bible study');
     }
   };
-
-  const navigation = [
-    { id: 'home', label: 'Home', icon: Home },
-    { id: 'knowgod', label: 'Know God', icon: Cross },
-    { id: 'media', label: 'Media', icon: Video },
-    { id: 'events', label: 'Events', icon: Calendar },
-    { id: 'gallery', label: 'Gallery', icon: ImageIcon },
-    { id: 'give', label: 'Give', icon: Heart },
-    { id: 'contact', label: 'Contact', icon: Phone },
-    { id: 'about', label: 'About', icon: Info }
-  ];
 
   // Admin login page
   const renderAdminLogin = () => (
@@ -3811,6 +3466,7 @@ Living Hope AG Team`;
                     onSubmit={handleSubmit}
                     isSubmitting={isSubmitting}
                     submitMessage={submitMessage}
+                    submitOk={submitOk}
                     formRef={contactFormRef}
                   />
                 )}
@@ -3844,6 +3500,8 @@ Living Hope AG Team`;
         onLoaded={() => setIsPosterOverlayLoading(false)}
         onClose={closePosterOverlay}
       />
+
+      {feedbackHost}
 
       {/* Logout Confirmation Modal */}
       {showLogoutModal && (

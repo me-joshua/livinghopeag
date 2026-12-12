@@ -23,7 +23,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "start": "vite"
+    "start": "vite",
+    "lint": "eslint src"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",

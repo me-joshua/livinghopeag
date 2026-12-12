@@ -14,7 +14,7 @@ const FILTERS = [
 export default function Media({ sermons, loading }) {
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
-  const all = Array.isArray(sermons) ? sermons : [];
+  const all = useMemo(() => (Array.isArray(sermons) ? sermons : []), [sermons]);
 
   const list = useMemo(() => {
     const term = q.trim().toLowerCase();

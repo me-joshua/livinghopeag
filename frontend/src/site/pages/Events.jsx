@@ -2,9 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PageHero, Reveal, Loading, Empty, SectionHead, Button } from '../ui/motion';
+import { dayOf, isUpcomingDay } from '../lib/time';
 import { EventRow, PastEventCard, categoryLabel } from '../ui/blocks';
-
-const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 
 /** 3 / 2 / 1 masonry columns depending on width. */
 const useColumns = () => {
@@ -21,13 +20,12 @@ const useColumns = () => {
 export default function Events({ events, loading }) {
   const [cat, setCat] = useState('all');
   const cols = useColumns();
-  const all = Array.isArray(events) ? events : [];
+  const all = useMemo(() => (Array.isArray(events) ? events : []), [events]);
 
   const cats = useMemo(() => ['all', ...new Set(all.map((e) => e.category).filter(Boolean))], [all]);
   const filtered = cat === 'all' ? all : all.filter((e) => e.category === cat);
-  const today = startOfToday();
-  const upcoming = filtered.filter((e) => new Date(e.date) >= today).sort((a, b) => new Date(a.date) - new Date(b.date));
-  const past = filtered.filter((e) => new Date(e.date) < today).sort((a, b) => new Date(b.date) - new Date(a.date));
+  const upcoming = filtered.filter((e) => isUpcomingDay(e.date)).sort((a, b) => dayOf(a.date) - dayOf(b.date));
+  const past = filtered.filter((e) => !isUpcomingDay(e.date)).sort((a, b) => dayOf(b.date) - dayOf(a.date));
 
   return (
     <>

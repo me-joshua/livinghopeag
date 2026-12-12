@@ -5,7 +5,9 @@ import {
   BookOpen, Calendar, Clock, ImageIcon, Play, Video, Users, ArrowRight, Headphones, ExternalLink, Radio,
 } from 'lucide-react';
 import { EVENT_CATEGORY_OPTIONS, getIconComponent } from '../../constants';
-import { GATHERINGS, isLiveNow, splitCountdown, formatOman, timeAgo, isNewAnnouncement, longDate } from '../lib/time';
+import {
+  GATHERINGS, isLiveNow, splitCountdown, formatOman, timeAgo, isNewAnnouncement, longDate, formatDay, daysUntil, omanInstant,
+} from '../lib/time';
 import { canEmbedVideo, getDirectLink, getEmbedUrl, getVideoThumbnail, eventImage } from '../lib/media';
 import { Tilt } from './motion';
 
@@ -74,33 +76,34 @@ const parseTimings = (desc) => (desc ? desc.split('|').map((seg) => {
   }
   let flag = 'globe';
   const l = location.toLowerCase();
-  if (l.includes('india') || location.toUpperCase() === 'IST') { location = 'India'; flag = 'in'; }
-  else if (l.includes('gulf') || l.includes('oman')) { location = 'Oman'; flag = 'om'; }
-  else if (l.includes('london') || l.includes('uk')) { location = 'London'; flag = 'gb'; }
-  else if (l.includes('new york') || l.includes('usa') || l.includes('us')) { location = 'New York'; flag = 'us'; }
+  if (/\b(india|ist)\b/.test(l)) { location = 'India'; flag = 'in'; }
+  else if (/\b(gulf|oman|gst)\b/.test(l)) { location = 'Oman'; flag = 'om'; }
+  else if (/\b(london|uk|gmt)\b/.test(l)) { location = 'London'; flag = 'gb'; }
+  else if (/\b(new york|usa|us|est|edt)\b/.test(l)) { location = 'New York'; flag = 'us'; }
   return { location, time, flag };
 }) : []);
 
+/** Start of a study as an absolute instant. Uses the Gulf-time entry (the study is held on Oman time). */
 const studyStart = (study) => {
-  let h = 20; let m = 0;
-  const match = study.time_description?.match(/(\d{1,2})[:.](\d{2})\s*(am|pm)/i);
+  const segments = (study.time_description || '').split('|');
+  const gulf = segments.find((seg) => /\b(gulf|oman|gst)\b/i.test(seg)) || segments[0] || '';
+  let h = 20; let m = 0; // default: 8:00 PM Oman time
+  const match = gulf.match(/(\d{1,2})[:.](\d{2})\s*(am|pm)/i);
   if (match) {
     h = parseInt(match[1], 10); m = parseInt(match[2], 10);
     const mer = match[3].toLowerCase();
     if (mer === 'pm' && h !== 12) h += 12;
     if (mer === 'am' && h === 12) h = 0;
   }
-  const day = study.date.split('T')[0];
-  const pad = (n) => String(n).padStart(2, '0');
-  return new Date(`${day}T${pad(h)}:${pad(m)}:00+04:00`);
+  const [y, mo, d] = String(study.date).split('T')[0].split('-').map(Number);
+  return omanInstant(y, mo - 1, d, h, m);
 };
 
-/** True when a study is within the 0 to 6 day window the home page promotes. */
+/** True when a study falls within the 0 to 6 day window the home page promotes. */
 export const studyIsUpcoming = (study) => {
-  if (!study) return false;
-  const start = new Date(); start.setHours(0, 0, 0, 0);
-  const diff = Math.ceil((new Date(study.date) - start) / 86400000);
-  return diff >= 0 && diff <= 6;
+  if (!study?.date) return false;
+  const days = daysUntil(study.date);
+  return days >= 0 && days <= 6;
 };
 
 export const BibleStudyCard = ({ study }) => {
@@ -119,7 +122,7 @@ export const BibleStudyCard = ({ study }) => {
       <div className="study-main">
         <div className="study-tags">
           <span className="chip chip-gold"><BookOpen size={14} /> Online Bible Study</span>
-          <span className="chip"><Calendar size={14} /> {new Date(study.date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span>
+          <span className="chip"><Calendar size={14} /> {formatDay(study.date, { weekday: 'long', month: 'short', day: 'numeric' })}</span>
           {live && <span className="chip chip-live"><Radio size={14} /> Live</span>}
         </div>
         <h3 className="study-title">{study.topic}</h3>
@@ -277,7 +280,6 @@ export const EventCover = ({ url, title, size = 1000, className = '' }) => {
 };
 
 export const EventRow = ({ e, index }) => {
-  const d = new Date(e.date);
   return (
     <motion.div
       initial={{ opacity: 0, x: -40 }}
@@ -287,9 +289,9 @@ export const EventRow = ({ e, index }) => {
     >
       <Link to={`/events/${e.id}`} className="event-row glass">
         <div className="event-date">
-          <span className="event-day">{d.toLocaleDateString('en-US', { day: '2-digit' })}</span>
-          <span className="event-mon">{d.toLocaleDateString('en-US', { month: 'short' })}</span>
-          <span className="event-dow">{d.toLocaleDateString('en-US', { weekday: 'short' })}</span>
+          <span className="event-day">{formatDay(e.date, { day: '2-digit' })}</span>
+          <span className="event-mon">{formatDay(e.date, { month: 'short' })}</span>
+          <span className="event-dow">{formatDay(e.date, { weekday: 'short' })}</span>
         </div>
         <div className="event-info">
           <div className="event-tags">

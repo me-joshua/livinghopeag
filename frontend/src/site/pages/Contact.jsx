@@ -56,9 +56,9 @@ const CountryPicker = ({ value, onChange }) => {
   );
 };
 
-export default function Contact({ formData, setFormData, onChange, onSubmit, isSubmitting, submitMessage, formRef }) {
+export default function Contact({ formData, setFormData, onChange, onSubmit, isSubmitting, submitMessage, submitOk, formRef }) {
   const [params] = useSearchParams();
-  const success = submitMessage?.includes('successfully');
+  const success = submitOk;
 
   useEffect(() => {
     const subject = params.get('subject');
@@ -155,6 +155,8 @@ export default function Contact({ formData, setFormData, onChange, onSubmit, isS
                 ))}
               </div>
             </fieldset>
+
+            <input className="hp-field" name="website" value={formData.website || ''} onChange={onChange} tabIndex={-1} autoComplete="off" aria-hidden="true" />
 
             <div className="form-row">
               <label className="float">

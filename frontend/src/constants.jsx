@@ -210,7 +210,7 @@ export const getIconComponent = (iconName) => {
 // Subject options for contact form
 export const SUBJECT_OPTIONS = [
   { value: 'prayer', label: 'Prayer Request', icon: Heart },
-  { value: 'visit', label: 'Planning to Visit', icon: MapPin },
+  { value: 'visit', label: 'Planning to Visit', icon: Users },
   { value: 'baptism', label: 'Baptism Inquiry', icon: Cross },
   { value: 'volunteer', label: 'Volunteer Opportunity', icon: HandHeart },
   { value: 'other', label: 'Other', icon: MessageCircle }

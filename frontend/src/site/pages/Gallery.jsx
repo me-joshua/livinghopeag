@@ -4,6 +4,8 @@ import { ImageIcon, Move3d } from 'lucide-react';
 import GalleryLightbox from '../../components/GalleryLightbox';
 import { PageHero, Loading, Empty, Reveal } from '../ui/motion';
 
+const PAGE_SIZE = 30;
+
 /** Draggable 3D carousel ring. Spins slowly on its own, and visitors can grab it to spin it. */
 const Ring = ({ items, onOpen }) => {
   const reduce = useReducedMotion();
@@ -65,6 +67,7 @@ const Ring = ({ items, onOpen }) => {
 
 export default function Gallery({ items, loading }) {
   const [open, setOpen] = useState(null);
+  const [shown, setShown] = useState(PAGE_SIZE);
   const all = Array.isArray(items) ? items : [];
   const ringItems = all.filter((x) => x.type !== 'video').slice(0, 14);
   const openRing = (i) => setOpen(all.indexOf(ringItems[i]));
@@ -80,7 +83,7 @@ export default function Gallery({ items, loading }) {
           {ringItems.length >= 6 && <Reveal><Ring items={ringItems} onOpen={openRing} /></Reveal>}
           <section className="section-tight container">
             <div className="masonry">
-              {all.map((it, i) => (
+              {all.slice(0, shown).map((it, i) => (
                 <motion.button
                   key={it.id}
                   type="button"
@@ -92,11 +95,18 @@ export default function Gallery({ items, loading }) {
                   transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: (i % 3) * 0.06 }}
                   aria-label={it.caption || `Open photo ${i + 1}`}
                 >
-                  <img src={it.thumbnail || it.url} alt={it.alt || ''} loading="lazy" />
+                  <img src={it.thumbnail || it.url} alt={it.alt || ''} loading="lazy" decoding="async" />
                   {it.caption && <span className="masonry-cap">{it.caption}</span>}
                 </motion.button>
               ))}
             </div>
+            {shown < all.length && (
+              <div className="gallery-more">
+                <button type="button" className="btn btn-ghost" onClick={() => setShown((n) => n + PAGE_SIZE)}>
+                  <span className="btn-label">Show more photos ({all.length - shown} left)</span>
+                </button>
+              </div>
+            )}
           </section>
         </>
       )}
