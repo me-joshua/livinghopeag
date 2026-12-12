@@ -312,7 +312,10 @@ const AppContent = () => {
   const localGalleryImages = Object.values(localGalleryModules).map((module) => module.default);
 
   // About page: photos pulled from event Drive folders (fetched while /about is open)
-  const [aboutDriveGalleryItems, setAboutDriveGalleryItems] = useState([]);
+  // Photos from every event's Drive album. Used by the Gallery page and the About slideshow.
+  const [eventPhotos, setEventPhotos] = useState([]);
+  const [eventPhotosLoading, setEventPhotosLoading] = useState(false);
+  const eventPhotosRequested = useRef(false);
 
   // Authentication utility functions
   // JWT payloads are base64url (- and _ instead of + and /), which atob() cannot read directly.
@@ -385,58 +388,43 @@ const AppContent = () => {
     return url;
   };
 
+  // Load the event photos once, the first time the Gallery or About page is opened.
   useEffect(() => {
-    if (!isAboutActive || aboutDriveGalleryItems.length > 0) return;
+    if (!(isAboutActive || location.pathname === '/gallery') || eventPhotosRequested.current) return;
+    eventPhotosRequested.current = true;
+    setEventPhotosLoading(true);
 
-    const fetchAboutDriveGalleries = async () => {
-      // Newest few events only: the About slideshow does not need every album, and each
-      // album is one Google Drive request.
-      const eventsWithFolders = (events || [])
-        .filter((eventItem) => extractDriveFolderId(eventItem?.gallery_folder_url))
-        .sort((a, b) => String(b.date).localeCompare(String(a.date)))
-        .slice(0, 5);
-
-      if (eventsWithFolders.length === 0) {
-        setAboutDriveGalleryItems([]);
-        return;
-      }
-
+    (async () => {
       try {
-        const results = await Promise.all(
-          eventsWithFolders.map(async (eventItem) => {
-            try {
-              const response = await fetch(`${API_BASE_URL}/api/events/${eventItem.id}/gallery`);
-              if (!response.ok) return [];
-              const result = await response.json();
-              return result.data || [];
-            } catch (error) {
-              console.warn('Failed to fetch event gallery for about slider:', eventItem.id, error);
-              return [];
-            }
-          })
-        );
-
-        const files = results.flat().filter((file) =>
-          file?.type === 'image' || file?.mimeType?.startsWith('image/')
-        );
-
-        const unique = new Map();
-        files.forEach((file) => {
-          const key = file?.id || file?.url || file?.thumbnail;
-          if (!key || unique.has(key)) return;
-          unique.set(key, file);
-        });
-
-        setAboutDriveGalleryItems(Array.from(unique.values()));
+        const response = await fetch(`${API_BASE_URL}/api/event-photos`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const result = await response.json();
+        setEventPhotos(Array.isArray(result.data) ? result.data : []);
       } catch (error) {
-        console.error('Failed to build about gallery pool from Drive folders:', error);
-        setAboutDriveGalleryItems([]);
+        console.error('Failed to load event photos:', error);
+        eventPhotosRequested.current = false; // allow a retry on the next visit
+      } finally {
+        setEventPhotosLoading(false);
       }
-    };
+    })();
+  }, [isAboutActive, location.pathname]);
 
-    fetchAboutDriveGalleries();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, isAboutActive]);
+  // Gallery page: the uploaded photos first, then every event photo (newest event first).
+  const galleryPageItems = useMemo(() => {
+    const seen = new Set(mainGalleryItems.map((item) => item.id));
+    const fromEvents = eventPhotos
+      .filter((photo) => !seen.has(`event-${photo.id}`))
+      .map((photo) => ({
+        id: `event-${photo.id}`,
+        url: photo.url,
+        thumbnail: photo.thumbnail,
+        fallbackUrl: photo.fallbackUrl,
+        type: 'image',
+        alt: photo.eventTitle ? `${photo.eventTitle}` : 'Event photo',
+        caption: photo.eventTitle || '',
+      }));
+    return [...mainGalleryItems, ...fromEvents];
+  }, [mainGalleryItems, eventPhotos]);
 
   // Session timeout: sign the admin out after 30 minutes without activity (or when the token expires).
   // Activity is only a ref write, so it never re-renders the app.
@@ -492,11 +480,11 @@ const AppContent = () => {
     heroImages.forEach((url) => add(url));
     localGalleryImages.forEach((url) => add(url));
     mainGalleryItems.forEach((it) => { if (it?.type !== 'video') add(it?.url || it?.thumbnail, it?.thumbnail); });
-    aboutDriveGalleryItems.forEach((it) => { if (it?.type !== 'video') add(it?.url || it?.fallbackUrl || it?.thumbnail, it?.thumbnail); });
+    eventPhotos.forEach((it) => { if (it?.type !== 'video') add(it?.url || it?.fallbackUrl || it?.thumbnail, it?.thumbnail); });
     events.forEach((ev) => add(ev?.image_url));
     return list.sort((a, b) => rank(a.key) - rank(b.key));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, mainGalleryItems, aboutDriveGalleryItems]);
+  }, [events, mainGalleryItems, eventPhotos]);
 
   // Form handling functions
   const handleInputChange = (e) => {
@@ -3448,7 +3436,7 @@ Living Hope AG Team`;
               <Route path="/announcements" element={<AnnouncementsPage announcements={announcements} loading={isAnnouncementsLoading} onPoster={openPosterOverlay} />} />
               <Route path="/events" element={<EventsPage events={events} loading={isEventsLoading} />} />
               <Route path="/events/:eventId" element={<EventDetailPage apiBase={API_BASE_URL} />} />
-              <Route path="/gallery" element={<GalleryPage items={mainGalleryItems} loading={isMainGalleryLoading} />} />
+              <Route path="/gallery" element={<GalleryPage items={galleryPageItems} loading={isMainGalleryLoading || (eventPhotosLoading && galleryPageItems.length === 0)} loadingMore={eventPhotosLoading} />} />
               <Route
                 path="/about"
                 element={(

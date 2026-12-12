@@ -65,7 +65,7 @@ const Ring = ({ items, onOpen }) => {
   );
 };
 
-export default function Gallery({ items, loading }) {
+export default function Gallery({ items, loading, loadingMore = false }) {
   const [open, setOpen] = useState(null);
   const [shown, setShown] = useState(PAGE_SIZE);
   const all = Array.isArray(items) ? items : [];
@@ -100,6 +100,7 @@ export default function Gallery({ items, loading }) {
                 </motion.button>
               ))}
             </div>
+            {loadingMore && <p className="gallery-note">Loading photos from our events…</p>}
             {shown < all.length && (
               <div className="gallery-more">
                 <button type="button" className="btn btn-ghost" onClick={() => setShown((n) => n + PAGE_SIZE)}>

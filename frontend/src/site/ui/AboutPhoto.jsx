@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
 
 /*
  * About page photo card.
@@ -8,6 +7,7 @@ import { ArrowRight } from 'lucide-react';
  *  - Only switches once the next photo is fully downloaded and decoded: no blank frames.
  *  - Tries a backup URL, then skips photos that fail for good.
  *  - The card takes each photo's real shape, so nothing is cropped.
+ *  - Display only: the photo is not clickable (no manual next, no viewer).
  */
 const INTERVAL = 6500;
 const MAX_VH = 0.72; // tallest the card may get, as a share of the viewport height
@@ -102,16 +102,11 @@ export default function AboutPhoto({ photos }) {
   const maxH = Math.max(320, box.vh * MAX_VH);
   const width = box.w ? Math.min(box.w, maxH * ratio) : 0;
   const height = width ? width / ratio : 0;
-  const usable = photos.filter((p) => !failed.current.has(p.key));
-  const pos = shown ? Math.max(0, usable.findIndex((p) => p.key === shown.key)) + 1 : 0;
 
   return (
     <div ref={wrap} className="about-photo-frame">
-      <button
-        type="button"
+      <div
         className={`about-photo ${busy ? 'is-busy' : ''}`}
-        onClick={() => shown && photos.length > 1 && advance(shown.key)}
-        aria-label="Show another photo"
         style={width ? { width, height } : { width: '100%', aspectRatio: '4 / 5' }}
       >
         <AnimatePresence initial={false}>
@@ -121,6 +116,7 @@ export default function AboutPhoto({ photos }) {
               src={shown.url}
               alt="Life at Living Hope AG"
               draggable="false"
+              onContextMenu={(e) => e.preventDefault()}
               initial={{ opacity: 0, scale: 1.04 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
@@ -129,12 +125,7 @@ export default function AboutPhoto({ photos }) {
           )}
         </AnimatePresence>
         {!shown && <span className="about-photo-ph" aria-hidden="true" />}
-        {usable.length > 1 && shown && (
-          <span className="about-photo-count">
-            {pos} / {usable.length} <ArrowRight size={13} />
-          </span>
-        )}
-      </button>
+      </div>
     </div>
   );
 }

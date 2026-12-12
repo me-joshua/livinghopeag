@@ -182,4 +182,34 @@ router.get('/events/:id/gallery', galleryLimiter, handle('Failed to fetch event 
   return ok(res, await loadFolderFiles(folderId, apiKey));
 }));
 
+// Every photo from every event's Drive folder in one call (for the Gallery and About pages),
+// newest event first. Each folder listing comes from the 5-minute cache above.
+router.get('/event-photos', galleryLimiter, handle('Failed to fetch event photos', async (req, res) => {
+  const apiKey = process.env.GOOGLE_DRIVE_API_KEY;
+  if (!apiKey) return ok(res, []);
+
+  const events = (await db.getPublicEvents())
+    .map((event) => ({ event, folderId: extractFolderId(event.gallery_folder_url) }))
+    .filter((entry) => entry.folderId)
+    .sort((a, b) => String(b.event.date).localeCompare(String(a.event.date)));
+
+  const lists = await Promise.all(events.map(async ({ event, folderId }) => {
+    try {
+      const files = await loadFolderFiles(folderId, apiKey);
+      return files
+        .filter((file) => file.type === 'image')
+        .map((file) => ({ ...file, eventId: event.id, eventTitle: event.title, eventDate: event.date }));
+    } catch (error) {
+      console.error(`Event photos: folder for "${event.title}" failed:`, error.message || error);
+      return [];
+    }
+  }));
+
+  const seen = new Set();
+  const photos = lists.flat().filter((photo) => !seen.has(photo.id) && seen.add(photo.id));
+
+  res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+  return ok(res, photos);
+}));
+
 module.exports = router;
