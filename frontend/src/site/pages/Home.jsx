@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowRight, HeartHandshake, Sparkles } from 'lucide-react';
@@ -16,6 +16,14 @@ const Hero = () => {
   const y = useTransform(scrollYProgress, [0, 1], ['0%', '35%']);
   const opacity = useTransform(scrollYProgress, [0, 0.75], [1, 0]);
   const scale = useTransform(scrollYProgress, [0, 1], [1, 0.92]);
+  // The "Scroll" cue leaves as soon as the visitor starts scrolling.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
     <section ref={ref} className="hero">
@@ -53,7 +61,11 @@ const Hero = () => {
         type="button"
         className="hero-scroll"
         onClick={() => scrollToEl(document.getElementById('after-hero'), -40)}
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2 }}
+        initial={{ opacity: 0 }}
+        animate={scrolled ? { opacity: 0, y: 24, pointerEvents: 'none' } : { opacity: 1, y: 0, pointerEvents: 'auto' }}
+        transition={scrolled ? { duration: 0.35, ease: 'easeOut' } : { delay: 2 }}
+        tabIndex={scrolled ? -1 : 0}
+        aria-hidden={scrolled}
         aria-label="Scroll to content"
       >
         <span>Scroll</span><ArrowDown size={16} />

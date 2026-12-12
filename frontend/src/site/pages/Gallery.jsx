@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useAnimationFrame, useMotionValue, useReducedMotion } from 'framer-motion';
-import { ImageIcon, Move3d } from 'lucide-react';
+import { ImageIcon } from 'lucide-react';
 import GalleryLightbox from '../../components/GalleryLightbox';
 import { PageHero, Loading, Empty, Reveal } from '../ui/motion';
 
@@ -45,7 +45,7 @@ const Ring = ({ items, onOpen }) => {
 
   return (
     <div className="ring-stage" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}>
-      <motion.div className="ring" style={{ rotateY: rot }}>
+      <motion.div className="carousel-ring" style={{ rotateY: rot }}>
         {items.map((it, i) => (
           <button
             key={it.id}
@@ -60,7 +60,6 @@ const Ring = ({ items, onOpen }) => {
         ))}
       </motion.div>
       <div className="ring-floor" aria-hidden="true" />
-      <p className="ring-hint"><Move3d size={16} /> Drag to spin</p>
     </div>
   );
 };
