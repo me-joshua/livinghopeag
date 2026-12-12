@@ -1,7 +1,7 @@
 {
   "name": "livinghopeag-backend",
   "version": "1.0.0",
-  "description": "Backend API for Living Hope AG Church Website",
+  "description": "Backend API for the Living Hope AG church website",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -13,23 +13,24 @@
     "express",
     "supabase"
   ],
-  "author": "",
-  "license": "ISC",
+  "author": "Living Hope AG",
+  "license": "UNLICENSED",
   "engines": {
     "node": "22.x",
     "npm": "10.x"
   },
   "dependencies": {
+    "@distube/ytdl-core": "^4.16.12",
     "@supabase/supabase-js": "^2.39.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
     "jsonwebtoken": "^9.0.2",
-    "uuid": "^9.0.1",
-    "ytdl-core": "^4.11.5"
+    "uuid": "^9.0.1"
   },
   "devDependencies": {
     "nodemon": "^3.0.2"
-  }
+  },
+  "private": true
 }

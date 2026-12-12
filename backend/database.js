@@ -2,899 +2,235 @@ const { createClient } = require('@supabase/supabase-js');
 const bcrypt = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
 
+// ---------------------------------------------------------------------------
 // Supabase client
+// ---------------------------------------------------------------------------
 let supabase = null;
+let warnedMissingConfig = false;
 
 function getSupabaseClient() {
-  if (!supabase) {
-    const supabaseUrl = process.env.SUPABASE_URL;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    
-    if (!supabaseUrl || !supabaseServiceKey) {
-      console.warn('⚠️ Supabase credentials not found');
-      return null;
+  if (supabase) return supabase;
+
+  const url = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!url || !serviceKey) {
+    if (!warnedMissingConfig) {
+      console.warn('⚠️  SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set; database calls will fail.');
+      warnedMissingConfig = true;
     }
-    
-    console.log('🔄 Connecting to Supabase...');
-    supabase = createClient(supabaseUrl, supabaseServiceKey);
-    console.log('✅ Supabase connection established!');
+    return null;
   }
-  
+
+  supabase = createClient(url, serviceKey);
   return supabase;
 }
 
-// Event locations are no longer published: strip them from anything returned
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+/** Today's date (YYYY-MM-DD) in Oman, where the church meets (UTC+4, no DST). */
+const omanToday = () => new Date(Date.now() + 4 * 3600 * 1000).toISOString().slice(0, 10);
+
+/** Drops undefined keys so a partial update never overwrites columns the caller did not send. */
+const pickDefined = (obj) =>
+  Object.fromEntries(Object.entries(obj || {}).filter(([, value]) => value !== undefined));
+
+// Event locations are no longer published: strip them from anything returned.
 const stripEventLocation = (event) => {
   if (!event || typeof event !== 'object') return event;
   const { location, ...rest } = event;
   return rest;
 };
 
-// Database operations class
+// The table stores topic_english / topic_malayalam; the API exposes topic / topic_alternate as well.
+const withStudyAliases = (study) =>
+  study ? { ...study, topic: study.topic_english, topic_alternate: study.topic_malayalam } : study;
+
+// ---------------------------------------------------------------------------
+// Database access
+//
+// Read and write methods THROW on database errors, so routes can answer with a 5xx
+// instead of pretending an outage is "no data".
+// Lookups return null when a row does not exist; deletes return false when nothing matched.
+// ---------------------------------------------------------------------------
 class SupabaseDB {
-  constructor() {
-    this.client = null;
+  client() {
+    const client = getSupabaseClient();
+    if (!client) throw new Error('Database is not configured');
+    return client;
   }
 
-  getClient() {
-    if (!this.client) {
-      this.client = getSupabaseClient();
-    }
-    return this.client;
+  async list(table, { orderBy = 'created_at', ascending = false, filter } = {}) {
+    let query = this.client().from(table).select('*');
+    if (filter) query = filter(query);
+    const { data, error } = await query.order(orderBy, { ascending });
+    if (error) throw error;
+    return data || [];
   }
 
-  // Admin Users
+  async findById(table, id) {
+    const { data, error } = await this.client().from(table).select('*').eq('id', id).maybeSingle();
+    if (error) throw error;
+    return data || null;
+  }
+
+  async insert(table, row) {
+    const { data, error } = await this.client()
+      .from(table)
+      .insert({ id: uuidv4(), ...row, created_at: new Date().toISOString() })
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  /** Returns the updated row, or null if no row has that id. */
+  async update(table, id, patch) {
+    const { data, error } = await this.client()
+      .from(table)
+      .update(pickDefined(patch))
+      .eq('id', id)
+      .select()
+      .maybeSingle();
+    if (error) throw error;
+    return data || null;
+  }
+
+  /** Returns true if a row was deleted, false if no row has that id. */
+  async remove(table, id) {
+    const { data, error } = await this.client().from(table).delete().eq('id', id).select('id');
+    if (error) throw error;
+    return (data || []).length > 0;
+  }
+
+  // ---- Admin users --------------------------------------------------------
   async getAdminUserByUsername(username) {
-    const client = this.getClient();
-    if (!client) return null;
-
-    try {
-      const { data, error } = await client
-        .from('admin_users')
-        .select('*')
-        .eq('username', username)
-        .single();
-
-      if (error) {
-        if (error.code === 'PGRST116') return null;
-        console.error('Error getting admin user:', error);
-        return null;
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Error getting admin user:', error);
-      return null;
-    }
+    const { data, error } = await this.client()
+      .from('admin_users')
+      .select('*')
+      .eq('username', username)
+      .maybeSingle();
+    if (error) throw error;
+    return data || null;
   }
 
   async updateAdminLastLogin(userId) {
-    const client = this.getClient();
-    if (!client) return null;
-
     try {
-      const { data, error } = await client
-        .from('admin_users')
-        .update({ last_login: new Date().toISOString() })
-        .eq('id', userId)
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error updating admin last login:', error);
-        return null;
-      }
-
-      return data;
+      await this.client().from('admin_users').update({ last_login: new Date().toISOString() }).eq('id', userId);
     } catch (error) {
-      console.error('Error updating admin last login:', error);
-      return null;
+      // Not worth failing a login over.
+      console.error('Error updating admin last login:', error.message || error);
     }
   }
 
-  // Contact Forms
-  async getAllContactForms() {
-    const client = this.getClient();
-    if (!client) return [];
-
-    try {
-      const { data, error } = await client
-        .from('contact_forms')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error getting contact forms:', error);
-        return [];
-      }
-
-      return data || [];
-    } catch (error) {
-      console.error('Error getting contact forms:', error);
-      return [];
-    }
-  }
-
-  async createContactForm(formData) {
-    const client = this.getClient();
-    if (!client) return null;
-
-    try {
-      const data = {
-        id: uuidv4(),
-        ...formData,
-        isread: false,
-        created_at: new Date().toISOString()
-      };
-
-      const { data: result, error } = await client
-        .from('contact_forms')
-        .insert(data)
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error creating contact form:', error);
-        return null;
-      }
-
-      return result;
-    } catch (error) {
-      console.error('Error creating contact form:', error);
-      return null;
-    }
-  }
-
-  async markContactFormAsRead(id) {
-    const client = this.getClient();
-    if (!client) return false;
-
-    try {
-      const { error } = await client
-        .from('contact_forms')
-        .update({ isread: true })
-        .eq('id', id);
-
-      if (error) {
-        console.error('Error marking contact form as read:', error);
-        return false;
-      }
-
-      return true;
-    } catch (error) {
-      console.error('Error marking contact form as read:', error);
-      return false;
-    }
-  }
-  async deleteContactForm(id) {
-    const client = this.getClient();
-    if (!client) return false;
-
-    try {
-      const { error } = await client
-        .from('contact_forms')
-        .delete()
-        .eq('id', id);
-
-      if (error) {
-        console.error('Error deleting contact form:', error);
-        return false;
-      }
-
-      return true;
-    } catch (error) {
-      console.error('Error deleting contact form:', error);
-      return false;
-    }
-  }
-
-  // Events
-  async getAllEvents() {
-    const client = this.getClient();
-    if (!client) return [];
-
-    try {
-      const { data, error } = await client
-        .from('events')
-        .select('*')
-        .order('created_at', { ascending: false});
-
-      if (error) {
-        console.error('Error getting events:', error);
-        return [];
-      }
-
-      return (data || []).map(stripEventLocation);
-    } catch (error) {
-      console.error('Error getting events:', error);
-      return [];
-    }
-  }
-
-  async getEventById(id) {
-    const client = this.getClient();
-    if (!client) return null;
-
-    try {
-      const { data, error } = await client
-        .from('events')
-        .select('*')
-        .eq('id', id)
-        .single();
-
-      if (error) {
-        console.error('Error getting event by ID:', error);
-        return null;
-      }
-
-      return stripEventLocation(data);
-    } catch (error) {
-      console.error('Error getting event by ID:', error);
-      return null;
-    }
-  }
-
-  async getActiveEvents() {
-    const client = this.getClient();
-    if (!client) return [];
-
-    try {
-      const { data, error } = await client
-        .from('events')
-        .select('*')
-        .order('date', { ascending: true });
-
-      if (error) {
-        console.error('Error getting active events:', error);
-        return [];
-      }
-
-      return (data || []).map(stripEventLocation);
-    } catch (error) {
-      console.error('Error getting active events:', error);
-      return [];
-    }
-  }
-
-  async createEvent(eventData) {
-    const client = this.getClient();
-    if (!client) return null;
-
-    try {
-      const data = {
-        id: uuidv4(),
-        ...eventData,
-        location: '', // column kept for compatibility; never stores an address
-        created_at: new Date().toISOString()
-      };
-
-      const { data: result, error } = await client
-        .from('events')
-        .insert(data)
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error creating event:', error);
-        return null;
-      }
-
-      return stripEventLocation(result);
-    } catch (error) {
-      console.error('Error creating event:', error);
-      return null;
-    }
-  }
-
-  async updateEvent(id, eventData) {
-    const client = this.getClient();
-    if (!client) return null;
-
-    try {
-      const { data, error } = await client
-        .from('events')
-        .update({ ...eventData, location: '' })
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error updating event:', error);
-        return null;
-      }
-
-      return stripEventLocation(data);
-    } catch (error) {
-      console.error('Error updating event:', error);
-      return null;
-    }
-  }
-
-  async deleteEvent(id) {
-    const client = this.getClient();
-    if (!client) return false;
-
-    try {
-      const { error } = await client
-        .from('events')
-        .delete()
-        .eq('id', id);
-
-      if (error) {
-        console.error('Error deleting event:', error);
-        return false;
-      }
-
-      return true;
-    } catch (error) {
-      console.error('Error deleting event:', error);
-      return false;
-    }
-  }
-
-  // Announcements
-  async getAllAnnouncements() {
-    const client = this.getClient();
-    if (!client) return [];
-
-    try {
-      const { data, error } = await client
-        .from('announcements')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error getting announcements:', error);
-        return [];
-      }
-
-      return data || [];
-    } catch (error) {
-      console.error('Error getting announcements:', error);
-      return [];
-    }
-  }
-
-  async getActiveAnnouncements() {
-    const client = this.getClient();
-    if (!client) return [];
-
-    try {
-      const { data, error } = await client
-        .from('announcements')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error getting active announcements:', error);
-        return [];
-      }
-
-      return data || [];
-    } catch (error) {
-      console.error('Error getting active announcements:', error);
-      return [];
-    }
-  }
-
-  async createAnnouncement(announcementData) {
-    const client = this.getClient();
-    if (!client) return null;
-
-    try {
-      const data = {
-        id: uuidv4(),
-        ...announcementData,
-        created_at: new Date().toISOString()
-      };
-
-      const { data: result, error } = await client
-        .from('announcements')
-        .insert(data)
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error creating announcement:', error);
-        return null;
-      }
-
-      return result;
-    } catch (error) {
-      console.error('Error creating announcement:', error);
-      return null;
-    }
-  }
-
-  async updateAnnouncement(id, announcementData) {
-    const client = this.getClient();
-    if (!client) return null;
-
-    try {
-      const { data, error } = await client
-        .from('announcements')
-        .update(announcementData)
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error updating announcement:', error);
-        return null;
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Error updating announcement:', error);
-      return null;
-    }
-  }
-
-  async deleteAnnouncement(id) {
-    const client = this.getClient();
-    if (!client) return false;
-
-    try {
-      const { error } = await client
-        .from('announcements')
-        .delete()
-        .eq('id', id);
-
-      if (error) {
-        console.error('Error deleting announcement:', error);
-        return false;
-      }
-
-      return true;
-    } catch (error) {
-      console.error('Error deleting announcement:', error);
-      return false;
-    }
-  }
-
-  // Media
-  async getAllMedia() {
-    const client = this.getClient();
-    if (!client) return [];
-
-    try {
-      const { data, error } = await client
-        .from('media')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error getting media:', error);
-        return [];
-      }
-
-      return data || [];
-    } catch (error) {
-      console.error('Error getting media:', error);
-      return [];
-    }
-  }
-
-  async getActiveMedia() {
-    const client = this.getClient();
-    if (!client) return [];
-
-    try {
-      const { data, error } = await client
-        .from('media')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error getting active media:', error);
-        return [];
-      }
-
-      return data || [];
-    } catch (error) {
-      console.error('Error getting active media:', error);
-      return [];
-    }
-  }
-
-  async createMedia(mediaData) {
-    const client = this.getClient();
-    if (!client) return null;
-
-    try {
-      const data = {
-        id: uuidv4(),
-        ...mediaData,
-        created_at: new Date().toISOString()
-      };
-
-      const { data: result, error } = await client
-        .from('media')
-        .insert(data)
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error creating media:', error);
-        return null;
-      }
-
-      return result;
-    } catch (error) {
-      console.error('Error creating media:', error);
-      return null;
-    }
-  }
-
-  async updateMedia(id, mediaData) {
-    const client = this.getClient();
-    if (!client) return null;
-
-    try {
-      const { data, error} = await client
-        .from('media')
-        .update(mediaData)
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error updating media:', error);
-        return null;
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Error updating media:', error);
-      return null;
-    }
-  }
-
-  async deleteMedia(id) {
-    const client = this.getClient();
-    if (!client) return false;
-
-    try {
-      const { error } = await client
-        .from('media')
-        .delete()
-        .eq('id', id);
-
-      if (error) {
-        console.error('Error deleting media:', error);
-        return false;
-      }
-
-      return true;
-    } catch (error) {
-      console.error('Error deleting media:', error);
-      return false;
-    }
-  }
-
-  // Bible Study Methods
+  // ---- Contact forms ------------------------------------------------------
+  getAllContactForms() { return this.list('contact_forms'); }
+  createContactForm(form) { return this.insert('contact_forms', { ...form, isread: false }); }
+  async markContactFormAsRead(id) { return Boolean(await this.update('contact_forms', id, { isread: true })); }
+  deleteContactForm(id) { return this.remove('contact_forms', id); }
+
+  // ---- Events -------------------------------------------------------------
+  async getAllEvents() { return (await this.list('events')).map(stripEventLocation); }
+  async getPublicEvents() { return (await this.list('events', { orderBy: 'date', ascending: true })).map(stripEventLocation); }
+  async getEventById(id) { return stripEventLocation(await this.findById('events', id)); }
+  // `location` is a legacy column; it is kept empty and never published.
+  async createEvent(event) { return stripEventLocation(await this.insert('events', { ...event, location: '' })); }
+  async updateEvent(id, event) { return stripEventLocation(await this.update('events', id, { ...event, location: '' })); }
+  deleteEvent(id) { return this.remove('events', id); }
+
+  // ---- Announcements ------------------------------------------------------
+  getAllAnnouncements() { return this.list('announcements'); }
+  getAnnouncementById(id) { return this.findById('announcements', id); }
+  createAnnouncement(announcement) { return this.insert('announcements', announcement); }
+  updateAnnouncement(id, announcement) { return this.update('announcements', id, announcement); }
+  deleteAnnouncement(id) { return this.remove('announcements', id); }
+
+  // ---- Media --------------------------------------------------------------
+  getAllMedia() { return this.list('media'); }
+  createMedia(media) { return this.insert('media', media); }
+  updateMedia(id, media) { return this.update('media', id, media); }
+  deleteMedia(id) { return this.remove('media', id); }
+
+  // ---- Bible studies ------------------------------------------------------
   async getUpcomingBibleStudy() {
-    const client = this.getClient();
-    if (!client) return null;
-
-    try {
-      const today = new Date().toISOString().split('T')[0];
-      const { data, error } = await client
-        .from('bible_studies')
-        .select('*')
-        .gte('date', today)
-        .order('date', { ascending: true })
-        .limit(1)
-        .maybeSingle();
-
-      if (error) {
-        console.error('Error fetching upcoming bible study:', error);
-        return null;
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Error fetching upcoming bible study:', error);
-      return null;
-    }
+    const { data, error } = await this.client()
+      .from('bible_studies')
+      .select('*')
+      .gte('date', omanToday())
+      .order('date', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return withStudyAliases(data);
   }
 
   async getLatestBibleStudy() {
-    const client = this.getClient();
-    if (!client) return null;
-
-    try {
-      const { data, error } = await client
-        .from('bible_studies')
-        .select('*')
-        .order('date', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (error) {
-        console.error('Error fetching latest bible study:', error);
-        return null;
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Error fetching latest bible study:', error);
-      return null;
-    }
+    const { data, error } = await this.client()
+      .from('bible_studies')
+      .select('*')
+      .order('date', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return withStudyAliases(data);
   }
 
   async getAllBibleStudies() {
-    const client = this.getClient();
-    if (!client) return [];
-
-    try {
-      const { data, error } = await client
-        .from('bible_studies')
-        .select('*')
-        .order('date', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching bible studies:', error);
-        return [];
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Error fetching bible studies:', error);
-      return [];
-    }
+    return (await this.list('bible_studies', { orderBy: 'date' })).map(withStudyAliases);
   }
 
-  async createBibleStudy(studyData) {
-    const client = this.getClient();
-    if (!client) return null;
-
-    try {
-      const { data, error } = await client
-        .from('bible_studies')
-        .insert([studyData])
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error creating bible study:', error);
-        return null;
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Error creating bible study:', error);
-      return null;
-    }
+  async createBibleStudy(study) {
+    const { data, error } = await this.client().from('bible_studies').insert([study]).select().single();
+    if (error) throw error;
+    return withStudyAliases(data);
   }
 
-  async updateBibleStudy(id, studyData) {
-    const client = this.getClient();
-    if (!client) return null;
+  async updateBibleStudy(id, study) { return withStudyAliases(await this.update('bible_studies', id, study)); }
+  deleteBibleStudy(id) { return this.remove('bible_studies', id); }
 
-    try {
-      const { data, error } = await client
-        .from('bible_studies')
-        .update(studyData)
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error updating bible study:', error);
-        return null;
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Error updating bible study:', error);
-      return null;
-    }
-  }
-
-  async deleteBibleStudy(id) {
-    const client = this.getClient();
-    if (!client) return false;
-
-    try {
-      const { error } = await client
-        .from('bible_studies')
-        .delete()
-        .eq('id', id);
-
-      if (error) {
-        console.error('Error deleting bible study:', error);
-        return false;
-      }
-
-      return true;
-    } catch (error) {
-      console.error('Error deleting bible study:', error);
-      return false;
-    }
-  }
-
-  // Gallery Images
-  async getAllGalleryImages() {
-    const client = this.getClient();
-    if (!client) return [];
-
-    try {
-      const { data, error } = await client
-        .from('gallery_images')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error getting gallery images:', error);
-        return [];
-      }
-
-      return data || [];
-    } catch (error) {
-      console.error('Error getting gallery images:', error);
-      return [];
-    }
-  }
-
-  async getPublishedGalleryImages() {
-    const client = this.getClient();
-    if (!client) return [];
-
-    try {
-      const { data, error } = await client
-        .from('gallery_images')
-        .select('*')
-        .eq('is_published', true)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error getting published gallery images:', error);
-        return [];
-      }
-
-      return data || [];
-    } catch (error) {
-      console.error('Error getting published gallery images:', error);
-      return [];
-    }
-  }
-
-  async getGalleryImageById(id) {
-    const client = this.getClient();
-    if (!client) return null;
-
-    try {
-      const { data, error } = await client
-        .from('gallery_images')
-        .select('*')
-        .eq('id', id)
-        .single();
-
-      if (error) {
-        console.error('Error getting gallery image by ID:', error);
-        return null;
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Error getting gallery image by ID:', error);
-      return null;
-    }
-  }
-
-  async createGalleryImage(imageData) {
-    const client = this.getClient();
-    if (!client) return null;
-
-    try {
-      const data = {
-        id: uuidv4(),
-        ...imageData,
-        created_at: new Date().toISOString()
-      };
-
-      const { data: result, error } = await client
-        .from('gallery_images')
-        .insert(data)
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error creating gallery image:', error);
-        return null;
-      }
-
-      return result;
-    } catch (error) {
-      console.error('Error creating gallery image:', error);
-      return null;
-    }
-  }
-
-  async deleteGalleryImage(id) {
-    const client = this.getClient();
-    if (!client) return false;
-
-    try {
-      const { error } = await client
-        .from('gallery_images')
-        .delete()
-        .eq('id', id);
-
-      if (error) {
-        console.error('Error deleting gallery image:', error);
-        return false;
-      }
-
-      return true;
-    } catch (error) {
-      console.error('Error deleting gallery image:', error);
-      return false;
-    }
-  }
-
-  async updateGalleryImageCaption(id, caption) {
-    const client = this.getClient();
-    if (!client) return false;
-
-    try {
-      const { error } = await client
-        .from('gallery_images')
-        .update({ caption })
-        .eq('id', id);
-
-      if (error) {
-        console.error('Error updating gallery image caption:', error);
-        return false;
-      }
-
-      return true;
-    } catch (error) {
-      console.error('Error updating gallery image caption:', error);
-      return false;
-    }
-  }
+  // ---- Gallery ------------------------------------------------------------
+  getAllGalleryImages() { return this.list('gallery_images'); }
+  getPublishedGalleryImages() { return this.list('gallery_images', { filter: (q) => q.eq('is_published', true) }); }
+  getGalleryImageById(id) { return this.findById('gallery_images', id); }
+  createGalleryImage(image) { return this.insert('gallery_images', image); }
+  deleteGalleryImage(id) { return this.remove('gallery_images', id); }
+  async updateGalleryImageCaption(id, caption) { return Boolean(await this.update('gallery_images', id, { caption })); }
 
   async getGalleryProviderCount(provider) {
-    const client = this.getClient();
-    if (!client) return 0;
-
-    try {
-      const { count, error } = await client
-        .from('gallery_images')
-        .select('*', { count: 'exact', head: true })
-        .eq('provider', provider);
-
-      if (error) {
-        console.error('Error counting gallery images:', error);
-        return 0;
-      }
-
-      return count || 0;
-    } catch (error) {
-      console.error('Error counting gallery images:', error);
-      return 0;
-    }
+    const { count, error } = await this.client()
+      .from('gallery_images')
+      .select('*', { count: 'exact', head: true })
+      .eq('provider', provider);
+    if (error) throw error;
+    return count || 0;
   }
 }
 
-// Utility functions
+// ---------------------------------------------------------------------------
+// Passwords
+// ---------------------------------------------------------------------------
+
+// Compared against when a username does not exist, so "unknown user" and "wrong password"
+// take the same time and cannot be told apart.
+const DUMMY_HASH = bcrypt.hashSync('lhag-timing-equaliser', 10);
+
 async function verifyPassword(plainPassword, hashedPassword) {
   try {
-    return await bcrypt.compare(plainPassword, hashedPassword);
+    return await bcrypt.compare(plainPassword, hashedPassword || DUMMY_HASH);
   } catch (error) {
-    console.error('Error verifying password:', error);
+    console.error('Error verifying password:', error.message || error);
     return false;
   }
 }
 
-// Create database instance
 const db = new SupabaseDB();
 
 module.exports = {
   db,
   getSupabaseClient,
   verifyPassword,
+  omanToday,
   SupabaseDB
 };

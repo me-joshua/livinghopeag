@@ -1,73 +1,53 @@
 const jwt = require('jsonwebtoken');
 const { db } = require('./database');
 
-const JWT_SECRET_KEY = process.env.JWT_SECRET_KEY;
 const JWT_ALGORITHM = process.env.JWT_ALGORITHM || 'HS256';
-const ACCESS_TOKEN_EXPIRE_MINUTES = parseInt(process.env.JWT_ACCESS_TOKEN_EXPIRE_MINUTES || '1440');
+const ACCESS_TOKEN_EXPIRE_MINUTES = parseInt(process.env.JWT_ACCESS_TOKEN_EXPIRE_MINUTES || '1440', 10);
 
-function createAccessToken(data) {  
-  return jwt.sign(
-    {
-      userId: data.userId,
-      username: data.username
-    },
-    JWT_SECRET_KEY,
-    {
-      algorithm: JWT_ALGORITHM,
-      expiresIn: `${ACCESS_TOKEN_EXPIRE_MINUTES}m`
-    }
-  );
+// Read lazily so a missing secret produces a clear error instead of an obscure jwt failure.
+function getSecret() {
+  const secret = process.env.JWT_SECRET_KEY;
+  if (!secret) throw new Error('JWT_SECRET_KEY is not set');
+  return secret;
+}
+
+function createAccessToken({ userId, username }) {
+  return jwt.sign({ userId, username }, getSecret(), {
+    algorithm: JWT_ALGORITHM,
+    expiresIn: `${ACCESS_TOKEN_EXPIRE_MINUTES}m`
+  });
 }
 
 async function verifyToken(token) {
   try {
-    const decoded = jwt.verify(token, JWT_SECRET_KEY, {
-      algorithms: [JWT_ALGORITHM]
-    });
-
+    const decoded = jwt.verify(token, getSecret(), { algorithms: [JWT_ALGORITHM] });
     const user = await db.getAdminUserByUsername(decoded.username);
-    
-    if (!user || !user.is_active) {
-      return null;
-    }
-
-    return user;
+    return user && user.is_active ? user : null;
   } catch (error) {
     return null;
   }
 }
 
 function getTokenFromRequest(req) {
-  const authHeader = req.headers.authorization;
-  
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return null;
-  }
-  
-  return authHeader.substring(7);
+  const header = req.headers.authorization;
+  return header && header.startsWith('Bearer ') ? header.substring(7) : null;
 }
 
 async function requireAuth(req, res, next) {
   const token = getTokenFromRequest(req);
-  
+
   if (!token) {
-    return res.status(401).json({
-      success: false,
-      error: 'No authentication token provided'
-    });
+    return res.status(401).json({ success: false, error: 'No authentication token provided' });
   }
-  
+
   const user = await verifyToken(token);
-  
+
   if (!user) {
-    return res.status(401).json({
-      success: false,
-      error: 'Invalid or expired token'
-    });
+    return res.status(401).json({ success: false, error: 'Invalid or expired token' });
   }
-  
+
   req.user = user;
-  next();
+  return next();
 }
 
 module.exports = {
