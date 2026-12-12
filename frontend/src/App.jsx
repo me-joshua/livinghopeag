@@ -3,7 +3,6 @@ import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useLocation 
 import { AnimatePresence, motion } from 'framer-motion';
 import './App.css';
 import './site/site.css';
-import { BackgroundBeamsWithCollision } from './components/ui/shadcn-io/background-beams-with-collision';
 import {
   COUNTRIES, ANNOUNCEMENT_ICONS, getIconComponent, SUBJECT_OPTIONS, MEDIA_TYPE_OPTIONS, EVENT_CATEGORY_OPTIONS,
 } from './constants';
@@ -2096,7 +2095,7 @@ Living Hope AG Team`;
 
   // Admin login page
   const renderAdminLogin = () => (
-    <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-center py-16">
+    <div className="admin-wrap admin-wrap-center">
       <div className="max-w-md w-full bg-white/80 backdrop-blur-sm rounded-lg shadow-lg p-8 relative z-10">
         <div className="text-center mb-8">
           <Shield className="h-12 w-12 mx-auto text-blue-600 mb-4" />
@@ -2155,12 +2154,12 @@ Living Hope AG Team`;
           </button>
         </form>
       </div>
-    </BackgroundBeamsWithCollision>
+    </div>
   );
 
   // Admin dashboard
   const renderAdminDashboard = () => (
-    <BackgroundBeamsWithCollision className="min-h-screen h-auto flex-col justify-start py-8 overflow-y-auto">
+    <div className="admin-wrap">
       <div className="max-w-7xl mx-auto px-4 space-y-8 w-full relative z-10">
         <div className="flex justify-between items-center">
           <div>
@@ -3740,7 +3739,7 @@ Living Hope AG Team`;
           )}
         </div>
       </div>
-    </BackgroundBeamsWithCollision>
+    </div>
   );
 
   // ---------------------------------------------------------------------------
@@ -3848,7 +3847,7 @@ Living Hope AG Team`;
 
       {/* Logout Confirmation Modal */}
       {showLogoutModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[170]">
+        <div className="admin-shell admin-modal-root fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[170]">
           <div className="bg-white text-gray-900 rounded-lg p-6 mx-4 max-w-sm w-full">
             <div className="flex items-center justify-center w-12 h-12 mx-auto mb-4 bg-red-100 rounded-full">
               <LogOut className="h-6 w-6 text-red-600" />

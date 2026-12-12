@@ -648,8 +648,8 @@ textarea.field { resize: vertical; min-height: 140px; }
 .footer-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 22px 0 30px; border-top: 1px solid var(--line); color: var(--faint); font-size: 0.82rem; }
 
 /* --------------------------------- Admin shell ----------------------------- */
-.admin-shell { position: relative; z-index: 2; min-height: 100vh; background: #f3f4f6; color: #111827; color-scheme: light; border-top: 90px solid var(--ink); }
-.admin-shell input, .admin-shell textarea, .admin-shell select { background-color: #fff; color: #111827; }
+.admin-shell { position: relative; z-index: 2; min-height: 100vh; background: transparent; color: var(--paper); font-family: var(--f-body); color-scheme: dark; padding-top: 90px; }
+.admin-shell.admin-modal-root { min-height: 0; padding-top: 0; background: rgba(3, 8, 23, 0.72); backdrop-filter: blur(8px); }
 .admin-shell .footer { display: none; }
 
 /* -------------------------------- Responsive ------------------------------- */
@@ -703,3 +703,66 @@ textarea.field { resize: vertical; min-height: 140px; }
   .grain, .marquee-track, .loader-glow, .prayer-light, .scene-fallback { animation: none !important; }
   .split-char { transform: none !important; }
 }
+
+/* ------------------------------ Admin (dark theme) ------------------------- */
+.admin-shell, .admin-shell.admin-modal-root { --a-card: rgba(8, 17, 44, 0.62); --a-card-2: rgba(255, 255, 255, 0.045); --a-line: rgba(226, 233, 248, 0.14); }
+body:has(.admin-shell) { background: radial-gradient(ellipse 60% 45% at 75% 0%, rgba(60, 100, 230, 0.28), transparent 70%), radial-gradient(ellipse 50% 40% at 10% 100%, rgba(227, 38, 47, 0.12), transparent 70%), var(--ink); }
+.admin-wrap { max-width: 1320px; margin: 0 auto; padding: 32px var(--gutter) 80px; min-height: calc(100vh - 90px); }
+.admin-wrap-center { display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.admin-shell h1, .admin-shell h2 { font-family: var(--f-display); letter-spacing: -0.02em; }
+
+/* surfaces */
+.admin-shell .bg-white, .admin-shell .bg-white\/80, .admin-shell .bg-white\/50 { background: var(--a-card) !important; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.admin-shell .bg-gray-50, .admin-shell .bg-gray-100, .admin-shell .bg-blue-50, .admin-shell .bg-yellow-50, .admin-shell .hover\:bg-gray-50:hover, .admin-shell .hover\:bg-gray-100:hover, .admin-shell .hover\:bg-gray-50\/50:hover { background: var(--a-card-2) !important; }
+.admin-shell .bg-gradient-to-r, .admin-shell .bg-gradient-to-br { background-image: none !important; background-color: var(--a-card-2) !important; }
+.admin-shell .rounded-lg.shadow-lg, .admin-shell .rounded-xl, .admin-shell .shadow-lg { border-color: var(--a-line); box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.7); }
+.admin-shell .bg-white.rounded-lg, .admin-shell .bg-white\/80.rounded-lg { border: 1px solid var(--a-line); border-radius: var(--radius); }
+.admin-shell .bg-gray-300 { background: rgba(255, 255, 255, 0.18) !important; }
+
+/* borders */
+.admin-shell .border-gray-100, .admin-shell .border-gray-200, .admin-shell .border-gray-300, .admin-shell .border-t, .admin-shell .border-t-2, .admin-shell .border { border-color: var(--a-line) !important; }
+.admin-shell .border-yellow-200 { border-color: rgba(255, 200, 80, 0.3) !important; }
+.admin-shell .hover\:border-gray-400:hover { border-color: rgba(226, 233, 248, 0.4) !important; }
+.admin-shell .border-blue-600, .admin-shell .border-blue-400 { border-color: var(--gold) !important; }
+
+/* text */
+.admin-shell .text-gray-900, .admin-shell .text-gray-800, .admin-shell .text-gray-700 { color: var(--paper) !important; }
+.admin-shell .text-gray-600, .admin-shell .text-gray-500 { color: var(--muted) !important; }
+.admin-shell .text-gray-400 { color: var(--faint) !important; }
+.admin-shell .text-blue-800, .admin-shell .text-blue-700, .admin-shell .text-blue-600, .admin-shell .text-blue-500, .admin-shell .hover\:text-blue-800:hover { color: var(--gold-2) !important; }
+.admin-shell .text-green-800, .admin-shell .text-green-600 { color: #7ee2a8 !important; }
+.admin-shell .text-red-800, .admin-shell .text-red-600 { color: var(--red-2) !important; }
+.admin-shell .text-purple-800, .admin-shell .text-purple-600, .admin-shell .text-indigo-800, .admin-shell .text-indigo-600 { color: #c3b5ff !important; }
+.admin-shell .text-yellow-800, .admin-shell .text-yellow-700 { color: #ffd98a !important; }
+
+/* pills / badges */
+.admin-shell .bg-blue-100 { background: rgba(111, 155, 255, 0.16) !important; }
+.admin-shell .bg-red-100, .admin-shell .bg-red-50 { background: rgba(227, 38, 47, 0.16) !important; }
+.admin-shell .bg-green-100 { background: rgba(60, 200, 130, 0.16) !important; }
+.admin-shell .bg-purple-100, .admin-shell .bg-indigo-100 { background: rgba(150, 130, 255, 0.16) !important; }
+
+/* form controls */
+.admin-shell input, .admin-shell textarea, .admin-shell select { background-color: rgba(255, 255, 255, 0.05) !important; color: var(--paper) !important; border: 1px solid var(--a-line) !important; border-radius: 14px; font-family: var(--f-body); transition: border-color 0.2s, background-color 0.2s; }
+.admin-shell input::placeholder, .admin-shell textarea::placeholder { color: var(--faint); }
+.admin-shell input:focus, .admin-shell textarea:focus, .admin-shell select:focus { outline: none; box-shadow: 0 0 0 3px rgba(111, 155, 255, 0.22); border-color: rgba(96, 140, 255, 0.7) !important; background-color: rgba(255, 255, 255, 0.08) !important; }
+.admin-shell select option { background: var(--ink-2); color: var(--paper); }
+.admin-shell input[type="file"] { padding: 8px; }
+.admin-shell input[type="checkbox"], .admin-shell input[type="radio"] { accent-color: var(--red); }
+.admin-shell input[type="date"], .admin-shell input[type="time"] { color-scheme: dark; }
+
+/* buttons: primary red, secondary blue-glass */
+.admin-shell button.bg-blue-600, .admin-shell button.bg-blue-500, .admin-shell button.bg-green-600, .admin-shell button.bg-purple-600, .admin-shell button.bg-indigo-600, .admin-shell button.bg-red-600, .admin-shell button.bg-red-500, .admin-shell a.bg-blue-600, .admin-shell a.bg-green-600 { background: linear-gradient(120deg, var(--red-2), var(--red) 55%, #b5141d) !important; color: #fff !important; border: 0 !important; border-radius: 999px; box-shadow: 0 10px 30px -12px rgba(227, 38, 47, 0.7); }
+.admin-shell button.bg-gray-600, .admin-shell button.bg-gray-300, .admin-shell button.bg-gray-100 { background: rgba(255, 255, 255, 0.07) !important; color: var(--paper) !important; border: 1px solid var(--a-line) !important; border-radius: 999px; }
+.admin-shell button.hover\:bg-blue-700:hover, .admin-shell button.hover\:bg-green-700:hover, .admin-shell button.hover\:bg-purple-700:hover, .admin-shell button.hover\:bg-indigo-700:hover, .admin-shell button.hover\:bg-red-700:hover { filter: brightness(1.12); }
+.admin-shell button.hover\:bg-gray-700:hover, .admin-shell button.hover\:bg-gray-200:hover { background: rgba(255, 255, 255, 0.14) !important; }
+.admin-shell button:disabled { opacity: 0.55; cursor: not-allowed; }
+/* outlined / icon buttons (hover-fill) */
+.admin-shell a.border-2, .admin-shell button.border-2 { background: transparent; }
+.admin-shell .hover\:bg-blue-600:hover, .admin-shell .hover\:bg-red-600:hover, .admin-shell .hover\:bg-green-600:hover { background: var(--red) !important; color: #fff !important; }
+.admin-shell .hover\:text-white:hover { color: #fff !important; }
+.admin-shell .rounded-full.bg-red-500 { background: var(--red) !important; }
+.admin-shell .border-t-transparent { border-top-color: transparent !important; }
+
+/* overlays inside admin */
+.admin-shell .fixed.inset-0.bg-black { background: rgba(3, 8, 23, 0.78) !important; backdrop-filter: blur(8px); }
+.admin-modal-root .bg-white { background: var(--ink-2) !important; border: 1px solid var(--a-line); border-radius: var(--radius); }
