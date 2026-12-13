@@ -25,7 +25,7 @@ import AboutPage from './site/pages/About';
 import GivePage from './site/pages/Give';
 import ContactPage from './site/pages/Contact';
 import AnnouncementsPage from './site/pages/Announcements';
-import { DAVID } from './site/learn/stories';
+import { STORIES } from './site/learn/stories';
 
 import { 
   BookOpen, 
@@ -3418,7 +3418,7 @@ Living Hope AG Team`;
               <Route path="/home" element={homeElement} />
               <Route path="/knowgod" element={<KnowGodPage />} />
               <Route path="/learn" element={<Suspense fallback={storyFallback}><LearnPage /></Suspense>} />
-              <Route path={`/learn/${DAVID.slug}`} element={<Suspense fallback={storyFallback}><StoryPage story={DAVID} /></Suspense>} />
+              {STORIES.map((s) => <Route key={s.slug} path={`/learn/${s.slug}`} element={<Suspense fallback={storyFallback}><StoryPage key={s.slug} story={s} /></Suspense>} />)}
               <Route path="/media" element={<MediaPage sermons={sermons} loading={isMediaLoading} />} />
               <Route path="/announcements" element={<AnnouncementsPage announcements={announcements} loading={isAnnouncementsLoading} onPoster={openPosterOverlay} />} />
               <Route path="/events" element={<EventsPage events={events} loading={isEventsLoading} />} />

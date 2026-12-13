@@ -4,10 +4,11 @@ import { ArrowRight, Check } from 'lucide-react';
 import { PageHero, Reveal, Tilt } from '../ui/motion';
 import { STORIES, doneStories } from '../learn/stories';
 import { FaceOffArt } from '../learn/DavidGoliath';
+import { FloodArt } from '../learn/NoahsArk';
 import { H, W } from '../learn/art';
 import '../learn/learn.css';
 
-const COVERS = { 'david-and-goliath': FaceOffArt };
+const COVERS = { 'david-and-goliath': FaceOffArt, 'noahs-ark': FloodArt };
 
 export default function Learn() {
   const [done] = useState(doneStories);
@@ -27,7 +28,7 @@ export default function Learn() {
               <Tilt max={3}>
                 <Link to={`/learn/${s.slug}`} className="learn-card glass">
                   <span className="learn-cover" aria-hidden="true">
-                    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice"><Cover id="cover" /></svg>
+                    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice"><Cover id={`cover-${s.slug}`} /></svg>
                   </span>
                   <span className="learn-info">
                     <span className="chips-row">

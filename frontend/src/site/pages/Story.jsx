@@ -5,8 +5,12 @@ import { ArrowLeft, ArrowRight, Award, Check, RotateCcw, Volume2, VolumeX, X } f
 import { Button, Eyebrow, Reveal, SectionHead } from '../ui/motion';
 import { scrollToEl } from '../ui/chrome';
 import { markStoryDone } from '../learn/stories';
-import * as ART from '../learn/DavidGoliath';
+import * as DavidGoliath from '../learn/DavidGoliath';
+import * as NoahsArk from '../learn/NoahsArk';
 import '../learn/learn.css';
+
+/** Each story's scene components, by slug. */
+const ART = { 'david-and-goliath': DavidGoliath, 'noahs-ark': NoahsArk };
 
 const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
@@ -32,7 +36,7 @@ const Player = ({ story, onFinish }) => {
   const touch = useRef(null);
   const total = story.scenes.length;
   const scene = story.scenes[index];
-  const Art = ART[scene.art];
+  const Art = ART[story.slug][scene.art];
   const last = index === total - 1;
   const text = phase === 'done' && scene.after ? scene.after : scene.text;
 
@@ -162,7 +166,7 @@ const Quiz = ({ story }) => {
         <motion.div className="quiz-badge glass" role="status" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 16 }}>
           <span className="quiz-medal"><Award size={34} /></span>
           <div>
-            <h3>{score === story.quiz.length ? 'Giant-sized faith!' : 'Story complete!'}</h3>
+            <h3>{score === story.quiz.length ? story.cheer : 'Story complete!'}</h3>
             <p>You got {score} out of {story.quiz.length}. Who could you tell this story to this week?</p>
           </div>
           <button type="button" className="link-arrow" onClick={() => setAnswers({})}><RotateCcw size={16} /> Try again</button>
@@ -185,7 +189,7 @@ export default function Story({ story }) {
       </section>
 
       <section className="sl-after container" ref={after}>
-        <SectionHead eyebrow="What it means" title="Facing" accent="your own giants" />
+        <SectionHead eyebrow="What it means" title={story.lessonHead[0]} accent={story.lessonHead[1]} />
         <div className="lesson-list">
           {story.lessons.map((l, i) => (
             <Reveal key={l.title} delay={i * 0.08} className="lesson">
@@ -200,7 +204,7 @@ export default function Story({ story }) {
         <div className="quiz-head"><Reveal><Eyebrow>Quick quiz</Eyebrow></Reveal><h2>What do you remember?</h2></div>
         <Quiz story={story} />
         <div className="hero-actions">
-          <Button href="https://www.bible.com/bible/111/1SA.17.NIV">Read 1 Samuel 17</Button>
+          <Button href={story.read.href}>{story.read.label}</Button>
           <Button to="/learn" variant="ghost" icon={false}>Back to Learn Bible</Button>
         </div>
       </section>

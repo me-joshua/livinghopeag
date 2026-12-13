@@ -225,3 +225,243 @@ export const Birds = () => (
     <path d="M0 0 q14-16 26 0 q14-16 26 0" /><path d="M70-34 q11-13 21 0 q11-13 21 0" /><path d="M96 24 q10-11 18 0 q10-11 18 0" />
   </g>
 );
+
+/* ------------------------------- Noah's Ark ------------------------------- */
+
+const WOOL = '#f1f1ee';
+
+/** Noah: teal robe, cream cloak and a long white beard. Arm angles work like David's. */
+export const Noah = ({ back = 14, front = -18, backItem, frontItem, frontClass }) => (
+  <g>
+    <Arm x={18} y={-141} angle={front} sleeve="#1f6a68" skin={SKIN_D} className={frontClass}>{frontItem}</Arm>
+    <path d="M-24-9 H0 Q4 1-2 1 H-24Z M6-9 H28 Q35 1 28 1 H6Z" fill="#5b3522" />
+    <path d="M-28-150 Q0-163 28-150 C33-110 40-50 43-9 Q0 3-43-9 C-40-50-33-110-28-150Z" fill="#2f8f88" />
+    <path d="M6-156 Q18-155 28-150 C33-110 40-50 43-9 Q30-4 16-3 C21-60 18-112 6-156Z" fill="#1f6a68" opacity="0.75" />
+    <path d="M-42-22 Q0-10 42-22 L43-9 Q0 3-43-9Z" fill="#f0c25c" />
+    <path d="M-29-151 Q-14-159 1-157 C-2-116-12-58-17-5 Q-32-5-43-9 C-40-50-33-110-29-151Z" fill="#efe1c2" />
+    <path d="M-34-104 Q0-95 34-104 L35-91 Q0-82-35-91Z" fill="#8a4b2d" />
+    <path d="M-8-166 H10 V-148 H-8Z" fill={SKIN_D} />
+    <circle cx="2" cy="-186" r="27" fill={SKIN} />
+    <path d="M-27-172 C-38-208-16-226 4-221 C24-224 37-208 30-193 C20-204 8-205-4-201 C-10-193-11-182-14-170 C-19-164-26-166-27-172Z" fill={WOOL} />
+    <path d="M-15-180 C-18-142-2-116 15-114 C31-120 35-152 29-178 C25-169 19-172 13-170 C4-169-8-168-15-180Z" fill={WOOL} />
+    <path d="M14-114 C31-120 35-152 29-178 C26-172 23-171 20-171 C25-150 22-128 14-114Z" fill="#cfd3da" />
+    <ellipse cx="-11" cy="-185" rx="5" ry="7" fill={SKIN_D} />
+    <circle cx="11" cy="-187" r="3.1" fill="#1a0f0c" /><circle cx="22" cy="-187" r="2.8" fill="#1a0f0c" />
+    <path d="M6-196 L14-197 M19-197 L26-195" stroke={WOOL} strokeWidth="4" strokeLinecap="round" />
+    <path d="M10-166 Q17-160 23-167" stroke="#7c3a2a" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+    <Arm x={-20} y={-141} angle={back} sleeve="#efe1c2">{backItem}</Arm>
+  </g>
+);
+
+/** Anyone else in Bible-time clothes. `scarf` gives a head covering, `beard` a short beard. */
+export const Person = ({ robe = '#8a5a44', dark = '#6b4030', scarf, beard = false, angry = false, back = 14, front = -18, frontItem, frontClass }) => (
+  <g>
+    <Arm x={16} y={-132} angle={front} sleeve={dark} skin={SKIN_D} className={frontClass}>{frontItem}</Arm>
+    <path d="M-22-8 H0 Q3 1-2 1 H-22Z M5-8 H25 Q31 1 25 1 H5Z" fill="#4b2b1a" />
+    <path d="M-25-141 Q0-153 25-141 C30-100 36-46 38-9 Q0 2-38-9 C-36-46-30-100-25-141Z" fill={robe} />
+    <path d="M5-147 Q16-146 25-141 C30-100 36-46 38-9 Q27-4 14-4 C19-60 16-104 5-147Z" fill={dark} opacity="0.7" />
+    <path d="M-30-97 Q0-88 30-97 L31-86 Q0-77-31-86Z" fill={scarf || '#d8b27a'} />
+    <path d="M-8-156 H9 V-140 H-8Z" fill={SKIN_D} />
+    {scarf && <path d="M-29-176 C-34-212 34-214 30-178 C26-150 24-136 22-130 Q-6-120-34-132 C-28-146-28-160-29-176Z" fill={scarf} />}
+    <circle cx="3" cy="-175" r={scarf ? 22 : 25} fill={SKIN} />
+    {!scarf && <path d="M-23-166 C-34-198-12-212 5-208 C24-210 34-196 28-183 C18-192 8-192-3-188 C-9-181-10-172-13-162 C-18-158-22-160-23-166Z" fill={HAIR} />}
+    {beard && <path d="M-11-170 C-12-146 4-138 14-140 C26-143 30-158 27-170 C21-161 4-160-11-170Z" fill={HAIR} />}
+    <circle cx="11" cy="-177" r="2.9" fill="#1a0f0c" /><circle cx="21" cy="-177" r="2.6" fill="#1a0f0c" />
+    {angry
+      ? <path d="M6-187 L14-183 M18-183 L26-187 M10-162 Q16-167 22-162" stroke="#1a0f0c" strokeWidth="3" fill="none" strokeLinecap="round" />
+      : <path d="M10-165 Q16-160 22-166" stroke="#5b2a1a" strokeWidth="2.6" fill="none" strokeLinecap="round" />}
+    <Arm x={-18} y={-132} angle={back} sleeve={robe} />
+  </g>
+);
+
+export const Hammer = () => (
+  <g><path d="M-14 0H50" stroke="#c99a5c" strokeWidth="8" strokeLinecap="round" /><path d="M40-19 H60 V21 H40Z" fill="#6d7688" /><path d="M51-19 H60 V21 H51Z" fill="#4c5466" /></g>
+);
+
+/* The ark is drawn from the side, 880 wide, with the middle of its floor at 0,0. */
+const HULL = 'M-440-214 C-404-192-372-184-330-182 H330 C372-184 404-192 440-214 C432-112 384-16 296 0 H-296 C-384-16-432-112-440-214Z';
+const ROW = 43;
+export const arkRowY = (i) => -ROW * (i + 0.5);
+
+/** One row of hull planks; row 0 is the lowest. Must sit inside <ArkHull>. */
+export const ArkRow = ({ i }) => {
+  const top = -ROW * (i + 1);
+  return (
+    <g>
+      <rect x="-450" y={top} width="900" height={ROW + 1} fill={['#74401f', '#834a28', '#7a4423', '#8c522d', '#965a33'][i]} />
+      <path d={`M-450 ${top + 2} H450`} stroke="#b9794a" strokeWidth="3" opacity="0.55" />
+      {[-330, -190, -60, 90, 230, 360].map((x) => <path key={x} d={`M${x + (i % 2) * 62} ${top} v${ROW}`} stroke="#4b2715" strokeWidth="3.5" opacity="0.7" />)}
+    </g>
+  );
+};
+
+export const ArkHull = ({ id, children }) => (
+  <g>
+    <defs><clipPath id={`${id}-hull`}><path d={HULL} /></clipPath></defs>
+    <g clipPath={`url(#${id}-hull)`}>
+      <path d={HULL} fill="#3a2016" />
+      {[-360, -270, -180, -90, 0, 90, 180, 270, 360].map((x) => <path key={x} d={`M${x} -220 Q${x * 0.98} -60 ${x * 0.72} 10`} stroke="#a0683c" strokeWidth="13" fill="none" />)}
+      {children}
+      <path d="M-450-30 C-200-4 200-4 450-30 V20 H-450Z" fill="#1d0f0a" opacity="0.35" />
+    </g>
+    <path d="M-440-214 C-404-192-372-184-330-182 H330 C372-184 404-192 440-214" fill="none" stroke="#5b3522" strokeWidth="13" strokeLinecap="round" />
+  </g>
+);
+
+export const ArkHouse = () => (
+  <g>
+    <path d="M-286-290 H286 V-184 H-286Z" fill="#b0713f" />
+    <path d="M-286-290 H286 V-268 H-286Z" fill="#3a2016" opacity="0.45" />
+    {Array.from({ length: 13 }, (_, i) => <path key={i} d={`M${-264 + i * 44} -290 V-184`} stroke="#7d4a27" strokeWidth="3" opacity="0.7" />)}
+    {[-242, -154, -66, 22, 110, 198].map((x) => (
+      <g key={x}><rect x={x - 6} y="-260" width="56" height="46" rx="4" fill="#4b2715" /><rect x={x} y="-254" width="44" height="34" rx="2" fill="#ffd58a" /><path d={`M${x + 22} -254 v34`} stroke="#4b2715" strokeWidth="4" /></g>
+    ))}
+    <path d="M-330-284 L-272-344 H272 L330-284Z" fill="#000" opacity="0.2" transform="translate(0 10)" />
+    <path d="M-330-284 L-272-344 H272 L330-284Z" fill="#6d3b22" />
+    <path d="M-308-306 H308 M-290-325 H290" stroke="#4b2715" strokeWidth="3" opacity="0.8" />
+  </g>
+);
+
+export const ArkDoorway = ({ children }) => (
+  <g>
+    <path d="M-66-166 H66 V-12 H-66Z" fill="#4b2715" /><path d="M-56-156 H56 V-12 H-56Z" fill="#ffcf7a" /><path d="M-56-156 H56 L30-120 H-30Z" fill="#c98a3f" />
+    {children}
+  </g>
+);
+export const ArkDoor = () => (
+  <g>
+    <path d="M-58-158 H58 V-12 H-58Z" fill="#a0602f" />
+    <path d="M-29-158 V-12 M0-158 V-12 M29-158 V-12" stroke="#6d3b22" strokeWidth="3" />
+    <path d="M-58-134 H58 V-118 H-58Z M-58-52 H58 V-36 H-58Z" fill="#6d3b22" />
+  </g>
+);
+export const ArkRamp = () => (
+  <g>
+    <path d="M-56-12 H56 L94 74 H-94Z" fill="#000" opacity="0.2" transform="translate(0 8)" />
+    <path d="M-56-12 H56 L94 74 H-94Z" fill="#b0713f" />
+    <path d="M-62 4 H62 M-70 22 H70 M-79 42 H79 M-88 62 H88" stroke="#6d3b22" strokeWidth="5" />
+  </g>
+);
+
+/** The finished ark. */
+export const Ark = ({ id, door = <ArkDoor /> }) => (
+  <g>
+    <ArkHouse />
+    <ArkHull id={id}>{[0, 1, 2, 3, 4].map((i) => <ArkRow key={i} i={i} />)}</ArkHull>
+    {door}
+  </g>
+);
+
+export const Elephant = ({ tusks = true }) => (
+  <g>
+    <path d="M-74-104 Q-90-80-84-56" stroke="#6d7a92" strokeWidth="6" fill="none" strokeLinecap="round" />
+    <path d="M-40-60 H-16 V0 H-40Z M34-60 H58 V0 H34Z" fill="#6d7a92" />
+    <path d="M-76-92 C-78-142-30-150 0-148 C40-148 66-130 64-84 C62-50 40-44 0-44 C-50-44-74-50-76-92Z" fill="#94a1b8" />
+    <path d="M-68-66 H-42 V0 H-68Z M6-60 H32 V0 H6Z" fill="#94a1b8" />
+    <path d="M-68-8 H-42 V0 H-68Z M6-8 H32 V0 H6Z M-40-8 H-16 V0 H-40Z M34-8 H58 V0 H34Z" fill="#dfe4ee" opacity="0.7" />
+    <path d="M86-116 C112-92 110-58 102-34 Q98-16 116-18" stroke="#94a1b8" strokeWidth="19" fill="none" strokeLinecap="round" />
+    <circle cx="68" cy="-122" r="36" fill="#94a1b8" />
+    {tusks && <path d="M84-92 Q98-76 116-88" stroke="#fff8e6" strokeWidth="8" fill="none" strokeLinecap="round" />}
+    <path d="M56-152 C22-160 12-128 22-98 C30-76 56-86 60-108 C62-124 62-140 56-152Z" fill="#7b88a1" />
+    <circle cx="82" cy="-128" r="3.6" fill="#1a1620" />
+  </g>
+);
+
+export const Giraffe = () => (
+  <g>
+    <path d="M-50-134 Q-66-108-60-82" stroke="#b56f28" strokeWidth="5" fill="none" strokeLinecap="round" />
+    <path d="M-24-104 L-22 0 M26-104 L24 0" stroke="#c98a35" strokeWidth="11" />
+    <path d="M-42-110 L-45 0 M42-112 L45 0" stroke="#efb54c" strokeWidth="12" />
+    <path d="M-55-128 C-54-158-6-152 18-166 C36-190 46-222 54-256 L80-250 C76-204 70-152 54-110 C44-88-50-84-55-128Z" fill="#efb54c" />
+    <path d="M-42-134 l16-8 12 12-8 16-18-2Z M-8-144 l18-6 8 16-14 14-14-8Z M-18-110 l18-4 6 12-20 4Z M26-136 l14-12 10 14-10 18-14-6Z M38-176 l12-12 10 12-8 16-12-2Z M50-214 l10-10 10 10-6 16-12-2Z M18-110 l14 0 4 10-16 4Z" fill="#b56f28" />
+    <path d="M66-262 V-284 M78-262 V-284" stroke="#b56f28" strokeWidth="5" /><circle cx="66" cy="-286" r="5" fill="#6d3b22" /><circle cx="78" cy="-286" r="5" fill="#6d3b22" />
+    <path d="M56-262 L38-270 L52-252Z" fill="#c98a35" />
+    <path d="M52-250 C50-272 78-272 92-262 C110-256 118-250 116-240 C112-230 92-232 78-234 C62-234 54-240 52-250Z" fill="#efb54c" />
+    <path d="M100-257 C112-254 118-248 116-240 C113-232 104-232 98-233Z" fill="#d99a4a" />
+    <circle cx="80" cy="-255" r="3.4" fill="#1a0f0c" />
+  </g>
+);
+
+export const Lion = ({ mane = true }) => (
+  <g>
+    <path d="M-46-50 C-72-56-74-80-66-92" stroke="#d99a4a" strokeWidth="6" fill="none" strokeLinecap="round" /><circle cx="-65" cy="-94" r="8" fill="#8a4b2d" />
+    <path d="M-30-30 V-4 M20-30 V-4" stroke="#b97c36" strokeWidth="13" strokeLinecap="round" />
+    <path d="M-50-46 C-50-72-10-72 20-70 C44-66 44-30 24-26 C0-22-50-18-50-46Z" fill="#e0a552" />
+    <path d="M-42-34 V-4 M32-34 V-4" stroke="#e0a552" strokeWidth="14" strokeLinecap="round" />
+    {mane && <path d="M40-112 C60-116 74-104 76-90 C84-74 74-56 60-50 C44-40 22-46 14-60 C6-76 10-92 20-102 C26-110 34-112 40-112Z" fill="#9c4f24" />}
+    <circle cx="30" cy="-98" r="7" fill="#c98a35" /><circle cx="55" cy="-101" r="7" fill="#c98a35" />
+    <circle cx="45" cy="-80" r="23" fill="#e9b565" />
+    <ellipse cx="54" cy="-71" rx="12" ry="9" fill="#f7dcab" /><path d="M50-78 H62 L56-71Z" fill="#5b2a1a" />
+    <circle cx="43" cy="-85" r="2.8" fill="#1a0f0c" /><circle cx="60" cy="-85" r="2.6" fill="#1a0f0c" />
+  </g>
+);
+
+export const Tortoise = () => (
+  <g>
+    <path d="M-26-10 V-2 M18-10 V-2" stroke="#7f9a52" strokeWidth="13" strokeLinecap="round" />
+    <path d="M28-18 C40-22 42-36 54-36 C66-36 68-20 58-16 C50-12 40-8 28-8Z" fill="#9db866" /><circle cx="57" cy="-28" r="2.6" fill="#1a0f0c" />
+    <path d="M-40-10 C-42-56 34-58 36-10Z" fill="#5d7a3a" /><path d="M-42-14 H38 V-6 H-42Z" fill="#c9b36a" />
+    <path d="M-14-42 L8-42 L16-26 L4-14 H-12 L-22-26Z" fill="#7f9a52" />
+  </g>
+);
+
+/** The dove. Shows her folded wing when resting; `dove-fly` and `dove-rest` are swapped by the scene. */
+export const Dove = ({ flying = true, leaf = false }) => (
+  <g>
+    <path d="M-34-8 L-72-20 L-64-4 L-74 10 L-32 8Z" fill="#dfe6f2" />
+    <path d="M-42 0 C-30-22 8-26 24-20 C30-34 54-34 54-16 C54 10 20 24-6 20 C-24 18-36 12-42 0Z" fill="#fff" />
+    <path d="M53-19 L68-13 L52-9Z" fill="#e59a3c" /><circle cx="43" cy="-18" r="2.8" fill="#1a0f0c" />
+    <g className="dove-leaf" opacity={leaf ? 1 : 0}>
+      <path d="M60-12 C70-4 78 10 80 26" stroke="#4b6b2a" strokeWidth="4" fill="none" strokeLinecap="round" />
+      <path d="M68-2 C86-18 104-12 108-2 C94 8 80 8 68-2Z M75 8 C56 8 48 20 48 30 C62 32 74 24 75 8Z M79 22 C92 12 106 20 108 32 C96 38 84 34 79 22Z" fill="#6f9a3c" />
+    </g>
+    <g className="dove-rest" opacity={flying ? 0 : 1}><path d="M-50 6 C-30-18 2-20 14-8 C8 10-16 16-50 6Z" fill="#cfd9ea" /></g>
+    <g className="dove-fly" opacity={flying ? 1 : 0}><g className="sl-flap"><path d="M-18-8 C-40-44-34-78-14-92 C2-70 18-40 14-8Z" fill="#cfd9ea" /></g></g>
+  </g>
+);
+
+export const Altar = () => (
+  <g>
+    <g className="sl-flame"><path d="M0-84 C-34-104-20-132-4-164 C6-142 36-120 0-84Z" fill="#f09a5c" /><path d="M0-84 C-16-98-10-112 0-132 C8-114 18-102 0-84Z" fill="#fff0b8" /></g>
+    <path d="M-44-90 L40-78 M-40-78 L44-90" stroke="#5b3522" strokeWidth="11" strokeLinecap="round" />
+    <path d="M-62-76 H62 V-50 H-62Z" fill="#c3b8a8" /><path d="M-56-50 H56 V0 H-56Z" fill="#a89c8c" />
+    <path d="M-20-76 V-50 M26-76 V-50 M-34-50 V-26 M4-50 V-26 M36-50 V-26 M-56-26 H56 M-14-26 V0 M22-26 V0 M-62-50 H62" stroke="#7d7264" strokeWidth="4" />
+  </g>
+);
+
+/** A wavy paper sheet of water, wide enough to drift sideways. */
+export const Wave = ({ y, amp = 26, len = 200, fill, foam, className, delay = 0 }) => {
+  const line = `M-400 ${y} q${len / 2} ${-amp * 2} ${len} 0 ${Array.from({ length: Math.ceil(2400 / len) }, () => `t${len} 0`).join(' ')}`;
+  return (
+    <g className={className} style={{ animationDelay: `${delay}s` }}>
+      <path d={`${line} V1000 H-400Z`} fill="#000" opacity="0.2" transform="translate(0 -9)" />
+      <path d={`${line} V1000 H-400Z`} fill={fill} />
+      {foam && <path d={line} fill="none" stroke={foam} strokeWidth="5" opacity="0.5" transform="translate(0 12)" />}
+    </g>
+  );
+};
+
+/* Two copies of the same drops, one above the other, so the loop has no seam. */
+const DROPS = Array.from({ length: 84 }, (_, i) => `M${(i * 733 + i * i * 61) % 1800 - 60} ${(i * 421 + i * i * 137) % 900} l${-4 - (i % 3)} ${40 + (i % 3) * 10}`).join(' ');
+export const Rain = ({ opacity = 0.5 }) => (
+  <g opacity={opacity} stroke="#bcd6f5" strokeWidth="3.5" strokeLinecap="round">
+    <g className="sl-rain"><path d={DROPS} /><path d={DROPS} transform="translate(90 -900)" /></g>
+  </g>
+);
+
+/** Light from heaven. It stands for God speaking or acting; God Himself is never drawn. */
+export const Beam = ({ id, x, y, top = 90, bottom = 260, className }) => (
+  <g className={className}>
+    <defs>
+      <linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff6d8" stopOpacity="0.95" /><stop offset="1" stopColor="#ffe2a0" stopOpacity="0.08" /></linearGradient>
+    </defs>
+    <path className="sl-flicker" d={`M${x - top} -120 H${x + top} L${x + bottom} ${y} H${x - bottom}Z`} fill={`url(#${id})`} />
+  </g>
+);
+
+export const Cloud = ({ fill = '#fff', shade = '#000' }) => (
+  <g>
+    <path d="M-150 0 C-176-46-120-76-90-62 C-80-112-6-118 14-74 C44-104 104-84 98-44 C142-50 160-18 146 0Z" fill={shade} opacity="0.2" transform="translate(0 9)" />
+    <path d="M-150 0 C-176-46-120-76-90-62 C-80-112-6-118 14-74 C44-104 104-84 98-44 C142-50 160-18 146 0Z" fill={fill} />
+  </g>
+);

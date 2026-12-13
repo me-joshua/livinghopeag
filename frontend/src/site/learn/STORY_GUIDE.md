@@ -2,6 +2,7 @@
 
 How to make the next Learn Bible story look, sound and work like **David and Goliath**.
 Use that story as the reference: `DavidGoliath.jsx` (scenes), `art.jsx` (characters), `stories.js` (words).
+`NoahsArk.jsx` is a second example, with eight scenes.
 
 ## 1. The idea
 
@@ -57,6 +58,7 @@ Canvas is `1600 x 900` (`W`, `H`).
 
 Ready-made pieces in `art.jsx`:
 `Sky` `Stars` `Glow` `Paper` `Layer` `At` `Tent` `Soldier` `Sheep` `Birds` `Staff` `David` `Saul` `Goliath`
+`Person` (anyone in Bible-time clothes) `Noah` `Ark` `Altar` `Beam` (light from heaven) `Cloud` `Rain` `Wave` `Elephant` `Giraffe` `Lion` `Tortoise` `Dove`
 
 Depth: `<Layer depth={n}>` runs from about 4 (far mountains) to 34 (closest foreground).
 
@@ -78,7 +80,7 @@ Depth: `<Layer depth={n}>` runs from about 4 (far mountains) to 34 (closest fore
 
 - **Entrance:** GSAP in `useScene`, finished in about 2 to 3 seconds. Ground first, then buildings, then people.
 - **Feel:** `back.out` for things popping up, `bounce.out` for things landing, `power3` for big movements. Use `shake()` only for something heavy.
-- **Always alive:** small CSS loops from `learn.css`: `sl-breathe`, `sl-graze`, `sl-flag`, `sl-flicker`, `sl-flow`, `sl-cheer`.
+- **Always alive:** small CSS loops from `learn.css`: `sl-breathe`, `sl-graze`, `sl-flag`, `sl-flicker`, `sl-flow`, `sl-cheer`, `sl-drift`, `sl-rock`, `sl-rain`.
 - **Tap scenes:** run the animation when `phase === 'acting'`, then call `onDone()` at the end. Keep it under about 4 seconds.
 
 Mistakes already made once:
@@ -87,6 +89,7 @@ Mistakes already made once:
 - Put position on `<At>`, and animate the group **inside** it.
 - Endless loops belong in CSS, not in the `useScene` timeline, which must be able to finish.
 - For SVG rotation set `svgOrigin: '0 0'` (pivot at the feet) or `transformOrigin: '50% 50%'` (spin in place). Without one, things land in the wrong spot.
+- Set `svgOrigin` only once on each element. Repeating it after the element has been scaled makes it drift away. For something that grows from nothing, use `transformOrigin` instead.
 - Inside a `flip`, left and right are swapped.
 - Give every gradient and pattern `id` a prefix of its own for each scene, such as `v-sky`.
 
@@ -108,12 +111,14 @@ Mistakes already made once:
    }
    ```
 
-2. **Scenes:** make a new file, such as `NoahsArk.jsx`, with one exported component for each `art` name. Each receives `label`, `phase`, `onDone` and `onProgress`. Move the shared helpers (`useScene`, `Frame`, `shake`) out of `DavidGoliath.jsx` into their own file and import them in both.
+   Also fill in `read` (Bible link and label), `lessonHead` (heading above the lessons) and `cheer` (shown for a perfect quiz score).
+
+2. **Scenes:** make a new file, such as `NoahsArk.jsx`, with one exported component for each `art` name. Each receives `label`, `phase`, `onDone` and `onProgress`. The shared helpers (`useScene`, `Frame`, `shake`) are in `stage.jsx`.
 3. **Characters:** add new people and animals to `art.jsx`.
-4. **Player (needed for story number 2):** `pages/Story.jsx` currently imports only David's scenes (`import * as ART`). Pass each story its own scenes instead.
+4. **Player:** add the scene file to `ART` in `pages/Story.jsx`, under the story's `slug`.
 5. **Cover:** add the story to `COVERS` in `pages/Learn.jsx`. Use a still of the big moment.
-6. **Page address:** add a `/learn/<slug>` route in `App.jsx`, next to David's. Keep it lazy-loaded.
-7. **Bible link:** the "Read 1 Samuel 17" button in `pages/Story.jsx` is fixed to that chapter. Move the link and its label into the story data.
+
+The page address `/learn/<slug>` is made automatically from `STORIES`.
 
 ## 8. Check before it goes live
 
@@ -130,4 +135,4 @@ Mistakes already made once:
 
 ## 9. Ideas for next
 
-Noah's Ark, Creation, the Red Sea, Daniel and the lions, Jonah.
+Creation, the Red Sea, Daniel and the lions, Jonah.

@@ -1,43 +1,11 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  At, Birds, David, Glow, Goliath, H, Layer, Paper, Saul, Sheep, Sky, Soldier, Staff, Stars, Tent, W,
+  At, Birds, David, Glow, Goliath, Layer, Paper, Saul, Sheep, Sky, Soldier, Staff, Stars, Tent,
 } from './art';
+import { Frame, shake, useScene } from './stage';
 
 /* The seven scenes of 1 Samuel 17. The main action stays between x=440 and x=1160,
    because phones show only the middle of the picture. */
-
-const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** Plays `build` on mount; `run` plays a follow-up once the visitor does something. */
-const useScene = (build) => {
-  const ref = useRef(null);
-  const ctx = useRef(null);
-  const intro = useRef(null);
-  const play = (fn) => {
-    const tl = gsap.timeline();
-    fn(tl);
-    if (reduced()) tl.progress(1);
-    return tl;
-  };
-  useLayoutEffect(() => {
-    ctx.current = gsap.context(() => { intro.current = play(build); }, ref);
-    return () => ctx.current.revert();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const run = useCallback((fn) => {
-    intro.current?.progress(1);
-    ctx.current?.add(() => { play(fn); });
-  }, []);
-  return [ref, run];
-};
-
-const Frame = React.forwardRef(({ label, children }, ref) => (
-  <svg ref={ref} className="sl-art" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" role="group" aria-label={label}>
-    <g className="sl-cam">{children}</g>
-  </svg>
-));
-
-const shake = (tl, at, amount = 12) => tl.fromTo('.sl-cam', { y: amount }, { y: 0, duration: 0.7, ease: 'elastic.out(1.4, 0.2)' }, at);
 
 /* 1 ----------------------------------------------------------------------- */
 const LEFT_CAMP = [[470, 560, 0.8], [575, 590, 1], [330, 545, 0.9], [180, 560, 1.05]];
