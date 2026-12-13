@@ -610,27 +610,6 @@ const AppContent = () => {
     return () => clearInterval(intervalId);
   }, [location.pathname]);
 
-  useEffect(() => {
-    if (!isPosterOverlayOpen) {
-      document.body.style.overflow = 'unset';
-      return;
-    }
-
-    document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        closePosterOverlay();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = 'unset';
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isPosterOverlayOpen]);
-
   // Fetch admin data when adminToken is available
   useEffect(() => {
     if (adminToken) {
@@ -1845,7 +1824,7 @@ Living Hope AG Team`;
                 }`}>
                   <div className="flex justify-between items-start mb-4">
                     <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
+                      <div className="flex flex-wrap items-center gap-3 mb-2">
                         <h4 className="font-bold text-xl text-gray-800">{message.fullname}</h4>
                         {!message.isread && (
                           <span className="inline-flex items-center px-3 py-1 text-sm font-semibold bg-blue-600 text-white rounded-full shadow-sm animate-pulse">
@@ -1892,7 +1871,7 @@ Living Hope AG Team`;
                   </div>
 
                   <div className="flex justify-between items-center pt-4 border-t-2 border-gray-100">
-                    <div className="flex space-x-4">
+                    <div className="flex flex-wrap gap-3">
                       <a 
                         href={`mailto:${message.email}`}
                         className="text-blue-600 hover:text-white hover:bg-blue-600 text-sm flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 border-2 border-blue-600 font-medium"

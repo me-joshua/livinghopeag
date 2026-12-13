@@ -243,7 +243,7 @@ body.site-body {
   background: radial-gradient(ellipse at 80% 0%, rgba(40, 90, 230, 0.25), transparent 50%), rgba(3, 8, 23, 0.97);
   display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto;
 }
-.menu-close { position: absolute; top: 24px; right: var(--gutter); width: 50px; height: 50px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line); color: var(--paper); display: grid; place-items: center; cursor: pointer; }
+.menu-close { position: fixed; z-index: 1; top: 24px; right: var(--gutter); width: 50px; height: 50px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line); color: var(--paper); display: grid; place-items: center; cursor: pointer; }
 .menu-links { display: flex; flex-direction: column; gap: 4px; perspective: 800px; }
 .menu-link { display: flex; align-items: baseline; gap: 16px; font-size: clamp(2.4rem, 11vw, 4.5rem); color: var(--muted); transition: color 0.3s; }
 .menu-link.is-active, .menu-link:hover { color: var(--paper); }
@@ -646,7 +646,7 @@ textarea.field { resize: vertical; min-height: 140px; }
 
 /* --------------------------------- Admin shell ----------------------------- */
 .admin-shell { position: relative; z-index: 2; min-height: 100vh; background: transparent; color: var(--paper); font-family: var(--f-body); color-scheme: dark; padding-top: 90px; }
-.admin-shell.admin-modal-root { min-height: 0; padding-top: 0; background: rgba(3, 8, 23, 0.72); backdrop-filter: blur(8px); }
+.admin-shell.admin-modal-root { position: fixed; z-index: 170; min-height: 0; padding-top: 0; background: rgba(3, 8, 23, 0.72); backdrop-filter: blur(8px); }
 .admin-shell .footer { display: none; }
 
 /* -------------------------------- Responsive ------------------------------- */
@@ -784,3 +784,90 @@ body:has(.admin-shell) { background: radial-gradient(ellipse 60% 45% at 75% 0%, 
 .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
 .gallery-more { display: flex; justify-content: center; margin-top: 40px; }
 .gallery-note { text-align: center; color: var(--faint); margin-top: 28px; font-size: 0.95rem; }
+
+/* ------------------------------ Phone adjustments ------------------------------ */
+.menu { overscroll-behavior: contain; }
+@media (max-width: 640px) {
+  /* Keep the poster clear of its close button. */
+  .overlay { padding: 84px 16px 24px; }
+  .overlay-poster img { max-height: calc(100vh - 108px); max-height: calc(100dvh - 108px); }
+
+  /* Admin: let toolbars wrap and long text break instead of running off-screen. */
+  .admin-wrap { padding-left: 8px; padding-right: 8px; }
+  .admin-wrap .p-6 { padding: 16px; }
+  .admin-wrap .justify-between { flex-wrap: wrap; gap: 12px; }
+  .admin-wrap .flex-1 { min-width: 0; }
+  .admin-wrap .justify-between > .flex-1 { flex-basis: 100%; }
+  .admin-wrap h2, .admin-wrap h3, .admin-wrap h4, .admin-wrap p, .admin-wrap a { overflow-wrap: anywhere; }
+}
+/* Touch screens: 16px inputs stop iOS zooming in on focus; links get a comfortable height. */
+@media (pointer: coarse), (max-width: 980px) {
+  .search input { font-size: 16px; }
+  .link-arrow, .footer-grid a:not(.footer-social a), .quick-phones .quick-value, .menu-foot a { min-height: 40px; }
+  .quick-phones .quick-value { display: flex; align-items: center; }
+  .footer-grid ul { gap: 4px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .overlay-poster img { max-width: calc(100vw - 170px); }
+  .menu { padding-top: 28px; }
+  .menu-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; margin-right: 70px; }
+  .menu-link { font-size: 2rem; }
+}
+/* No hover on touch screens, so show photo captions all the time. */
+@media (hover: none), (max-width: 980px) { .masonry-cap { opacity: 1; transform: none; } }
+@media (max-width: 640px) {
+  .ng-meta { flex: 1; min-width: 0; }
+  .ng-count { flex-basis: 100%; }
+}
+@media (max-width: 980px) { .ed-hero { grid-template-columns: minmax(0, 1fr); } }
+.ed-info { min-width: 0; overflow-wrap: anywhere; }
+.ed-gallery-head .muted { white-space: nowrap; }
+
+/* --------------------------------- Photo viewer -------------------------------- */
+.viewer {
+  position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; overflow: hidden;
+  background: rgba(2, 5, 15, 0.97); color: var(--paper); font-family: var(--f-body);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.viewer-bar { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; }
+.viewer-count { font-weight: 600; font-variant-numeric: tabular-nums; }
+.viewer-btn {
+  width: 48px; height: 48px; flex: none; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  color: #fff; background: rgba(20, 30, 58, 0.8); border: 1px solid var(--line-2); touch-action: manipulation; transition: background 0.2s;
+}
+.viewer-btn:active { background: rgba(111, 155, 255, 0.5); }
+@media (hover: hover) { .viewer-btn:hover { background: rgba(111, 155, 255, 0.4); } }
+.viewer button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.viewer-stage { position: relative; flex: 1; min-height: 0; padding: 0 16px 12px; }
+.viewer-stage.has-nav { padding-left: 80px; padding-right: 80px; }
+.viewer-media { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
+/* Absolute + contain: the media can never outgrow the space between the bars. */
+.viewer-media img, .viewer-media iframe, .viewer-media video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; }
+.viewer-media img { pointer-events: none; transition: opacity 0.3s; }
+.viewer-media img.is-loading { opacity: 0; }
+.viewer-prev, .viewer-next { position: absolute; top: 50%; margin-top: -24px; z-index: 2; }
+.viewer-prev { left: 16px; }
+.viewer-next { right: 16px; }
+.viewer-strip { flex: none; overflow-x: auto; padding: 10px 16px 16px; overscroll-behavior: contain; scrollbar-width: none; }
+.viewer-strip::-webkit-scrollbar { display: none; }
+.viewer-thumbs { position: relative; display: flex; gap: 8px; width: max-content; margin: 0 auto; }
+.viewer-thumb { position: relative; flex: none; width: 72px; height: 72px; padding: 0; border: 2px solid transparent; border-radius: 12px; overflow: hidden; background: var(--ink-3); opacity: 0.55; cursor: pointer; transition: opacity 0.2s, border-color 0.2s; }
+.viewer-thumb[aria-current="true"] { opacity: 1; border-color: var(--gold); }
+.viewer-thumb img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.viewer-thumb-play { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.35); }
+/* Upright phones: full-width photo with the buttons in their own row below it, near the thumbs. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .viewer-stage.has-nav { padding: 0 8px 68px; }
+  .viewer-prev, .viewer-next { top: auto; bottom: 8px; margin: 0; }
+  .viewer-prev { left: calc(50% - 64px); }
+  .viewer-next { right: calc(50% - 64px); }
+  .viewer-thumb { width: 60px; height: 60px; }
+}
+/* Sideways phones: every pixel of height goes to the photo. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .viewer-strip { display: none; }
+  .viewer-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 3; pointer-events: none; }
+  .viewer-bar .viewer-btn { pointer-events: auto; }
+  .viewer-stage { padding: 8px 80px; }
+}
+@media (max-width: 640px) { .footer-grid > div:has(.footer-links) { grid-column: 1 / -1; } }

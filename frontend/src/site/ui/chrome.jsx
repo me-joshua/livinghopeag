@@ -5,6 +5,7 @@ import Lenis from 'lenis';
 import { Youtube, Instagram, Mail, Phone, ArrowUpRight, X } from 'lucide-react';
 import { CHURCH, NAV } from '../content';
 import { GATHERINGS } from '../lib/time';
+import { useBackToClose } from '../lib/useBackToClose';
 import { Magnetic } from './motion';
 
 const EASE = [0.16, 1, 0.3, 1];
@@ -94,6 +95,7 @@ export const Nav = () => {
   }, []);
   useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => { lockScroll(open); return () => lockScroll(false); }, [open]);
+  useBackToClose(open, () => setOpen(false));
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => e.key === 'Escape' && setOpen(false);
@@ -140,6 +142,7 @@ export const Nav = () => {
             role="dialog"
             aria-modal="true"
             aria-label="Site menu"
+            data-lenis-prevent
           >
             <button type="button" className="menu-close" onClick={() => setOpen(false)} aria-label="Close menu"><X /></button>
             <nav className="menu-links">
@@ -150,7 +153,7 @@ export const Nav = () => {
                   animate={{ y: 0, opacity: 1, rotateX: 0 }}
                   transition={{ duration: 0.8, ease: EASE, delay: 0.2 + i * 0.05 }}
                 >
-                  <Link to={item.to} className={`menu-link ${isActive(item.to) ? 'is-active' : ''}`}>
+                  <Link to={item.to} replace onClick={() => setOpen(false)} className={`menu-link ${isActive(item.to) ? 'is-active' : ''}`}>
                     <span className="menu-index">{String(i + 1).padStart(2, '0')}</span>
                     {item.label}
                   </Link>
@@ -248,6 +251,7 @@ export const PosterOverlay = ({ open, data, loading, onLoaded, onClose }) => {
     window.addEventListener('keydown', onKey);
     return () => { lockScroll(false); window.removeEventListener('keydown', onKey); };
   }, [open, onClose]);
+  useBackToClose(open, onClose);
   return (
     <AnimatePresence>
       {open && (
