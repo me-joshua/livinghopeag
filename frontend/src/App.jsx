@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import './App.css';
@@ -14,7 +14,7 @@ import { API_BASE_URL } from './lib/api';
 import { useFeedback } from './site/ui/feedback';
 import SceneLayer from './site/three/SceneLayer';
 import { Nav, Footer, Loader, SmoothScroll, PosterOverlay, scrollToTop } from './site/ui/chrome';
-import { Button } from './site/ui/motion';
+import { Button, Loading } from './site/ui/motion';
 import HomePage from './site/pages/Home';
 import KnowGodPage from './site/pages/KnowGod';
 import MediaPage from './site/pages/Media';
@@ -25,6 +25,7 @@ import AboutPage from './site/pages/About';
 import GivePage from './site/pages/Give';
 import ContactPage from './site/pages/Contact';
 import AnnouncementsPage from './site/pages/Announcements';
+import { DAVID } from './site/learn/stories';
 
 import { 
   BookOpen, 
@@ -44,6 +45,11 @@ import {
   Eye,
 } from 'lucide-react';
 
+
+// Story artwork is only downloaded when someone opens Learn Bible.
+const LearnPage = lazy(() => import('./site/pages/Learn'));
+const StoryPage = lazy(() => import('./site/pages/Story'));
+const storyFallback = <div className="page-hero container"><Loading label="Opening the story" /></div>;
 
 // Main component that will contain all the routing logic
 const AppContent = () => {
@@ -3411,6 +3417,8 @@ Living Hope AG Team`;
               <Route path="/" element={homeElement} />
               <Route path="/home" element={homeElement} />
               <Route path="/knowgod" element={<KnowGodPage />} />
+              <Route path="/learn" element={<Suspense fallback={storyFallback}><LearnPage /></Suspense>} />
+              <Route path={`/learn/${DAVID.slug}`} element={<Suspense fallback={storyFallback}><StoryPage story={DAVID} /></Suspense>} />
               <Route path="/media" element={<MediaPage sermons={sermons} loading={isMediaLoading} />} />
               <Route path="/announcements" element={<AnnouncementsPage announcements={announcements} loading={isAnnouncementsLoading} onPoster={openPosterOverlay} />} />
               <Route path="/events" element={<EventsPage events={events} loading={isEventsLoading} />} />

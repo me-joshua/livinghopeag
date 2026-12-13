@@ -17,6 +17,7 @@ export const CHURCH = {
 export const NAV = [
   { to: '/', label: 'Home' },
   { to: '/knowgod', label: 'Know God' },
+  { to: '/learn', label: 'Learn Bible' },
   { to: '/media', label: 'Media' },
   { to: '/events', label: 'Events' },
   { to: '/gallery', label: 'Gallery' },
