@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import Lenis from 'lenis';
-import { Youtube, Instagram, Mail, Phone, ArrowUpRight, X } from 'lucide-react';
+import { BookOpen, Youtube, Instagram, Mail, Phone, ArrowUpRight, X } from 'lucide-react';
 import { CHURCH, NAV } from '../content';
 import { GATHERINGS } from '../lib/time';
 import { useBackToClose } from '../lib/useBackToClose';
@@ -115,9 +115,9 @@ export const Nav = () => {
         </Link>
         <nav className="nav-links" aria-label="Primary">
           {NAV.filter((n) => n.to !== '/').map((item) => (
-            <NavLink key={item.to} to={item.to} className={`nav-link ${isActive(item.to) ? 'is-active' : ''}`}>
+            <NavLink key={item.to} to={item.to} className={`nav-link ${item.highlight ? 'is-highlight' : ''} ${isActive(item.to) ? 'is-active' : ''}`}>
               {isActive(item.to) && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
-              <span className="relative">{item.label}</span>
+              <span className="relative">{item.highlight && <BookOpen size={15} aria-hidden="true" />}{item.label}</span>
             </NavLink>
           ))}
         </nav>
@@ -156,6 +156,7 @@ export const Nav = () => {
                   <Link to={item.to} replace onClick={() => setOpen(false)} className={`menu-link ${isActive(item.to) ? 'is-active' : ''}`}>
                     <span className="menu-index">{String(i + 1).padStart(2, '0')}</span>
                     {item.label}
+                    {item.highlight && <span className="menu-tag" aria-hidden="true"><BookOpen size={18} /></span>}
                   </Link>
                 </motion.div>
               ))}
