@@ -26,6 +26,7 @@ import GivePage from './site/pages/Give';
 import ContactPage from './site/pages/Contact';
 import AnnouncementsPage from './site/pages/Announcements';
 import { STORIES } from './site/learn/stories';
+import { PAGES, applyPageMeta } from './site/seo';
 
 import { 
   BookOpen, 
@@ -83,6 +84,12 @@ const AppContent = () => {
   const location = useLocation();
   const isAboutActive = location.pathname === '/about' || location.pathname.startsWith('/about/');
   
+  // Event pages set their own title once the event has loaded
+  useEffect(() => {
+    const page = PAGES.find((p) => p.path === location.pathname);
+    if (page) applyPageMeta(page);
+  }, [location.pathname]);
+
   // Strip tracking parameters from URL
   useEffect(() => {
     try {

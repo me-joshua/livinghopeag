@@ -175,6 +175,10 @@ Deploy two Vercel projects from this repository:
 
 Pushing to `main` triggers a redeploy of both. Deploy the backend and frontend together when a change touches both.
 
+### Search engines
+
+The frontend build writes one HTML file per public page, plus `404.html`, `sitemap.xml` and `robots.txt`. When you add a page, also add its title and description to `PAGES` in `frontend/src/site/seo.js`, or direct visits to it will return 404. Bible stories are added automatically.
+
 ## Security notes
 
 - Admin sign-in is rate-limited and returns the same error for unknown, wrong-password and disabled accounts.

@@ -7,6 +7,7 @@ import { extractDriveFolderId } from '../lib/drive';
 import { downloadIcs, formatDay, isUpcomingDay } from '../lib/time';
 import { Eyebrow, Reveal, Loading, Empty, Button, SplitText } from '../ui/motion';
 import { EventCover, categoryLabel } from '../ui/blocks';
+import { applyPageMeta } from '../seo';
 
 const EASE = [0.16, 1, 0.3, 1];
 
@@ -57,6 +58,15 @@ export default function EventDetail({ apiBase }) {
     })();
     return () => { cancelled = true; };
   }, [apiBase, eventId]);
+
+  useEffect(() => {
+    if (!ev) return;
+    applyPageMeta({
+      path: `/events/${eventId}`,
+      title: `${ev.title} | Living Hope AG Oman`,
+      description: ev.description?.slice(0, 160) || `${ev.title}, an event at Living Hope Assemblies of God, Oman.`,
+    });
+  }, [ev, eventId]);
 
   useEffect(() => {
     if (!ev?.gallery_folder_url) return undefined;
