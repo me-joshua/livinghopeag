@@ -5,7 +5,7 @@
 .learn-cover svg { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform 1.2s var(--ease); }
 .learn-card:hover .learn-cover svg { transform: scale(1.04); }
 .learn-info { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 18px; padding: clamp(24px, 3.4vw, 48px); }
-.learn-title { font: 700 clamp(1.9rem, 3.2vw, 3rem)/1.02 var(--f-display); letter-spacing: -0.03em; }
+.learn-title { font: 700 clamp(1.767rem, 2.976vw, 2.79rem)/1.02 var(--f-display); letter-spacing: -0.03em; }
 .learn-blurb { color: var(--muted); max-width: 44ch; }
 .learn-go { display: inline-flex; align-items: center; gap: 10px; margin-top: 6px; padding: 14px 22px; border-radius: 999px; font-weight: 600; color: #fff; background: var(--red); transition: background 0.3s; }
 .learn-card:hover .learn-go { background: #c81c25; }
@@ -15,7 +15,7 @@
 /* ------------------------------- Story player ----------------------------- */
 .sl-top { padding-top: 104px; }
 .sl-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
-.sl-head h1 { margin: 0; font: 700 clamp(1.25rem, 2.4vw, 1.9rem)/1.1 var(--f-display); letter-spacing: -0.025em; text-align: right; }
+.sl-head h1 { margin: 0; font: 700 clamp(1.163rem, 2.232vw, 1.767rem)/1.1 var(--f-display); letter-spacing: -0.025em; text-align: right; }
 .sl-player { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; max-width: calc((100svh - 200px) * 1.6 + 380px); margin: 0 auto; }
 .sl-stage { --mx: 0; --my: 0; position: relative; aspect-ratio: 16 / 10; border-radius: var(--radius-lg); overflow: hidden; background: var(--ink-2); isolation: isolate; touch-action: pan-y; }
 .sl-scene, .sl-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -30,11 +30,11 @@
 .sl-action {
   position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 2; white-space: nowrap;
   min-height: 56px; padding: 0 30px; border: 0; border-radius: 999px; cursor: pointer;
-  font: 700 1.05rem/1 var(--f-body); color: #fff; background: var(--red); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  font: 700 0.977rem/1 var(--f-body); color: #fff; background: var(--red); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
   animation: sl-nudge 1.8s var(--ease) infinite;
 }
 .sl-action:hover { background: #c81c25; }
-.sl-hint, .sl-read { position: absolute; top: 18px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; font-weight: 600; font-size: 0.92rem; color: #fff; background: rgba(3, 8, 23, 0.72); white-space: nowrap; }
+.sl-hint, .sl-read { position: absolute; top: 18px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; font-weight: 600; font-size: 0.856rem; color: #fff; background: rgba(3, 8, 23, 0.72); white-space: nowrap; }
 .sl-hint { left: 18px; pointer-events: none; }
 .sl-read { right: 18px; border: 0; font-family: var(--f-body); cursor: pointer; transition: background 0.3s; }
 .sl-read:hover { background: rgba(3, 8, 23, 0.92); }
@@ -46,36 +46,36 @@
 .sl-dots button::before { content: ''; display: block; height: 4px; border-radius: 4px; background: var(--line-2); transition: background 0.4s; }
 .sl-dots button.is-on::before { background: var(--gold); }
 .sl-copy { flex: 1; padding: 18px 0; }
-.sl-ref { color: var(--gold-2); font-size: 0.875rem; font-weight: 600; }
-.sl-copy h2 { margin: 8px 0 12px; font: 700 clamp(1.5rem, 2vw, 1.9rem)/1.1 var(--f-display); letter-spacing: -0.025em; text-wrap: balance; }
-.sl-copy p { margin: 0; font-size: 1.08rem; line-height: 1.6; color: rgba(236, 241, 252, 0.9); }
-.sl-copy blockquote { margin: 16px 0 0; font: italic 400 1.3rem/1.35 var(--f-serif); color: var(--gold-2); }
-.sl-copy cite { display: block; margin-top: 6px; font: normal 500 0.82rem/1.4 var(--f-body); color: var(--muted); }
+.sl-ref { color: var(--gold-2); font-size: 0.814rem; font-weight: 600; }
+.sl-copy h2 { margin: 8px 0 12px; font: 700 clamp(1.395rem, 1.86vw, 1.767rem)/1.1 var(--f-display); letter-spacing: -0.025em; text-wrap: balance; }
+.sl-copy p { margin: 0; font-size: 1.004rem; line-height: 1.6; color: rgba(236, 241, 252, 0.9); }
+.sl-copy blockquote { margin: 16px 0 0; font: italic 400 1.209rem/1.35 var(--f-serif); color: var(--gold-2); }
+.sl-copy cite { display: block; margin-top: 6px; font: normal 500 0.8rem/1.4 var(--f-body); color: var(--muted); }
 .sl-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .sl-round { display: grid; place-items: center; width: 50px; height: 50px; flex: none; border-radius: 50%; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.06); color: var(--paper); cursor: pointer; transition: background 0.3s, opacity 0.3s; }
 .sl-round:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
 .sl-round:disabled { opacity: 0.35; cursor: default; }
-.sl-next { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--paper); color: var(--ink); font: 700 1rem/1 var(--f-body); white-space: nowrap; cursor: pointer; transition: background 0.3s; }
+.sl-next { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--paper); color: var(--ink); font: 700 0.93rem/1 var(--f-body); white-space: nowrap; cursor: pointer; transition: background 0.3s; }
 .sl-next:hover { background: var(--gold-2); }
 
 /* ----------------------------- Lesson and quiz ---------------------------- */
 .sl-after { padding-top: clamp(80px, 10vw, 140px); }
 .lesson-list { margin-top: 36px; border-top: 1px solid var(--line); }
 .lesson { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 40px; padding: 28px 0; border-bottom: 1px solid var(--line); }
-.lesson h3, .quiz-badge h3 { margin: 0; font: 700 clamp(1.3rem, 2vw, 1.7rem)/1.15 var(--f-display); letter-spacing: -0.02em; text-wrap: balance; }
-.lesson p, .quiz-badge p { margin: 0; color: var(--muted); font-size: 1.08rem; max-width: 52ch; }
-.quiz-head h2 { margin: 14px 0 0; font: 700 clamp(1.8rem, 3.6vw, 3rem)/1.05 var(--f-display); letter-spacing: -0.03em; }
+.lesson h3, .quiz-badge h3 { margin: 0; font: 700 clamp(1.209rem, 1.86vw, 1.581rem)/1.15 var(--f-display); letter-spacing: -0.02em; text-wrap: balance; }
+.lesson p, .quiz-badge p { margin: 0; color: var(--muted); font-size: 1.004rem; max-width: 52ch; }
+.quiz-head h2 { margin: 14px 0 0; font: 700 clamp(1.674rem, 3.348vw, 2.79rem)/1.05 var(--f-display); letter-spacing: -0.03em; }
 .quiz-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 32px 0 18px; }
 .quiz-grid > div { display: grid; }
 .quiz-card { margin: 0; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 10px; }
-.quiz-card legend { float: left; padding: 0; margin-bottom: 10px; min-height: 3.9em; font-weight: 600; font-size: 1.12rem; line-height: 1.35; }
-.quiz-option { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.04); color: var(--paper); font: 600 1rem/1.2 var(--f-body); text-align: left; cursor: pointer; transition: background 0.25s, border-color 0.25s, opacity 0.25s; }
+.quiz-card legend { float: left; padding: 0; margin-bottom: 10px; min-height: 3.9em; font-weight: 600; font-size: 1.042rem; line-height: 1.35; }
+.quiz-option { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.04); color: var(--paper); font: 600 0.93rem/1.2 var(--f-body); text-align: left; cursor: pointer; transition: background 0.25s, border-color 0.25s, opacity 0.25s; }
 .quiz-option:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
 .quiz-option:disabled { cursor: default; }
 .quiz-option.is-right { background: #14663f; border-color: #35b878; }
 .quiz-option.is-wrong { background: #7a1c26; border-color: #e0525c; }
 .quiz-option.is-dim { opacity: 0.5; }
-.quiz-note { margin: 4px 0 0; min-height: 3.2em; font-size: 0.95rem; color: var(--muted); }
+.quiz-note { margin: 4px 0 0; min-height: 3.2em; font-size: 0.883rem; color: var(--muted); }
 .quiz-note strong { color: var(--paper); }
 .quiz-badge { display: flex; align-items: center; gap: 20px; padding: 22px 26px; margin-bottom: 18px; }
 .quiz-badge > div { flex: 1; }
@@ -142,9 +142,9 @@
   /* Next sits right under the picture, so it never moves or drops off the screen. */
   .sl-controls { order: 1; }
   .sl-copy { order: 2; padding: 16px 0 0; min-height: 236px; }
-  .sl-copy p { font-size: 1.02rem; line-height: 1.5; }
-  .sl-action { bottom: 12px; min-height: 48px; padding: 0 22px; font-size: 1rem; }
-  .sl-hint, .sl-read { top: 12px; font-size: 0.85rem; padding: 0 13px; }
+  .sl-copy p { font-size: 0.949rem; line-height: 1.5; }
+  .sl-action { bottom: 12px; min-height: 48px; padding: 0 22px; font-size: 0.93rem; }
+  .sl-hint, .sl-read { top: 12px; font-size: 0.8rem; padding: 0 13px; }
   .sl-hint { left: 12px; }
   .sl-read { right: 12px; }
   .lesson { grid-template-columns: minmax(0, 1fr); }
