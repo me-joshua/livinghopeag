@@ -142,7 +142,83 @@ export const NOAH = {
   ],
 };
 
-export const STORIES = [DAVID, NOAH];
+export const DANIEL = {
+  slug: 'daniel-and-the-lions',
+  title: 'Daniel and the Lions',
+  ref: 'Daniel 6',
+  blurb: 'A man who prayed every day, a trap set by jealous men, and a den full of hungry lions. Pray with Daniel, see what God does in the dark, and pull him out safe.',
+  scenes: [
+    {
+      art: 'Palace', ref: 'Daniel 6:1–3', title: 'The king’s best helper',
+      text: 'King Darius chose 120 princes to help him rule, and three leaders over them. Daniel was one of the three. He did his work so well that the king planned to put him over the whole kingdom.',
+      label: 'King Darius in a golden palace, with Daniel in a red robe standing before him.',
+    },
+    {
+      art: 'Trap', ref: 'Daniel 6:4–9', title: 'A trap for Daniel',
+      text: 'The other leaders were jealous. They looked for something wrong in Daniel, but found nothing. So they tricked the king into a new law: for thirty days, no one may pray to anyone except the king.',
+      label: 'Jealous leaders whisper by torchlight while the king seals the new law.',
+    },
+    {
+      art: 'Window', ref: 'Daniel 6:10', title: 'Daniel kept praying',
+      text: 'Daniel knew about the new law. But he went home to his room, where the windows were open towards Jerusalem. He knelt down to pray, just as he always had.',
+      hint: 'Tap the sun', count: 3,
+      after: 'Three times that day, Daniel prayed and gave thanks to God. He would not stop talking to God, not even for a king.',
+      verse: 'He kneeled upon his knees three times a day, and prayed, and gave thanks before his God, as he did aforetime.',
+      verseRef: 'Daniel 6:10, KJV',
+      label: 'Daniel kneeling at an open window, praying, as the sun moves across the sky.',
+    },
+    {
+      art: 'Caught', ref: 'Daniel 6:11–15', title: 'The king was trapped',
+      text: 'The jealous men found Daniel praying, and they ran to tell the king. The king was very upset. He tried until sunset to save Daniel, but his own law could not be changed.',
+      label: 'At sunset the king holds his head in his hands while the men show him the law.',
+    },
+    {
+      art: 'Sealed', ref: 'Daniel 6:16–17', title: 'Into the lions’ den',
+      text: 'So Daniel was thrown into the den of lions. A great stone was laid over the opening, and the king sealed it with his own ring. Now no one could get Daniel out.',
+      verse: 'Thy God whom thou servest continually, he will deliver thee.',
+      verseRef: 'Daniel 6:16, KJV',
+      label: 'A cut-away view of the lions’ den at night: Daniel below, and the king beside the sealed stone above.',
+    },
+    {
+      art: 'Lions', ref: 'Daniel 6:18–22', title: 'God shut the lions’ mouths',
+      text: 'That night the king could not eat or sleep. Down in the dark den, Daniel was alone with the hungry lions. Or was he?',
+      hint: 'Tap the lions', count: 4,
+      after: 'God sent His angel and shut the lions’ mouths. All night long, they did not hurt Daniel at all.',
+      label: 'Inside the dark den, Daniel stands calmly among four roaring lions.',
+    },
+    {
+      art: 'Morning', ref: 'Daniel 6:19–23', title: 'Alive!',
+      text: 'Very early in the morning, the king hurried to the den. “Daniel, has your God been able to save you?” he called. And from down in the den, Daniel answered!',
+      verse: 'My God hath sent his angel, and hath shut the lions’ mouths, that they have not hurt me.',
+      verseRef: 'Daniel 6:22, KJV',
+      action: 'Pull up the rope',
+      after: 'The king was so glad! Daniel was lifted out of the den, and he was not hurt at all, because he believed in his God.',
+      label: 'At sunrise the king stands by the open den while men pull Daniel up on a rope, with the lions asleep below.',
+    },
+    {
+      art: 'Decree', ref: 'Daniel 6:25–28', title: 'The living God',
+      text: 'King Darius wrote to every nation in his kingdom. He told them all to honour the God of Daniel, because He is the living God who saves. And Daniel did well while Darius was king, and under the next king, Cyrus, too.',
+      verse: 'He delivereth and rescueth, and he worketh signs and wonders in heaven and in earth.',
+      verseRef: 'Daniel 6:27, KJV',
+      label: 'Daniel and the king stand together on the palace steps at sunrise, while messengers run out with scrolls and the people cheer.',
+    },
+  ],
+  read: { label: 'Read Daniel 6', href: 'https://www.bible.com/bible/111/DAN.6.NIV' },
+  lessonHead: ['Faithful', 'every day'],
+  cheer: 'Lion-hearted faith!',
+  lessons: [
+    { title: 'Keep talking to God', body: 'Daniel prayed every day, when things were easy and when they were hard. Prayer is how we stay close to God.' },
+    { title: 'Do what is right, even when it costs you', body: 'Daniel knew the law, and he knew about the lions. He still chose to obey God first, and he did it calmly and kindly.' },
+    { title: 'God is with you in the dark', body: 'Daniel was not alone in the lions’ den. Whatever you are facing, God sees you, and He is able to save.' },
+  ],
+  quiz: [
+    { q: 'How many times a day did Daniel pray?', options: ['Once', 'Three times', 'Seven times'], answer: 1, note: 'He knelt and prayed three times a day, just as he always had (6:10).' },
+    { q: 'For how long did the new law last?', options: ['Thirty days', 'Forty days', 'Seven days'], answer: 0, note: 'For thirty days, no one could pray to anyone except the king (6:7).' },
+    { q: 'Who shut the lions’ mouths?', options: ['King Darius', 'God’s angel', 'Daniel'], answer: 1, note: '“My God hath sent his angel, and hath shut the lions’ mouths” (6:22).' },
+  ],
+};
+
+export const STORIES = [DAVID, NOAH, DANIEL];
 
 const KEY = 'lhag-stories-done';
 export const doneStories = () => {

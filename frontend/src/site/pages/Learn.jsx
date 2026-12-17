@@ -5,10 +5,11 @@ import { PageHero, Reveal, Tilt } from '../ui/motion';
 import { STORIES, doneStories } from '../learn/stories';
 import { FaceOffArt } from '../learn/DavidGoliath';
 import { FloodArt } from '../learn/NoahsArk';
+import { LionsCover } from '../learn/Daniel';
 import { H, W } from '../learn/art';
 import '../learn/learn.css';
 
-const COVERS = { 'david-and-goliath': FaceOffArt, 'noahs-ark': FloodArt };
+const COVERS = { 'david-and-goliath': FaceOffArt, 'noahs-ark': FloodArt, 'daniel-and-the-lions': LionsCover };
 
 export default function Learn() {
   const [done] = useState(doneStories);

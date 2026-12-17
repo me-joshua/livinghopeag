@@ -2,7 +2,7 @@
 
 How to make the next Learn Bible story look, sound and work like **David and Goliath**.
 Use that story as the reference: `DavidGoliath.jsx` (scenes), `art.jsx` (characters), `stories.js` (words).
-`NoahsArk.jsx` is a second example, with eight scenes.
+`NoahsArk.jsx` and `Daniel.jsx` are two more examples, with eight scenes each.
 
 ## 1. The idea
 
@@ -14,6 +14,7 @@ Use that story as the reference: `DavidGoliath.jsx` (scenes), `art.jsx` (charact
 ## 2. Rules we do not break
 
 - **Never picture Jesus.** In New Testament stories show Him through light, the cross, the empty tomb, or the people around Him.
+- **God and His angels are shown as light** (`Beam`, `Glow`), never as a figure. Daniel's angel is a beam of light in the den.
 - **The Bible leads.** Check every detail against the passage (numbers, order, who said what). Do not invent events. Goliath falls *face down* because 1 Samuel 17:49 says so.
 - **No blood or gore.** Leave out violent details that the story does not need.
 - **Quotes are exact.** KJV, labelled "KJV", with `…` where words are left out. Anything in our own words must not look like a Bible quote.
@@ -58,7 +59,8 @@ Canvas is `1600 x 900` (`W`, `H`).
 
 Ready-made pieces in `art.jsx`:
 `Sky` `Stars` `Glow` `Paper` `Layer` `At` `Tent` `Soldier` `Sheep` `Birds` `Staff` `David` `Saul` `Goliath`
-`Person` (anyone in Bible-time clothes) `Noah` `Ark` `Altar` `Beam` (light from heaven) `Cloud` `Rain` `Wave` `Elephant` `Giraffe` `Lion` `Tortoise` `Dove`
+`Person` (anyone in Bible-time clothes) `Noah` `Ark` `Altar` `Beam` (light from heaven) `Cloud` `Rain` `Wave` `Elephant` `Giraffe` `Lion` (`roar` opens its mouth) `LionRest` `Tortoise` `Dove`
+`Daniel` (`kneel` to pray) `Darius` (a king) `Scroll`
 
 Depth: `<Layer depth={n}>` runs from about 4 (far mountains) to 34 (closest foreground).
 
@@ -80,7 +82,7 @@ Depth: `<Layer depth={n}>` runs from about 4 (far mountains) to 34 (closest fore
 
 - **Entrance:** GSAP in `useScene`, finished in about 2 to 3 seconds. Ground first, then buildings, then people.
 - **Feel:** `back.out` for things popping up, `bounce.out` for things landing, `power3` for big movements. Use `shake()` only for something heavy.
-- **Always alive:** small CSS loops from `learn.css`: `sl-breathe`, `sl-graze`, `sl-flag`, `sl-flicker`, `sl-flow`, `sl-cheer`, `sl-drift`, `sl-rock`, `sl-rain`.
+- **Always alive:** small CSS loops from `learn.css`: `sl-breathe`, `sl-graze`, `sl-flag`, `sl-flicker`, `sl-flow`, `sl-cheer`, `sl-drift`, `sl-rock`, `sl-rain`, `sl-pace`.
 - **Tap scenes:** run the animation when `phase === 'acting'`, then call `onDone()` at the end. Keep it under about 4 seconds.
 
 Mistakes already made once:
@@ -113,7 +115,7 @@ Mistakes already made once:
 
    Also fill in `read` (Bible link and label), `lessonHead` (heading above the lessons) and `cheer` (shown for a perfect quiz score).
 
-2. **Scenes:** make a new file, such as `NoahsArk.jsx`, with one exported component for each `art` name. Each receives `label`, `phase`, `onDone` and `onProgress`. The shared helpers (`useScene`, `Frame`, `shake`) are in `stage.jsx`.
+2. **Scenes:** make a new file, such as `NoahsArk.jsx`, with one exported component for each `art` name. Each receives `label`, `phase`, `onDone` and `onProgress`. The shared helpers (`useScene`, `Frame`, `shake`, and `usePicks` and `tapProps` for things to tap) are in `stage.jsx`.
 3. **Characters:** add new people and animals to `art.jsx`.
 4. **Player:** add the scene file to `ART` in `pages/Story.jsx`, under the story's `slug`.
 5. **Cover:** add the story to `COVERS` in `pages/Learn.jsx`. Use a still of the big moment.
@@ -135,4 +137,4 @@ The page address `/learn/<slug>` is made automatically from `STORIES`.
 
 ## 9. Ideas for next
 
-Creation, the Red Sea, Daniel and the lions, Jonah.
+Creation, the Red Sea, Jonah, the fiery furnace.

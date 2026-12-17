@@ -382,7 +382,8 @@ export const Giraffe = () => (
   </g>
 );
 
-export const Lion = ({ mane = true }) => (
+/** A standing lion. `roar` opens its mouth. */
+export const Lion = ({ mane = true, roar = false }) => (
   <g>
     <path d="M-46-50 C-72-56-74-80-66-92" stroke="#d99a4a" strokeWidth="6" fill="none" strokeLinecap="round" /><circle cx="-65" cy="-94" r="8" fill="#8a4b2d" />
     <path d="M-30-30 V-4 M20-30 V-4" stroke="#b97c36" strokeWidth="13" strokeLinecap="round" />
@@ -391,9 +392,108 @@ export const Lion = ({ mane = true }) => (
     {mane && <path d="M40-112 C60-116 74-104 76-90 C84-74 74-56 60-50 C44-40 22-46 14-60 C6-76 10-92 20-102 C26-110 34-112 40-112Z" fill="#9c4f24" />}
     <circle cx="30" cy="-98" r="7" fill="#c98a35" /><circle cx="55" cy="-101" r="7" fill="#c98a35" />
     <circle cx="45" cy="-80" r="23" fill="#e9b565" />
-    <ellipse cx="54" cy="-71" rx="12" ry="9" fill="#f7dcab" /><path d="M50-78 H62 L56-71Z" fill="#5b2a1a" />
+    <ellipse cx="54" cy="-71" rx="12" ry="9" fill="#f7dcab" />
+    {roar && (
+      <g>
+        <path d="M42-70 Q56-63 70-70 C68-49 46-48 42-70Z" fill="#5b1a1a" />
+        <path d="M46-68 L49-61 L52-67Z M60-67 L63-61 L66-68Z" fill="#fff" />
+        <path d="M37-92 L47-88 M55-88 L65-92" stroke="#5b2a1a" strokeWidth="3.5" strokeLinecap="round" />
+      </g>
+    )}
+    <path d="M50-78 H62 L56-71Z" fill="#5b2a1a" />
     <circle cx="43" cy="-85" r="2.8" fill="#1a0f0c" /><circle cx="60" cy="-85" r="2.6" fill="#1a0f0c" />
   </g>
+);
+
+/** A lion lying down, head on its paws, eyes shut. */
+export const LionRest = ({ mane = true }) => (
+  <g>
+    <path d="M-52-10 C-84-8-92 0-74 0" stroke="#d99a4a" strokeWidth="6" fill="none" strokeLinecap="round" /><circle cx="-76" cy="-2" r="8" fill="#8a4b2d" />
+    <path d="M-62 0 C-68-34-38-50 0-48 C36-48 52-30 54 0Z" fill="#e0a552" />
+    <path d="M-58 0 C-62-28-32-36-18-20 C-12-10-18 0-24 0Z" fill="#c98a35" />
+    <path d="M26-14 H92 Q100-14 100-7 Q100 0 92 0 H26Z" fill="#e9b565" /><path d="M80-14 V0 M88-14 V0" stroke="#c98a35" strokeWidth="2.4" />
+    {mane && <path d="M68-90 C96-92 110-68 108-46 C106-22 90-12 68-12 C44-12 30-26 30-48 C30-70 44-88 68-90Z" fill="#9c4f24" />}
+    <circle cx="53" cy="-68" r="7" fill="#c98a35" /><circle cx="81" cy="-70" r="7" fill="#c98a35" />
+    <circle cx="68" cy="-48" r="23" fill="#e9b565" />
+    <ellipse cx="78" cy="-38" rx="12" ry="9" fill="#f7dcab" /><path d="M74-45 H86 L80-38Z" fill="#5b2a1a" />
+    <path d="M59-53 q5 5 10 0 M74-54 q5 5 10 0" stroke="#1a0f0c" strokeWidth="2.8" fill="none" strokeLinecap="round" />
+  </g>
+);
+
+/* ---------------------------------- Daniel --------------------------------- */
+
+const GREY = '#d3cdc3';
+const SCARLET = '#b8323a';
+const SCARLET_D = '#8a2230';
+
+/** Daniel's body above the waist. `long` lets the robe fall to the ground. */
+const DanielTop = ({ back, front, backItem, frontItem, long }) => (
+  <g>
+    <Arm x={18} y={-141} angle={front} sleeve={SCARLET_D} skin={SKIN_D}>{frontItem}</Arm>
+    {long
+      ? <path d="M-28-150 Q0-163 28-150 C33-110 40-50 43-9 Q0 3-43-9 C-40-50-33-110-28-150Z" fill={SCARLET} />
+      : <path d="M-28-150 Q0-163 28-150 C31-128 33-108 35-84 Q0-74-35-84 C-33-108-31-128-28-150Z" fill={SCARLET} />}
+    {long
+      ? <path d="M6-156 Q18-155 28-150 C33-110 40-50 43-9 Q30-4 16-3 C21-60 18-112 6-156Z" fill={SCARLET_D} opacity="0.75" />
+      : <path d="M6-156 Q18-155 28-150 C31-128 33-108 35-84 Q26-78 16-77 C19-110 16-130 6-156Z" fill={SCARLET_D} opacity="0.75" />}
+    <path d="M-34-104 Q0-95 34-104 L35-91 Q0-82-35-91Z" fill="#efe1c2" />
+    <path d="M-14-152 Q2-118 20-152" stroke="#f0c25c" strokeWidth="4" fill="none" /><circle cx="3" cy="-133" r="7" fill="#f0c25c" />
+    <path d="M-8-166 H10 V-148 H-8Z" fill={SKIN_D} />
+    <circle cx="2" cy="-186" r="27" fill={SKIN} />
+    <path d="M-27-172 C-38-208-16-226 4-221 C24-224 37-208 30-193 C20-204 8-205-4-201 C-10-193-11-182-14-170 C-19-164-26-166-27-172Z" fill={GREY} />
+    <path d="M-14-178 C-16-152-2-140 13-140 C27-143 32-160 29-178 C23-170 13-170 7-170 C-1-170-9-172-14-178Z" fill={GREY} />
+    <ellipse cx="-11" cy="-185" rx="5" ry="7" fill={SKIN_D} />
+    <circle cx="11" cy="-187" r="3.1" fill="#1a0f0c" /><circle cx="22" cy="-187" r="2.8" fill="#1a0f0c" />
+    <path d="M6-196 L14-197 M19-197 L26-195" stroke={GREY} strokeWidth="4" strokeLinecap="round" />
+    <path d="M10-163 Q17-157 23-164" stroke="#7c3a2a" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+    <Arm x={-20} y={-141} angle={back} sleeve={SCARLET}>{backItem}</Arm>
+  </g>
+);
+
+/** Daniel, now an old man: grey hair and beard, scarlet robe and the gold chain of Daniel 5:29.
+    `kneel` puts him on his knees to pray. Arm angles work like David's. */
+export const Daniel = ({ back = 14, front = -18, backItem, frontItem, kneel = false }) => (kneel ? (
+  <g>
+    <path d="M-72-1 Q-66-12-52-12 L-48 1Z" fill="#5b3522" />
+    <path d="M-38-46 Q0-56 38-46 C62-46 80-34 84-16 C86-5 80 1 72 1 H-54 C-64 1-66-12-60-24 C-54-36-46-46-38-46Z" fill={SCARLET} />
+    <path d="M30-46 C62-44 80-34 84-16 C86-5 80 1 72 1 H36 C50-14 46-34 30-46Z" fill={SCARLET_D} opacity="0.6" />
+    <g transform="translate(0 58)"><DanielTop back={back} front={front} backItem={backItem} frontItem={frontItem} /></g>
+  </g>
+) : (
+  <g>
+    <path d="M-24-9 H0 Q4 1-2 1 H-24Z M6-9 H28 Q35 1 28 1 H6Z" fill="#5b3522" />
+    <DanielTop long back={back} front={front} backItem={backItem} frontItem={frontItem} />
+  </g>
+));
+
+/** King Darius the Mede: blue and gold robe, tall crown, long curled beard. */
+export const Darius = ({ back = 14, front = -18, backItem, frontItem }) => (
+  <g>
+    <Arm x={18} y={-141} angle={front} sleeve="#22397a" skin={SKIN_D}>{frontItem}</Arm>
+    <path d="M-24-9 H0 Q4 1-2 1 H-24Z M6-9 H28 Q35 1 28 1 H6Z" fill="#3d2318" />
+    <path d="M-30-150 Q0-164 30-150 C36-104 44-48 48-6 Q0 6-48-6 C-44-48-36-104-30-150Z" fill="#2f55b0" />
+    <path d="M6-157 Q20-156 30-150 C36-104 44-48 48-6 Q34 0 18 1 C22-58 18-112 6-157Z" fill="#22397a" opacity="0.75" />
+    <path d="M-5-156 H7 L9 2 H-7Z" fill="#f0c25c" />
+    <path d="M-47-20 Q0-8 47-20 L48-6 Q0 6-48-6Z" fill="#f0c25c" />
+    <path d="M-35-104 Q0-95 35-104 L36-90 Q0-81-36-90Z" fill="#c8453c" />
+    <path d="M-8-166 H10 V-148 H-8Z" fill={SKIN_D} />
+    <path d="M-31-198 C-40-170-35-146-20-138 C-10-148-6-166-4-182Z" fill={HAIR} />
+    <circle cx="2" cy="-186" r="27" fill={SKIN} />
+    <path d="M-16-180 C-18-150-10-124 7-120 C23-120 31-136 31-152 C31-164 31-172 29-180 C23-171 13-171 7-171 C-3-171-11-173-16-180Z" fill={HAIR} />
+    <path d="M-8-150 H24 M-6-136 H22" stroke="#4a3028" strokeWidth="3" />
+    <ellipse cx="-11" cy="-185" rx="5" ry="7" fill={SKIN_D} />
+    <circle cx="11" cy="-189" r="3.1" fill="#1a0f0c" /><circle cx="22" cy="-189" r="2.8" fill="#1a0f0c" />
+    <path d="M6-198 L15-199 M19-199 L27-197" stroke={HAIR} strokeWidth="4" strokeLinecap="round" />
+    <path d="M10-166 Q17-161 23-166" stroke="#d98a62" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+    <path d="M-25-204 L-28-250 L-18-240 L-8-254 L2-240 L12-254 L22-240 L32-250 L29-204 Q2-212-25-204Z" fill="#f0c25c" />
+    <path d="M-26-220 Q2-228 30-220 L30-210 Q2-218-26-210Z" fill="#c2934a" /><circle cx="2" cy="-234" r="5" fill="#c8453c" />
+    <Arm x={-20} y={-141} angle={back} sleeve="#2f55b0">{backItem}</Arm>
+  </g>
+);
+
+/** A rolled scroll, held upright in the hand. */
+export const Scroll = () => (
+  <g><rect x="-9" y="-30" width="18" height="60" rx="7" fill="#f1e3c0" /><rect x="-12" y="-34" width="24" height="9" rx="4" fill="#8a4b2d" /><rect x="-12" y="25" width="24" height="9" rx="4" fill="#8a4b2d" /></g>
 );
 
 export const Tortoise = () => (

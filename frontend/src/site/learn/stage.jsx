@@ -1,4 +1,4 @@
-import React, { useCallback, useLayoutEffect, useRef } from 'react';
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { H, W } from './art';
 
@@ -36,3 +36,27 @@ export const Frame = React.forwardRef(({ label, children }, ref) => (
 
 /** A heavy thud. */
 export const shake = (tl, at, amount = 12) => tl.fromTo('.sl-cam', { y: amount }, { y: 0, duration: 0.7, ease: 'elastic.out(1.4, 0.2)' }, at);
+
+/** Several things to tap, each only once. */
+export const usePicks = (onProgress) => {
+  const [picked, setPicked] = useState([]);
+  const ref = useRef([]);
+  const pick = (i, then) => {
+    if (ref.current.includes(i)) return;
+    ref.current = [...ref.current, i];
+    setPicked(ref.current);
+    onProgress(ref.current.length);
+    then(ref.current.length);
+  };
+  return [picked, pick];
+};
+
+/** Makes a drawing act like a button, for the mouse, touch and keyboard. */
+export const tapProps = (label, used, act) => ({
+  role: 'button',
+  'aria-label': label,
+  'aria-disabled': used,
+  tabIndex: used ? -1 : 0,
+  onClick: act,
+  onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } },
+});

@@ -1,9 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect } from 'react';
 import {
   Altar, Ark, ArkDoor, ArkDoorway, ArkHouse, ArkHull, ArkRamp, ArkRow, At, Beam, Birds, Cloud, Dove, Elephant, Giraffe, Glow,
   Hammer, Layer, Lion, Noah, Paper, Person, Rain, Sheep, Sky, Stars, Tent, Tortoise, Wave, arkRowY,
 } from './art';
-import { Frame, shake, useScene } from './stage';
+import { Frame, shake, tapProps, usePicks, useScene } from './stage';
 
 /* The eight scenes of Genesis 6-9. The main action stays between x=440 and x=1160,
    because phones show only the middle of the picture. */
@@ -20,29 +20,6 @@ const WIVES = [
   { robe: '#5f86b5', dark: '#456690', scarf: '#f2c9b0' },
   { robe: '#c77a6a', dark: '#9c584b', scarf: '#d6e0c0' },
 ];
-
-/** Several things to tap, each only once. */
-const usePicks = (onProgress) => {
-  const [picked, setPicked] = useState([]);
-  const ref = useRef([]);
-  const pick = (i, then) => {
-    if (ref.current.includes(i)) return;
-    ref.current = [...ref.current, i];
-    setPicked(ref.current);
-    onProgress(ref.current.length);
-    then(ref.current.length);
-  };
-  return [picked, pick];
-};
-
-const tapProps = (label, used, act) => ({
-  role: 'button',
-  'aria-label': label,
-  'aria-disabled': used,
-  tabIndex: used ? -1 : 0,
-  onClick: act,
-  onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } },
-});
 
 /* 1 ----------------------------------------------------------------------- */
 const House = ({ color, dark, w, h }) => (

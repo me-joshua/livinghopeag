@@ -104,6 +104,7 @@
 .sl-bolt { opacity: 0; animation: sl-bolt 7s linear infinite; }
 .sl-flap { transform-box: fill-box; transform-origin: 50% 100%; animation: sl-flap 0.28s ease-in-out infinite alternate; }
 .sl-smoke { animation: sl-smoke 5s ease-out infinite; }
+.sl-pace { animation: sl-pace 2.4s ease-in-out infinite alternate; }
 @keyframes sl-nudge { 0%, 60%, 100% { transform: translateX(-50%); } 30% { transform: translateX(-50%) scale(1.05); } }
 @keyframes sl-twinkle { 50% { opacity: 0.25; } }
 @keyframes sl-wave { to { transform: scaleX(0.82) skewY(5deg); } }
@@ -124,6 +125,7 @@
 @keyframes sl-rain { to { transform: translate(-90px, 900px); } }
 @keyframes sl-bolt { 0%, 88% { opacity: 0; } 90% { opacity: 0.9; } 97%, 100% { opacity: 0; } }
 @keyframes sl-flap { to { transform: scaleY(0.25) skewX(-14deg); } }
+@keyframes sl-pace { from { transform: translateX(-34px); } to { transform: translateX(34px); } }
 @keyframes sl-smoke { from { transform: translateY(0); opacity: 0.5; } to { transform: translateY(-70px); opacity: 0; } }
 
 /* -------------------------------- Responsive ------------------------------ */
