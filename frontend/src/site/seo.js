@@ -7,7 +7,7 @@
 import { CHURCH, NAV } from './content';
 import { STORIES } from './learn/stories';
 
-export const SITE_URL = 'https://www.livinghopeagoman.com';
+export const SITE_URL = 'https://livinghopeagoman.com';
 export const SHARE_IMAGE = `${SITE_URL}/images/logo/lhag-logo.png`;
 
 const suffix = ` | ${CHURCH.name} Oman`;

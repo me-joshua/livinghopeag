@@ -1,6 +1,6 @@
 # Living Hope Assemblies of God
 
-Website for **Living Hope Assemblies of God (Living Hope AG), Oman**: [www.livinghopeagoman.com](https://www.livinghopeagoman.com)
+Website for **Living Hope Assemblies of God (Living Hope AG), Oman**: [livinghopeagoman.com](https://livinghopeagoman.com)
 
 A React single-page site with an animated 3D hero, backed by an Express API. Church leaders manage everything (sermons, events, announcements, the gallery and Bible studies) from a built-in admin panel, so no code changes are needed to update the site.
 
