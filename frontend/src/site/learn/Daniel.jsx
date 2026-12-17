@@ -203,9 +203,9 @@ export const Window = ({ label, onDone, onProgress }) => {
       </g>
       <Paper d="M-120 960 V744 H1720 V960Z" fill="#a8723f" />
       <path d="M420 776 H1140 L1210 880 H350Z" fill="#8d2c32" /><path d="M452 790 H1108 L1158 866 H402Z" fill="none" stroke="#f0c25c" strokeWidth="5" strokeDasharray="18 12" />
-      <g className="n-halo" opacity="0"><Glow id="n-halo" x={680} y={640} r={240} color="#fff6d8" opacity={0.8} /></g>
-      <At x={680} y={820} s={1.52}>
-        <g className="n-daniel"><g className="n-bow"><Daniel kneel back={-150} front={-140} /></g></g>
+      <g className="n-halo" opacity="0"><Glow id="n-halo" x={700} y={600} r={260} color="#fff6d8" opacity={0.8} /></g>
+      <At x={660} y={826} s={1.78}>
+        <g className="n-daniel"><g className="n-bow"><Daniel kneel /></g></g>
       </At>
       <Layer depth={30}><Paper d="M-120 960 V912 H1720 V960Z" fill="#6d3b22" /></Layer>
     </Frame>

@@ -426,10 +426,20 @@ const GREY = '#d3cdc3';
 const SCARLET = '#b8323a';
 const SCARLET_D = '#8a2230';
 
-/** Daniel's body above the waist. `long` lets the robe fall to the ground. */
-const DanielTop = ({ back, front, backItem, frontItem, long }) => (
+/** A bent arm for praying: shoulder, elbow and hand as [x, y]. */
+const PrayArm = ({ from, elbow, hand, sleeve, skin }) => (
+  <g fill="none" strokeLinecap="round">
+    <path d={`M${elbow[0]} ${elbow[1]} L${hand[0]} ${hand[1]}`} stroke={skin} strokeWidth="13" />
+    <path d={`M${from[0]} ${from[1]} L${elbow[0]} ${elbow[1]} L${(elbow[0] * 2 + hand[0]) / 3} ${(elbow[1] * 2 + hand[1]) / 3}`} stroke={sleeve} strokeWidth="20" strokeLinejoin="round" />
+  </g>
+);
+
+/** Daniel's body above the waist. `long` lets the robe fall to the ground; `pray` joins his hands and shuts his eyes. */
+const DanielTop = ({ back, front, backItem, frontItem, long, pray }) => (
   <g>
-    <Arm x={18} y={-141} angle={front} sleeve={SCARLET_D} skin={SKIN_D}>{frontItem}</Arm>
+    {pray
+      ? <PrayArm from={[16, -140]} elbow={[40, -104]} hand={[52, -150]} sleeve={SCARLET_D} skin={SKIN_D} />
+      : <Arm x={18} y={-141} angle={front} sleeve={SCARLET_D} skin={SKIN_D}>{frontItem}</Arm>}
     {long
       ? <path d="M-28-150 Q0-163 28-150 C33-110 40-50 43-9 Q0 3-43-9 C-40-50-33-110-28-150Z" fill={SCARLET} />
       : <path d="M-28-150 Q0-163 28-150 C31-128 33-108 35-84 Q0-74-35-84 C-33-108-31-128-28-150Z" fill={SCARLET} />}
@@ -443,21 +453,31 @@ const DanielTop = ({ back, front, backItem, frontItem, long }) => (
     <path d="M-27-172 C-38-208-16-226 4-221 C24-224 37-208 30-193 C20-204 8-205-4-201 C-10-193-11-182-14-170 C-19-164-26-166-27-172Z" fill={GREY} />
     <path d="M-14-178 C-16-152-2-140 13-140 C27-143 32-160 29-178 C23-170 13-170 7-170 C-1-170-9-172-14-178Z" fill={GREY} />
     <ellipse cx="-11" cy="-185" rx="5" ry="7" fill={SKIN_D} />
-    <circle cx="11" cy="-187" r="3.1" fill="#1a0f0c" /><circle cx="22" cy="-187" r="2.8" fill="#1a0f0c" />
+    {pray
+      ? <path d="M7-186 q4 4 8 0 M18-186 q4 4 8 0" stroke="#1a0f0c" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+      : <g fill="#1a0f0c"><circle cx="11" cy="-187" r="3.1" /><circle cx="22" cy="-187" r="2.8" /></g>}
     <path d="M6-196 L14-197 M19-197 L26-195" stroke={GREY} strokeWidth="4" strokeLinecap="round" />
     <path d="M10-163 Q17-157 23-164" stroke="#7c3a2a" strokeWidth="2.6" fill="none" strokeLinecap="round" />
-    <Arm x={-20} y={-141} angle={back} sleeve={SCARLET}>{backItem}</Arm>
+    {pray
+      ? (
+        <g>
+          <PrayArm from={[-16, -140]} elbow={[18, -100]} hand={[48, -146]} sleeve={SCARLET} skin={SKIN} />
+          <ellipse cx="52" cy="-156" rx="7" ry="14" fill={SKIN} transform="rotate(12 52 -156)" />
+        </g>
+      )
+      : <Arm x={-20} y={-141} angle={back} sleeve={SCARLET}>{backItem}</Arm>}
   </g>
 );
 
 /** Daniel, now an old man: grey hair and beard, scarlet robe and the gold chain of Daniel 5:29.
-    `kneel` puts him on his knees to pray. Arm angles work like David's. */
+    `kneel` puts him on his knees with his hands joined in prayer. Arm angles work like David's. */
 export const Daniel = ({ back = 14, front = -18, backItem, frontItem, kneel = false }) => (kneel ? (
   <g>
-    <path d="M-72-1 Q-66-12-52-12 L-48 1Z" fill="#5b3522" />
-    <path d="M-38-46 Q0-56 38-46 C62-46 80-34 84-16 C86-5 80 1 72 1 H-54 C-64 1-66-12-60-24 C-54-36-46-46-38-46Z" fill={SCARLET} />
-    <path d="M30-46 C62-44 80-34 84-16 C86-5 80 1 72 1 H36 C50-14 46-34 30-46Z" fill={SCARLET_D} opacity="0.6" />
-    <g transform="translate(0 58)"><DanielTop back={back} front={front} backItem={backItem} frontItem={frontItem} /></g>
+    <path d="M-78 1 Q-76-12-60-14 L-50 1Z" fill="#5b3522" />
+    <path d="M-34-50 Q-6-58 22-50 C50-48 74-38 80-18 C84-5 78 1 68 1 H-50 C-62 1-64-10-58-22 C-52-36-44-46-34-50Z" fill={SCARLET} />
+    <path d="M4-48 C34-48 62-40 72-22 C64-30 40-34 14-32Z" fill={SCARLET_D} opacity="0.5" />
+    <path d="M-50 1 C-60 1-64-10-58-22 C-52-34-44-42-36-46 C-46-30-48-14-40 1Z" fill={SCARLET_D} opacity="0.5" />
+    <g transform="translate(0 50)"><DanielTop pray /></g>
   </g>
 ) : (
   <g>
