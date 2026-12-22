@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, WifiOff } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, WifiOff } from 'lucide-react';
 import { Empty, Loading } from '../ui/motion';
 import { BOOKS } from '../bible/books';
 import { VERSIONS, bookName, loadChapter } from '../bible/versions';
@@ -10,15 +10,15 @@ import Passage from '../bible/Passage';
 import { PlaceSheet, VersionSheet } from '../bible/Sheets';
 import '../bible/bible.css';
 
-const START = { slug: 'john', chapter: 1 };
+const START = { book: BOOKS[0], chapter: 1 }; // Genesis 1
 
-/* The visitor's chosen version and last chapter, kept on their own device. */
+/* The visitor's chosen version, kept on their own device. */
 const KEY = 'lhag-bible';
-const remembered = () => {
-  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
+const rememberedVersion = () => {
+  try { return JSON.parse(localStorage.getItem(KEY))?.version; } catch { return undefined; }
 };
-const remember = (changes) => {
-  try { localStorage.setItem(KEY, JSON.stringify({ ...remembered(), ...changes })); } catch { /* storage blocked */ }
+const rememberVersion = (version) => {
+  try { localStorage.setItem(KEY, JSON.stringify({ version })); } catch { /* storage blocked */ }
 };
 
 const findPlace = (slug, chapter = 1) => {
@@ -86,7 +86,7 @@ const Reader = ({ book, chapter }) => {
   const byId = (id) => VERSIONS.find((v) => v.id === id);
   const fallback = VERSIONS.find((v) => !v.youversionId);
   const [youversionDown, setYouversionDown] = useState(false);
-  const chosen = byId(params.get('v')) || byId(remembered().version);
+  const chosen = byId(params.get('v')) || byId(rememberedVersion());
   const version = chosen || (youversionDown ? fallback : VERSIONS[0]);
   const { key, blocks, html, credit, version: shownVersion, failed, isCurrent, retry } = useChapter(version, book, chapter);
   const showError = failed && isCurrent;
@@ -94,12 +94,10 @@ const Reader = ({ book, chapter }) => {
   // A visitor who never picked a version gets one stored on this site instead of an error.
   useEffect(() => { if (showError && !chosen && version.youversionId) setYouversionDown(true); }, [showError, chosen, version]);
 
-  useEffect(() => { remember({ slug: book.slug, chapter }); }, [book, chapter]);
-
   const query = params.get('v') ? `?v=${version.id}` : '';
   const pathTo = (place) => `/bible/${place.book.slug}/${place.chapter}${query}`;
   const pickVersion = (id) => {
-    remember({ version: id });
+    rememberVersion(id);
     setParams({ v: id }, { replace: true });
   };
   const nameOf = (b) => bookName(version, b);
@@ -110,6 +108,19 @@ const Reader = ({ book, chapter }) => {
 
   return (
     <section className="bible">
+      <nav className="bible-top" aria-label="Bible">
+        <div className="bible-bar">
+          <Turn to={previous && pathTo(previous)} label={turnLabel('Previous chapter', previous)} icon={ChevronLeft} />
+          <button type="button" className={`bible-place ${nameOf(book).length > 8 ? 'is-long' : ''}`} lang={version.lang} onClick={() => setSheet('place')} aria-haspopup="dialog" aria-label={`${book.name} ${chapter}. Choose a book and chapter`}>
+            <span>{nameOf(book).replace(/^(\d) /, '$1\u00a0')}</span> {chapter} <ChevronDown size={18} aria-hidden="true" />
+          </button>
+          <button type="button" className="bible-version" lang={version.lang} onClick={() => setSheet('version')} aria-haspopup="dialog" aria-label={`${version.language || version.label}. Choose a version`}>
+            {version.label} <ChevronDown size={18} aria-hidden="true" />
+          </button>
+          <Turn to={next && pathTo(next)} label={turnLabel('Next chapter', next)} icon={ChevronRight} />
+        </div>
+      </nav>
+
       <h1 className="bible-title" lang={version.lang}><span>{nameOf(book)}</span> <strong>{chapter}</strong></h1>
 
       {showError && (
@@ -139,15 +150,6 @@ const Reader = ({ book, chapter }) => {
         </article>
       )}
 
-      <nav className="bible-bar" aria-label="Bible">
-        <Turn to={previous && pathTo(previous)} label={turnLabel('Previous chapter', previous)} icon={ChevronLeft} />
-        <button type="button" className="bible-place" lang={version.lang} onClick={() => setSheet('place')} aria-haspopup="dialog" aria-label={`${book.name} ${chapter}. Choose a book and chapter`}>
-          <span>{nameOf(book)}</span> {chapter}
-        </button>
-        <button type="button" className="bible-version" lang={version.lang} onClick={() => setSheet('version')} aria-haspopup="dialog" aria-label={`${version.language || version.label}. Choose a version`}>{version.label}</button>
-        <Turn to={next && pathTo(next)} label={turnLabel('Next chapter', next)} icon={ChevronRight} />
-      </nav>
-
       <PlaceSheet open={sheet === 'place'} onClose={closeSheet} version={version} book={book} chapter={chapter} pathTo={pathTo} />
       <VersionSheet open={sheet === 'version'} onClose={closeSheet} version={version} onPick={pickVersion} />
     </section>
@@ -156,8 +158,7 @@ const Reader = ({ book, chapter }) => {
 
 export default function Bible() {
   const { book: slug, chapter } = useParams();
-  const last = remembered();
-  const place = slug ? findPlace(slug, chapter) : findPlace(last.slug, last.chapter) || findPlace(START.slug, START.chapter);
+  const place = slug ? findPlace(slug, chapter) : START;
   const title = slug && place && `${place.book.name} ${place.chapter}`;
 
   useEffect(() => {
