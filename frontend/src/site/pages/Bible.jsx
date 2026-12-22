@@ -6,6 +6,7 @@ import { BOOKS, NT_START } from '../bible/books';
 import { VERSIONS, bookName, loadChapter } from '../bible/versions';
 import { CHURCH } from '../content';
 import { applyPageMeta } from '../seo';
+import Passage from '../bible/Passage';
 import '../bible/bible.css';
 
 const START = { slug: 'john', chapter: 1 };
@@ -74,8 +75,15 @@ const Reader = ({ book, chapter }) => {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const byId = (id) => VERSIONS.find((v) => v.id === id);
-  const version = byId(params.get('v')) || byId(remembered().version) || VERSIONS[0];
-  const { blocks, credit, version: shownVersion, failed, isCurrent, retry } = useChapter(version, book, chapter);
+  const fallback = VERSIONS.find((v) => !v.youversionId);
+  const [youversionDown, setYouversionDown] = useState(false);
+  const chosen = byId(params.get('v')) || byId(remembered().version);
+  const version = chosen || (youversionDown ? fallback : VERSIONS[0]);
+  const { key, blocks, html, credit, version: shownVersion, failed, isCurrent, retry } = useChapter(version, book, chapter);
+  const showError = failed && isCurrent;
+
+  // A visitor who never picked a version gets one stored on this site instead of an error.
+  useEffect(() => { if (showError && !chosen && version.youversionId) setYouversionDown(true); }, [showError, chosen, version]);
 
   useEffect(() => { remember({ slug: book.slug, chapter }); }, [book, chapter]);
 
@@ -88,7 +96,6 @@ const Reader = ({ book, chapter }) => {
   const nameOf = (b) => bookName(version, b);
   const previous = neighbour(book, chapter, -1);
   const next = neighbour(book, chapter, 1);
-  const fallback = VERSIONS.find((v) => !v.youversionId);
   const option = (b) => <option key={b.code} value={b.slug}>{nameOf(b)}</option>;
 
   return (
@@ -112,7 +119,7 @@ const Reader = ({ book, chapter }) => {
         </Picker>
       </div>
 
-      {failed && isCurrent && (
+      {showError && (
         <Empty
           icon={WifiOff}
           title="This chapter didn’t load"
@@ -127,13 +134,14 @@ const Reader = ({ book, chapter }) => {
           )}
         />
       )}
-      {!blocks && !(failed && isCurrent) && <Loading label="Opening the Bible" />}
-      {blocks && (
+      {!shownVersion && !showError && <Loading label="Opening the Bible" />}
+      {shownVersion && (
         <article className="bible-page" lang={shownVersion.lang} aria-busy={!isCurrent}>
-          {blocks.map((b, i) => <Block key={i} block={b} />)}
+          {html ? <Passage key={key} html={html} /> : blocks.map((b, i) => <Block key={i} block={b} />)}
           <footer className="bible-credit" lang="en">
             {credit}
             {shownVersion.license && <> <a href={shownVersion.license.href} target="_blank" rel="noopener noreferrer">{shownVersion.license.label}</a>. {shownVersion.license.changes}</>}
+            {shownVersion.publisher && <><br /><a href={shownVersion.publisher.href} target="_blank" rel="noopener noreferrer">{shownVersion.publisher.label}</a></>}
           </footer>
         </article>
       )}

@@ -227,12 +227,12 @@ Run `npm run telegram:webhook` with no address to see the webhook's status and T
 The Bible page (`/bible`, `/bible/john/3`, `/bible/john/3?v=ml`) uses two kinds of version, listed in `frontend/src/site/bible/versions.js`:
 
 - **Stored on this site:** BSB and KJV (public domain), Malayalam, Hindi and Tamil (Creative Commons BY-SA, so their copyright lines must stay on the page). They are plain files in `frontend/public/scripture/`, so they need no account, database or paid storage.
-- **NIV:** copyrighted by Biblica, so it must never be saved in this repository. It is loaded live from YouVersion. It stays hidden until a key is set, and then becomes the version new visitors see first.
+- **NIV:** copyrighted by Biblica, so it must never be saved in this repository. It is loaded live from YouVersion. It stays hidden until a key is set, and then becomes the version new visitors see first. If YouVersion is unreachable, they see the BSB instead. The NIV may only be shown unchanged, free of charge, and with its footnotes, copyright lines and Biblica link, so do not remove those.
 
 To turn on the NIV:
 
 1. Sign up at [platform.youversion.com](https://platform.youversion.com) (free) and register an app for the website.
-2. Accept the licence agreement for the **New International Version (NIV)**, version 111.
+2. Accept the **Biblica Fast-track Bible License**, which covers the New International Version (version 111). Until then YouVersion answers `403 Forbidden` for its chapters.
 3. Copy the App Key into `VITE_YOUVERSION_APP_KEY` in the frontend's Vercel project, then redeploy.
 
 To add another free translation, download its `_usfm.zip` from [ebible.org](https://ebible.org) (public domain or Creative Commons only), unzip it outside this project, then run this from `frontend` and add the version to `versions.js`:

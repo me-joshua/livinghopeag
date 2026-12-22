@@ -14,7 +14,7 @@ const CC_BY_SA = {
 
 /** The first version is what a new visitor sees. */
 export const VERSIONS = [
-  { id: 'niv', lang: 'en', label: 'NIV · English', name: 'New International Version', youversionId: 111 },
+  { id: 'niv', lang: 'en', label: 'NIV® · English', name: 'New International Version®', youversionId: 111, publisher: { label: 'Visit Biblica, publisher of the NIV®', href: 'https://www.biblica.com/' } },
   { id: 'bsb', lang: 'en', label: 'BSB · English', name: 'Berean Standard Bible', credit: 'The Berean Standard Bible is in the public domain.' },
   { id: 'kjv', lang: 'en', label: 'KJV · English', name: 'King James Version', credit: 'The King James Version is in the public domain.' },
   { id: 'ml', lang: 'ml', label: 'മലയാളം', name: 'സത്യവേദപുസ്തകം', credit: 'Malayalam Bible 1910 in contemporary orthography. Copyright © 2015 The Free Bible Foundation.', license: CC_BY_SA },
@@ -45,70 +45,18 @@ const youversion = async (path) => {
   return r.json();
 };
 
-const SKIPPED = '.yv-n, .r, .mr, .sr'; // footnotes and cross-references
-const kindOf = (el) => {
-  if (el.matches('.yv-h, .qa')) return 'h';
-  if (el.matches('.d, .sp')) return 'd';
-  if (el.matches('.b')) return 'b';
-  if (el.matches('.q2, .q3, .q4, .qr, .li2, .li3, .li4')) return 'r';
-  if (el.matches('.q, .q1, .qc, .li, .li1')) return 'q';
-  return 'p';
-};
-
-/** Turns YouVersion's HTML into the blocks described in scripts/build-bible.mjs. */
-export const blocksFromHtml = (html) => {
-  const blocks = [];
-  let block = null;
-  const add = (text) => {
-    if (!block) { if (!text.trim()) return; block = ['p']; blocks.push(block); }
-    const last = block[block.length - 1];
-    if (Array.isArray(last)) last[1] += text;
-    else if (block.length > 1) block[block.length - 1] += text;
-    else block.push(text);
-  };
-  const walk = (node) => {
-    for (const child of node.childNodes) {
-      if (child.nodeType === 3) { add(child.textContent); continue; }
-      if (child.nodeType !== 1 || child.matches(SKIPPED)) continue;
-      if (child.matches('.yv-v')) {
-        if (!block) { block = ['p']; blocks.push(block); }
-        block.push([child.getAttribute('v'), '']);
-      } else if (child.matches('.yv-vlbl')) {
-        const last = block?.[block.length - 1];
-        if (Array.isArray(last)) last[0] = child.textContent.trim() || last[0];
-      } else if (child.matches('.nd, .sc')) {
-        add(child.textContent.toUpperCase()); // "the Lord" in small capitals means God's name, the LORD
-      } else if (child.matches('div, p, tr, li')) {
-        block = [kindOf(child)];
-        blocks.push(block);
-        walk(child);
-        block = null;
-      } else {
-        walk(child);
-        if (child.matches('td, th')) add(' ');
-      }
-    }
-  };
-  walk(new DOMParser().parseFromString(html, 'text/html').body);
-
-  const tidy = (s) => s.replace(/\s+/g, ' ').trim();
-  return blocks
-    .map(([kind, ...parts]) => [kind, ...parts.map((s) => (Array.isArray(s) ? [s[0], tidy(s[1])] : tidy(s))).filter(Boolean)])
-    .filter((b) => b[0] === 'b' || b.length > 1);
-};
-
+// Keep the copyright lines and the publisher's link: the NIV may only be shown with them.
 const loadFromYouVersion = async (version, book, chapter) => {
   const [passage, details] = await Promise.all([
-    youversion(`${version.youversionId}/passages/${book.code}.${chapter}?format=html&include_headings=true`),
+    youversion(`${version.youversionId}/passages/${book.code}.${chapter}?format=html&include_headings=true&include_notes=true`),
     youversion(version.youversionId),
   ]);
-  const blocks = blocksFromHtml(passage.content);
   const credit = details.copyright?.trim() || details.promotional_content?.trim();
-  if (!blocks.length || !credit) throw new Error('YouVersion returned no text or no copyright line');
-  return { blocks, credit };
+  if (!passage.content || !credit) throw new Error('YouVersion returned no text or no copyright line');
+  return { html: passage.content, credit };
 };
 
-/** One chapter as `{ blocks, credit }`. */
+/** One chapter: `blocks` for versions stored here, `html` from YouVersion, and the `credit` to show with it. */
 export const loadChapter = async (version, book, chapter) => {
   if (version.youversionId) return loadFromYouVersion(version, book, chapter);
   return { blocks: (await loadBook(version, book))[chapter - 1], credit: version.credit };
