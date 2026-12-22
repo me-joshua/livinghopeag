@@ -33,24 +33,24 @@
 .bible-title:not(:lang(en)) strong { margin-top: 0.09em; }
 
 /* The text */
-.bible-page { font-size: 1.25rem; line-height: 1.75; color: #dfe6f5; transition: opacity 0.2s; }
+.bible-page { font-size: 1.25rem; line-height: 1.75; color: #dfe6f5; overflow-wrap: break-word; transition: opacity 0.2s; }
 .bible-page:lang(ml) { font-size: 1.3rem; line-height: 1.85; }
 .bible-page:lang(hi) { font-size: 1.25rem; line-height: 1.95; }
 .bible-page:lang(ta) { font-size: 1.14rem; line-height: 2; }
 .bible-page[aria-busy='true'] { opacity: 0.35; }
-.bible-page p { margin: 0; overflow-wrap: break-word; }
+.bible-page p { margin: 0; }
 .bible-page .bible-p { margin: 0 0 0.95em; }
-.bible-page .bible-q { padding-left: 2.6em; text-indent: -1.3em; }
-.bible-page .bible-r { padding-left: 3.9em; text-indent: -1.3em; }
+/* Poetry: a line that wraps stays under its own start */
+.bible-page .bible-q { padding-left: 1.3em; }
+.bible-page .bible-r { padding-left: 2.6em; }
 /* Verse by verse: --margin holds the verse numbers */
 .has-verse-lines { --margin: 2.1em; }
 .bible-page .bible-v { padding-left: var(--margin); text-indent: calc(var(--margin) * -1); }
 .bible-page .bible-v.is-rest { text-indent: 0; }
-.bible-v + .bible-v, .bible-r + .bible-v { margin-top: 0.4em !important; }
+.bible-page .bible-v + .bible-v:not(.is-rest) { margin-top: 0.4em; }
 .bible-page .bible-v sup { display: inline-block; width: calc(2.1em / 0.64); font-size: 0.64em; line-height: 1; text-indent: 0; vertical-align: 0.12em; margin: 0; }
-.has-verse-lines .bible-r { padding-left: calc(var(--margin) + 2.4em); text-indent: -1.2em; }
 .bible-b { height: 0.9em; }
-.bible-q + .bible-p, .bible-r + .bible-p, .bible-l + .bible-p { margin-top: 0.95em; }
+.bible-q + .bible-p, .bible-r + .bible-p, .bible-l + .bible-p, .bible-v + .bible-p { margin-top: 0.95em; }
 .bible-l { padding-left: calc((var(--level) - 1) * 1.3em); }
 .bible-l + .bible-l { margin-top: 0.35em; }
 .bible-page .bible-h { margin: 2.1em 0 0.65em; font-size: 1.06em; font-weight: 700; line-height: 1.4; color: #fff; text-wrap: balance; }
@@ -125,9 +125,9 @@
   .bible-page:lang(ta) { font-size: 1.05rem; line-height: 1.95; }
   .has-verse-lines { --margin: 1.75em; }
   .bible-page .bible-v sup { width: calc(1.75em / 0.64); }
-  .bible-page .bible-q { padding-left: 1.3em; }
-  .bible-page .bible-r { padding-left: 2.6em; }
-  .bible-page.has-verse-lines .bible-r { padding-left: calc(var(--margin) + 1.2em); text-indent: 0; }
+  /* Most lines of poetry wrap here, so indents would look random: one left edge, and a gap before each verse */
+  .bible-page .bible-q, .bible-page .bible-r { padding-left: 0; }
+  .bible-page :is(.bible-q, .bible-r) + :is(.bible-q, .bible-r):has(> sup:first-child) { margin-top: 0.4em; }
   .bible-bar { padding-inline: 2px; }
   .bible-bar button { gap: 0.25em; padding-inline: 7px; font-size: 1.05rem; }
   .bible-bar button svg { width: 15px; }

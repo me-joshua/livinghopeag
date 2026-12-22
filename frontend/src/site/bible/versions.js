@@ -22,7 +22,7 @@ export const VERSIONS = [
   { ...ENGLISH, id: 'niv', label: 'NIV®', name: 'New International Version®', youversionId: 111, publisher: { label: 'Visit Biblica, publisher of the NIV®', href: 'https://www.biblica.com/' } },
   { ...ENGLISH, id: 'bsb', label: 'BSB', name: 'Berean Standard Bible', credit: 'The Berean Standard Bible is in the public domain.' },
   { ...ENGLISH, id: 'kjv', label: 'KJV', verseLines: true, name: 'King James Version', credit: 'The King James Version is in the public domain.' },
-  { id: 'ml', lang: 'ml', language: 'Malayalam', testaments: ['പഴയ നിയമം', 'പുതിയ നിയമം'], verseLines: true, label: 'മലയാളം', name: 'സത്യവേദപുസ്തകം', credit: 'Malayalam Bible 1910 in contemporary orthography. Copyright © 2015 The Free Bible Foundation.', license: CC_BY_SA },
+  { id: 'ml', lang: 'ml', language: 'Malayalam', testaments: ['പഴയ നിയമം', 'പുതിയ നിയമം'], verseLines: true, label: 'മലയാളം', name: 'സത്യവേദപുസ്തകം', credit: 'Malayalam Bible 1910 in contemporary orthography. Copyright © 2015 The Free Bible Foundation.', license: { ...CC_BY_SA, changes: `${CC_BY_SA.changes} Titus 2 and 3 come from the 1910 edition.` } },
   { id: 'hi', lang: 'hi', language: 'Hindi', testaments: ['पुराना नियम', 'नया नियम'], verseLines: true, label: 'हिन्दी', name: 'इंडियन रिवाइज्ड वर्जन (IRV)', credit: 'Hindi Indian Revised Version. Copyright © 2017, 2018, 2019 Bridge Connectivity Solutions.', license: CC_BY_SA },
   { id: 'ta', lang: 'ta', language: 'Tamil', testaments: ['பழைய ஏற்பாடு', 'புதிய ஏற்பாடு'], verseLines: true, label: 'தமிழ்', name: 'இண்டியன் ரிவைஸ்டு வெர்ஸன் (IRV)', credit: 'Tamil Indian Revised Version. Copyright © 2017, 2019 Bridge Connectivity Solutions.', license: CC_BY_SA },
 ].filter((v) => !v.youversionId || YOUVERSION_KEY);

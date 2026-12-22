@@ -57,15 +57,13 @@ const Parts = ({ parts }) => parts.map((part, i) => (Array.isArray(part)
   ? <React.Fragment key={i}><sup>{part[0]}{'\u00a0'}</sup>{part[1]} </React.Fragment>
   : <React.Fragment key={i}>{part} </React.Fragment>));
 
-/** Each verse on its own line, its number in the margin. */
+/** Each verse on its own line, its number in the margin and all its text on one left edge. */
 const VerseLines = ({ kind, parts }) => {
   const lines = [];
   parts.forEach((part) => {
     if (Array.isArray(part) || !lines.length) lines.push([part]); else lines[lines.length - 1].push(part);
   });
-  const isVerse = (line) => Array.isArray(line[0]);
-  const rest = kind === 'p' ? 'bible-v is-rest' : 'bible-r';
-  const text = lines.map((line, i) => <p key={i} className={isVerse(line) ? 'bible-v' : rest}><Parts parts={line} /></p>);
+  const text = lines.map((line, i) => <p key={i} className={`bible-v ${Array.isArray(line[0]) ? '' : 'is-rest'}`}><Parts parts={line} /></p>);
   return kind === 'p' ? <div className="bible-p">{text}</div> : text;
 };
 

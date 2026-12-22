@@ -10,9 +10,11 @@
  * Writes public/scripture/<version id>/<BOOK>.json: a list of chapters, each a list of blocks.
  *   ['p', [1, 'text'], [2, 'text']]   paragraph; a plain string carries on the verse before it
  *   ['q', ...] / ['r', ...]           line of poetry / indented line of poetry
- *   ['h', 'text'] / ['d', 'text']     section heading / psalm title or speaker
+ *   ['h', 'text'] / ['d', 'text']     section heading / psalm title, speaker or closing note
  *   ['b']                             gap between verses of poetry
  * Footnotes, cross-references, pictures and introductions are left out.
+ *
+ * scripts/bible-fixes/<version id>-<BOOK>.usfm holds chapters that replace wrong ones in the source.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -42,6 +44,8 @@ const kindOf = (marker) => {
 };
 
 const clean = (usfm) => usfm
+  .replace('Testing ag live sync ', '') // left in Titus 1:1 of mal2015 by its publisher
+  .replace(/(?<=\s)\*(?=\\wj\s)/g, '') // stray asterisks in Mark, also in mal2015
   .replace(/\\(f|fe|x|fig)\s[\s\S]*?\\\1\*/g, '')
   .replace(/\\bdit\s([\s\S]*?)\\bdit\*/g, (_, t) => (/^\s*\(.*\d.*\)\s*$/.test(t) ? '' : t)) // inline cross-references
   .replace(/\\p\s+\\k\s([\s\S]*?)\\k\*/g, '\\sp $1\n\\p ') // speaker labels in Song of Solomon
@@ -71,10 +75,14 @@ const readChapter = (usfm) => {
       .map((s) => (Array.isArray(s) ? [s[0], tidy(s[1]).trim()] : tidy(s).trim()))
       .filter((s) => s !== '')])
     .filter((b) => b[0] === 'b' || b.length > 1);
+  // A heading with nothing under it is a closing note, such as "Written from Rome" in the KJV.
+  if (filled.at(-1)?.[0] === 'h') filled.at(-1)[0] = 'd';
   // Gaps only matter between two lines of poetry.
   const isLine = (b) => b && (b[0] === 'q' || b[0] === 'r');
   return filled.filter((b, i) => b[0] !== 'b' || (isLine(filled[i - 1]) && isLine(filled[i + 1])));
 };
+
+const versesOf = (chapter) => chapter.flatMap((b) => b.slice(1)).filter(Array.isArray).map((v) => v[1]);
 
 const files = fs.readdirSync(source).filter((f) => f.endsWith('.usfm'));
 const names = {};
@@ -86,6 +94,12 @@ for (const file of files) {
   if (!book) continue; // front matter, glossaries
   names[code] = usfm.match(/^\\h\s+(.+)$/m)[1].trim().replace(/^(\d)\.\s*/, '$1 ');
   const chapters = clean(usfm).split(/\\c\s+\d+/).slice(1).map(readChapter);
+  const fix = path.join(root, 'scripts/bible-fixes', `${id}-${code}.usfm`);
+  if (fs.existsSync(fix)) {
+    for (const [, n, text] of fs.readFileSync(fix, 'utf8').matchAll(/\\c (\d+)([^]*?)(?=\\c |$)/g)) chapters[n - 1] = readChapter(clean(text));
+  }
+  const repeat = chapters.findIndex((c, i) => i && versesOf(c).filter((v) => versesOf(chapters[i - 1]).includes(v)).length > versesOf(c).length / 2);
+  if (repeat > 0) throw new Error(`${code} ${repeat + 1} repeats the chapter before it. Correct it in scripts/bible-fixes.`);
   if (chapters.length !== book.chapters) throw new Error(`${code}: ${chapters.length} chapters, expected ${book.chapters}`);
   const json = JSON.stringify(chapters);
   if (json.includes('\\\\') || json.includes('|')) throw new Error(`${code}: markup left in the text`);

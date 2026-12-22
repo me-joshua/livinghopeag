@@ -241,6 +241,8 @@ To add another free translation, download its `_usfm.zip` from [ebible.org](http
 node scripts/build-bible.mjs te /path/to/tel2017_usfm
 ```
 
+If a publisher's file has a wrong chapter, put the right one in `frontend/scripts/bible-fixes/<version id>-<BOOK>.usfm` and the script uses it instead. `ml-TIT.usfm` is there because the Malayalam source repeats Titus 1 as chapters 2 and 3.
+
 Set `verseLines: true` on a version whose source has few paragraph breaks, so each verse starts on its own line. Malayalam text uses the Manjari font across the whole site; each language's reading font is set in `bible.css`.
 
 ### Search engines

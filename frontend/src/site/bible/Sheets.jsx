@@ -12,6 +12,7 @@ const Sheet = ({ open, onClose, label, className, children }) => {
     if (!open) return undefined;
     const dialog = ref.current;
     dialog.showModal();
+    dialog.querySelector('[data-current]')?.scrollIntoView({ block: 'center' });
     lockScroll(true);
     return () => { dialog.close(); lockScroll(false); };
   }, [open]);
@@ -34,7 +35,7 @@ const Close = ({ onClose }) => <button type="button" className="bible-close" onC
 const Places = ({ onClose, version, book, chapter, pathTo }) => {
   const [picked, setPicked] = useState(book);
   const [isNew, setIsNew] = useState(BOOKS.indexOf(book) >= NT_START);
-  const [step, setStep] = useState('chapters'); // phones show one step at a time
+  const [step, setStep] = useState('books'); // phones show one step at a time: the books, then the chapters
   const books = isNew ? BOOKS.slice(NT_START) : BOOKS.slice(0, NT_START);
   return (
     <div className="bible-places" data-step={step}>
@@ -49,7 +50,7 @@ const Places = ({ onClose, version, book, chapter, pathTo }) => {
         </div>
         <div className="bible-book-list" lang={version.lang}>
           {books.map((b) => (
-            <button key={b.code} type="button" aria-pressed={b === picked} onClick={() => { setPicked(b); setStep('chapters'); }}>{bookName(version, b)}</button>
+            <button key={b.code} data-current={b === book || undefined} type="button" aria-pressed={b === picked} onClick={() => { setPicked(b); setStep('chapters'); }}>{bookName(version, b)}</button>
           ))}
         </div>
       </div>
