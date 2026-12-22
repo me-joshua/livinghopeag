@@ -238,6 +238,27 @@ body.site-body {
 .nav-actions { display: flex; align-items: center; gap: 10px; }
 .nav-cta { display: inline-flex; align-items: center; padding: 12px 20px; border-radius: 999px; font-weight: 600; font-size: 0.837rem; background: var(--paper); color: var(--ink) !important; transition: background 0.3s; white-space: nowrap; }
 .nav-cta:hover { background: var(--red); color: #fff !important; }
+/* The small Bible in the corner */
+.nav-bible { display: inline-flex; align-items: center; gap: 12px; height: 45px; padding: 0 20px 0 14px; border-radius: 999px; font-weight: 600; font-size: 0.837rem; white-space: nowrap; background: linear-gradient(100deg, rgba(227, 38, 47, 0.42), rgba(227, 38, 47, 0.14)); box-shadow: inset 0 0 0 1px rgba(255, 120, 126, 0.42), 0 6px 26px -6px rgba(227, 38, 47, 0.6); transition: background 0.3s, box-shadow 0.4s; }
+.site .nav-bible { color: #fff; }
+.nav-book { position: relative; flex: none; width: 31px; height: 41px; margin: -8px 0; perspective: 190px; transform: rotate(-8deg); transition: transform 0.5s var(--ease); filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.5)); }
+.nav-book > span { position: absolute; }
+.nav-book-pages { inset: 1.5px 0 1.5px 2px; border-radius: 1px 3px 3px 1px; background: repeating-linear-gradient(rgba(70, 45, 20, 0.42) 0 1px, transparent 1px 4px) 60% 6px / 62% 27px no-repeat, linear-gradient(90deg, #d9c8a4, #fffaf0 30%, #f3e6cb); box-shadow: 1.5px 1px 0 #8b0f17; }
+.nav-book-cover { inset: 0 1.5px 0 0; display: grid; place-items: center; padding-left: 4px; border-radius: 2px 4px 4px 2px; background: linear-gradient(90deg, #6d0a11 0 11%, #4d060b 13%, #d62a34 17%, #a8141d 90%); box-shadow: inset 0 0 0 1px rgba(255, 214, 150, 0.35); transform-origin: 0 50%; transition: transform 0.6s var(--ease); }
+.nav-book-cover svg { width: 13px; fill: none; stroke: #ffdf9e; stroke-width: 2; stroke-linecap: round; }
+.nav-book-ribbon { left: 19px; bottom: -6px; width: 5px; height: 14px; background: var(--gold); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
+.nav-bible.is-open .nav-book-cover { transform: rotateY(-52deg); }
+.nav-bible:focus-visible .nav-book-cover { transform: rotateY(-52deg); }
+@media (hover: hover) {
+  .nav-bible:hover { background: linear-gradient(100deg, rgba(227, 38, 47, 0.6), rgba(227, 38, 47, 0.28)); box-shadow: inset 0 0 0 1px rgba(255, 140, 146, 0.65), 0 8px 34px -4px rgba(227, 38, 47, 0.8); }
+  .nav-bible:hover .nav-book { transform: rotate(-3deg) translateY(-2px) scale(1.08); }
+  .nav-bible:hover .nav-book-cover { transform: rotateY(-52deg); }
+}
+@media (max-width: 480px) { /* just the book, beside the menu button */
+  .nav-bible { width: 46px; height: 46px; padding: 0; justify-content: center; background: none; box-shadow: none; }
+  .nav-bible-label { display: none; }
+}
+@media (max-width: 350px) { .nav { gap: 8px; } .nav-brand { gap: 8px; } .nav-actions { gap: 4px; } .nav-bible { width: 36px; } }
 .nav-burger { display: none; width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line); cursor: pointer; position: relative; }
 .nav-burger span { position: absolute; left: 14px; right: 14px; height: 1.5px; background: var(--paper); transition: transform 0.4s var(--ease); }
 .nav-burger span:first-child { top: 19px; }
@@ -655,7 +676,7 @@ textarea.field { resize: vertical; min-height: 140px; }
 .admin-shell .footer { display: none; }
 
 /* -------------------------------- Responsive ------------------------------- */
-@media (max-width: 1239px) {
+@media (max-width: 1279px) {
   .nav-links { display: none; }
   .nav-burger { display: block; }
 }

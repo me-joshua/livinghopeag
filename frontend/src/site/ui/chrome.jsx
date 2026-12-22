@@ -80,6 +80,18 @@ export const Loader = ({ done }) => (
 );
 
 /* ---------------------------------- Nav ----------------------------------- */
+/** A small red Bible. Its cover opens on hover, and stays open on the Bible page. */
+const BibleButton = ({ isOpen }) => (
+  <Link to="/bible" className={`nav-bible ${isOpen ? 'is-open' : ''}`} aria-label="Read Bible" aria-current={isOpen ? 'page' : undefined}>
+    <span className="nav-book" aria-hidden="true">
+      <span className="nav-book-ribbon" />
+      <span className="nav-book-pages" />
+      <span className="nav-book-cover"><svg viewBox="0 0 12 16"><path d="M6 1v14M1.5 5.5h9" /></svg></span>
+    </span>
+    <span className="nav-bible-label">Read Bible</span>
+  </Link>
+);
+
 export const Nav = () => {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -114,7 +126,7 @@ export const Nav = () => {
           <span className="nav-name">Living Hope <em>AG</em></span>
         </Link>
         <nav className="nav-links" aria-label="Primary">
-          {NAV.filter((n) => n.to !== '/').map((item) => (
+          {NAV.filter((n) => n.to !== '/' && !n.corner).map((item) => (
             <NavLink key={item.to} to={item.to} className={`nav-link ${item.highlight ? 'is-highlight' : ''} ${isActive(item.to) ? 'is-active' : ''}`}>
               {isActive(item.to) && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
               <span className="relative">{item.highlight && <BookOpen size={15} aria-hidden="true" />}{item.label}</span>
@@ -125,6 +137,7 @@ export const Nav = () => {
           <Magnetic strength={0.25}>
             <Link to="/contact?subject=visit" className="nav-cta">Plan a visit</Link>
           </Magnetic>
+          <BibleButton isOpen={isActive('/bible')} />
           <button type="button" className={`nav-burger ${open ? 'is-open' : ''}`} onClick={() => setOpen((v) => !v)} aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open}>
             <span /><span />
           </button>
