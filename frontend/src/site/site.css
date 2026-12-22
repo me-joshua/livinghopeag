@@ -279,6 +279,7 @@ body.site-body {
 .menu-foot a { display: inline-flex; align-items: center; gap: 8px; }
 .menu-call { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .menu-call-sep { opacity: 0.4; }
+@media (max-width: 640px) { .menu-foot { row-gap: 8px; } .menu-call { flex-basis: 100%; } } /* phones on one row, the social links together below */
 
 /* ---------------------------------- Hero ---------------------------------- */
 .hero { position: relative; min-height: 100svh; display: flex; align-items: center; padding: 120px 0 90px; overflow: hidden; }

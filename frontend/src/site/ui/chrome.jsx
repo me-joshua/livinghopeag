@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import Lenis from 'lenis';
-import { BookOpen, Youtube, Instagram, Mail, Phone, ArrowUpRight, X } from 'lucide-react';
+import { BookOpen, Youtube, Facebook, Instagram, Mail, Phone, ArrowUpRight, X } from 'lucide-react';
 import { CHURCH, NAV } from '../content';
 import { GATHERINGS } from '../lib/time';
 import { useBackToClose } from '../lib/useBackToClose';
@@ -185,6 +185,7 @@ export const Nav = () => {
                 ))}
               </span>
               <a href={CHURCH.socials.youtube} target="_blank" rel="noopener noreferrer"><Youtube size={16} /> YouTube</a>
+              <a href={CHURCH.socials.facebook} target="_blank" rel="noopener noreferrer"><Facebook size={16} /> Facebook</a>
               <a href={CHURCH.socials.instagram} target="_blank" rel="noopener noreferrer"><Instagram size={16} /> Instagram</a>
             </motion.div>
           </motion.div>
@@ -242,6 +243,7 @@ export const Footer = () => (
           <h4>Follow</h4>
           <div className="footer-social">
             <a href={CHURCH.socials.youtube} target="_blank" rel="noopener noreferrer" aria-label="YouTube"><Youtube /></a>
+            <a href={CHURCH.socials.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook"><Facebook /></a>
             <a href={CHURCH.socials.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Instagram /></a>
           </div>
         </div>

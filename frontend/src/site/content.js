@@ -10,6 +10,7 @@ export const CHURCH = {
   whatsapp: '96895694096',
   socials: {
     youtube: 'https://www.youtube.com/@Living.Hope_AG',
+    facebook: 'https://www.facebook.com/livinghopeag.oman',
     instagram: 'https://www.instagram.com/living.hope_ag/',
   },
 };
