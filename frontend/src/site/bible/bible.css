@@ -40,18 +40,11 @@
 .bible-page[aria-busy='true'] { opacity: 0.35; }
 .bible-page p { margin: 0; }
 .bible-page .bible-p { margin: 0 0 0.95em; }
-/* Poetry: a line that wraps stays under its own start */
-.bible-page .bible-q { padding-left: 1.3em; }
-.bible-page .bible-r { padding-left: 2.6em; }
-/* Verse by verse: --margin holds the verse numbers */
-.has-verse-lines { --margin: 2.1em; }
-.bible-page .bible-v { padding-left: var(--margin); text-indent: calc(var(--margin) * -1); }
-.bible-page .bible-v.is-rest { text-indent: 0; }
-.bible-page .bible-v + .bible-v:not(.is-rest) { margin-top: 0.4em; }
-.bible-page .bible-v sup { display: inline-block; width: calc(2.1em / 0.64); font-size: 0.64em; line-height: 1; text-indent: 0; vertical-align: 0.12em; margin: 0; }
+/* Every line starts on the same left edge, in every version and on every screen: never indent text here.
+   Only a verse number that starts a line sits outside that edge, in the margin. */
+.bible-page .bible-q + .bible-q:has(.is-hung) { margin-top: 0.4em; }
 .bible-b { height: 0.9em; }
-.bible-q + .bible-p, .bible-r + .bible-p, .bible-l + .bible-p, .bible-v + .bible-p { margin-top: 0.95em; }
-.bible-l { padding-left: calc((var(--level) - 1) * 1.3em); }
+.bible-q + .bible-p, .bible-l + .bible-p { margin-top: 0.95em; }
 .bible-l + .bible-l { margin-top: 0.35em; }
 .bible-page .bible-h { margin: 2.1em 0 0.65em; font-size: 1.06em; font-weight: 700; line-height: 1.4; color: #fff; text-wrap: balance; }
 .bible-page .bible-d { margin: 0 0 1em; font-size: 0.86em; font-style: italic; color: var(--muted); }
@@ -59,13 +52,15 @@
 .bible-page .bible-x { margin: -0.5em 0 1em; font-size: 0.8em; font-style: italic; color: var(--muted); }
 .bible-page > :first-child { margin-top: 0; }
 .bible-page sup { font: 500 0.58em/1 var(--f-body); color: var(--gold); vertical-align: 0.62em; margin-right: 0.2em; }
+.bible-page sup.is-hung { display: inline-block; box-sizing: border-box; width: 42px; margin: 0 0 0 -42px; padding-right: 3px; text-align: right; }
 .bible-page [data-style='nd'], .bible-page [data-style='sc'] { font-variant: small-caps; }
 .bible-page [data-style='it'], .bible-page [data-style='tl'], .bible-page [data-style='add'], .bible-page [data-style='fq'], .bible-page [data-style='fqa'] { font-style: italic; }
 .bible-page [data-style='bd'], .bible-page [data-style='bdit'] { font-weight: 700; }
 .bible-page td, .bible-page th { padding: 0 1em 0 0; text-align: left; vertical-align: top; }
+.bible-page td:empty { display: none; }
 
-.bible-note { position: relative; margin: 0; padding: 0 0.15em; border: 0; background: none; color: var(--red-2); font: italic 600 0.66em/1 var(--f-read); text-indent: 0; vertical-align: 0.55em; cursor: pointer; }
-.bible-note::after { content: ''; position: absolute; inset: -14px -8px; }
+/* The padding is the tap area; the margin takes its width back. A pseudo-element here would let the line break after the letter. */
+.bible-note { position: relative; margin: 0 -8px; padding: 14px 8px; color: var(--red-2); font: italic 600 0.66em/1 var(--f-read); text-indent: 0; vertical-align: 0.55em; cursor: pointer; }
 .bible-note-text { padding: 0 0.35em; font-family: var(--f-body); font-size: 0.76em; color: var(--gold-2); }
 .bible-note-text::before { content: '['; }
 .bible-note-text::after { content: ']'; }
@@ -123,11 +118,7 @@
   .bible-page:lang(ml) { font-size: 1.22rem; line-height: 1.8; }
   .bible-page:lang(hi) { font-size: 1.16rem; }
   .bible-page:lang(ta) { font-size: 1.05rem; line-height: 1.95; }
-  .has-verse-lines { --margin: 1.75em; }
-  .bible-page .bible-v sup { width: calc(1.75em / 0.64); }
-  /* Most lines of poetry wrap here, so indents would look random: one left edge, and a gap before each verse */
-  .bible-page .bible-q, .bible-page .bible-r { padding-left: 0; }
-  .bible-page :is(.bible-q, .bible-r) + :is(.bible-q, .bible-r):has(> sup:first-child) { margin-top: 0.4em; }
+  .bible-page sup.is-hung { width: 24px; margin-left: -24px; padding-right: 0; }
   .bible-bar { padding-inline: 2px; }
   .bible-bar button { gap: 0.25em; padding-inline: 7px; font-size: 1.05rem; }
   .bible-bar button svg { width: 15px; }

@@ -7,6 +7,7 @@ import { VERSIONS, bookName, loadChapter } from '../bible/versions';
 import { CHURCH } from '../content';
 import { applyPageMeta } from '../seo';
 import Passage from '../bible/Passage';
+import VerseNumber from '../bible/VerseNumber';
 import { PlaceSheet, VersionSheet } from '../bible/Sheets';
 import '../bible/bible.css';
 
@@ -53,23 +54,27 @@ const useChapter = (version, book, chapter) => {
   return { ...shown, isCurrent: shown.key === key, retry };
 };
 
-const Parts = ({ parts }) => parts.map((part, i) => (Array.isArray(part)
-  ? <React.Fragment key={i}><sup>{part[0]}{'\u00a0'}</sup>{part[1]} </React.Fragment>
-  : <React.Fragment key={i}>{part} </React.Fragment>));
+const Parts = ({ parts }) => parts.map((part, i) => {
+  const space = Array.isArray(parts[i + 1]) ? '\u00a0' : ' '; // ties the next verse number to this text
+  return Array.isArray(part)
+    ? <React.Fragment key={i}><VerseNumber startsLine={i === 0}>{part[0]}</VerseNumber>{part[1]}{space}</React.Fragment>
+    : <React.Fragment key={i}>{part}{space}</React.Fragment>;
+});
 
-/** Each verse on its own line, its number in the margin and all its text on one left edge. */
+/** Each verse on its own line. */
 const VerseLines = ({ kind, parts }) => {
   const lines = [];
   parts.forEach((part) => {
     if (Array.isArray(part) || !lines.length) lines.push([part]); else lines[lines.length - 1].push(part);
   });
-  const text = lines.map((line, i) => <p key={i} className={`bible-v ${Array.isArray(line[0]) ? '' : 'is-rest'}`}><Parts parts={line} /></p>);
+  const text = lines.map((line, i) => <p key={i} className="bible-q"><Parts parts={line} /></p>);
   return kind === 'p' ? <div className="bible-p">{text}</div> : text;
 };
 
-const Block = ({ block: [kind, ...parts], verseLines }) => {
+const Block = ({ block: [source, ...parts], verseLines }) => {
+  const kind = source === 'r' ? 'q' : source; // second-level poetry is not indented
   if (kind === 'b') return <div className="bible-b" />;
-  if (verseLines && 'pqr'.includes(kind)) return <VerseLines kind={kind} parts={parts} />;
+  if (verseLines && 'pq'.includes(kind)) return <VerseLines kind={kind} parts={parts} />;
   const Tag = kind === 'h' ? 'h2' : 'p';
   return <Tag className={`bible-${kind}`}><Parts parts={parts} /></Tag>;
 };
@@ -138,7 +143,7 @@ const Reader = ({ book, chapter }) => {
       )}
       {!shownVersion && !showError && <Loading label="Opening the Bible" />}
       {shownVersion && (
-        <article className={`bible-page ${shownVersion.verseLines ? 'has-verse-lines' : ''}`} lang={shownVersion.lang} aria-busy={!isCurrent}>
+        <article className="bible-page" lang={shownVersion.lang} aria-busy={!isCurrent}>
           {html ? <Passage key={key} html={html} /> : blocks.map((b, i) => <Block key={i} block={b} verseLines={shownVersion.verseLines} />)}
           <footer className="bible-credit" lang="en">
             {credit}
