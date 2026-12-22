@@ -177,6 +177,18 @@ class SupabaseDB {
     return withStudyAliases(data);
   }
 
+  /** The study held on a given day (YYYY-MM-DD), or null. */
+  async getBibleStudyByDate(date) {
+    const { data, error } = await this.client()
+      .from('bible_studies')
+      .select('*')
+      .eq('date', date)
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return withStudyAliases(data);
+  }
+
   async getAllBibleStudies() {
     return (await this.list('bible_studies', { orderBy: 'date' })).map(withStudyAliases);
   }

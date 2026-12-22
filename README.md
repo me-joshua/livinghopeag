@@ -40,6 +40,7 @@ A React single-page site with an animated 3D hero, backed by an Express API. Chu
 - Manage sermons (with YouTube auto-fill), events, announcements (with poster upload), Bible studies and gallery photos.
 - Read, mark and delete contact messages, with a one-click WhatsApp reply.
 - Direct-to-storage image uploads, validated for type and size.
+- A [Telegram bot](#telegram-bot) that adds the weekly Bible study when its usual message is pasted into a chat with the bot.
 
 ## Tech stack
 
@@ -61,7 +62,10 @@ A React single-page site with an animated 3D hero, backed by an Express API. Chu
 │   ├── server.js          # Express app: security headers, CORS, error handling
 │   ├── routes/
 │   │   ├── public.js      # Public API (read-only content, contact form, Drive albums)
-│   │   └── admin.js       # Authenticated admin API
+│   │   ├── admin.js       # Authenticated admin API
+│   │   └── telegram.js    # Telegram bot webhook (adds Bible studies)
+│   ├── bibleStudyMessage.js  # Reads the weekly Bible study message
+│   ├── scripts/telegram-webhook.js  # Registers the bot's webhook with Telegram
 │   ├── database.js        # Supabase data layer
 │   ├── auth.js            # JWT creation and verification
 │   ├── storage.js         # Upload validation and Supabase/Cloudinary storage
@@ -132,6 +136,9 @@ Never commit real values. `.env` files are git-ignored.
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | No | Enables Cloudinary uploads |
 | `CLOUDINARY_FOLDER`, `CLOUDINARY_ANNOUNCEMENT_FOLDER` | No | Cloudinary folders |
 | `SERVER_HOST`, `SERVER_PORT` | No | Local server binding (default `0.0.0.0:8001`) |
+| `TELEGRAM_WEBHOOK_SECRET` | For the bot | Shared secret Telegram sends with each message. The bot is off while this is unset. |
+| `TELEGRAM_ALLOWED_USER_IDS` | For the bot | Comma-separated Telegram user IDs allowed to add Bible studies |
+| `TELEGRAM_BOT_TOKEN` | For the bot setup | Bot token from @BotFather. Only needed where you run `npm run telegram:webhook`. |
 
 ### Frontend (`frontend/.env.local`)
 
@@ -154,6 +161,7 @@ All responses use the shape `{ "success": true, "data": ... }` or `{ "success": 
 | GET | `/event-photos` | Photos from every event album (cached for 5 minutes) |
 | POST | `/contact` | Contact form (5 per hour per IP) |
 | GET | `/health` (outside `/api`) | Health check |
+| POST | `/telegram/webhook` | Telegram bot updates (requires the `X-Telegram-Bot-Api-Secret-Token` header) |
 
 **Admin** (`/api/admin`, requires `Authorization: Bearer <token>` except login)
 
@@ -175,6 +183,40 @@ Deploy two Vercel projects from this repository:
 
 Pushing to `main` triggers a redeploy of both. Deploy the backend and frontend together when a change touches both.
 
+### Telegram bot
+
+Paste the weekly Bible study message into a private chat with the bot, and it is saved to `bible_studies`, the same table the admin panel edits. The bot replies with what it saved and when the study will show on the home page. The message format is:
+
+```
+Bible Study-22/12/2026
+Lead by: Pr. Name
+
+Today's topic:
+ *" Romans"*
+ *"റോമാർക്ക് എഴുതിയ ലേഖനം "*
+
+To join the meeting on Google Meet, click this link:
+https://meet.google.com/ear-crfw-hjw
+Or open Meet and enter this code: ear-crfw-hjw
+
+Gulf time : 8.00 pm
+IST : 9.30 pm ( India)
+London: 4.00 pm
+New york: 11.00 am
+```
+
+The date is day/month/year. The date, topic and leader are required, as in the admin panel. Dates that have passed are refused. A second message for the same date updates that study instead of adding another. Editing the message in Telegram has the same effect. Code: `backend/bibleStudyMessage.js` (reading the message) and `backend/routes/telegram.js` (the webhook).
+
+One-time setup:
+
+1. In Telegram, message **@BotFather**, send `/newbot` and keep the token it gives you.
+2. Generate a secret: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+3. In the backend's Vercel project, add `TELEGRAM_WEBHOOK_SECRET` (the secret) and `TELEGRAM_ALLOWED_USER_IDS` (leave it empty for now), then redeploy.
+4. In `backend/.env`, set `TELEGRAM_BOT_TOKEN` and the same `TELEGRAM_WEBHOOK_SECRET`, then run `npm run telegram:webhook -- https://<backend address>`.
+5. Send `/start` to the bot. It replies with your Telegram user ID. Put that ID (and any others, comma-separated) in `TELEGRAM_ALLOWED_USER_IDS` and redeploy.
+
+Run `npm run telegram:webhook` with no address to see the webhook's status and Telegram's last error.
+
 ### Search engines
 
 The frontend build writes one HTML file per public page, plus `404.html`, `sitemap.xml` and `robots.txt`. When you add a page, also add its title and description to `PAGES` in `frontend/src/site/seo.js`, or direct visits to it will return 404. Bible stories are added automatically.
@@ -186,6 +228,7 @@ The frontend build writes one HTML file per public page, plus `404.html`, `sitem
 - The API sends security headers, limits request bodies to 100 KB and only accepts the origins in `CORS_ORIGINS`.
 - Rate limits are held in memory per server instance, which stops casual abuse but is not a hard global limit.
 - The admin session token is kept in the browser's local storage.
+- The Telegram webhook only accepts requests carrying `TELEGRAM_WEBHOOK_SECRET`, only acts on private messages from `TELEGRAM_ALLOWED_USER_IDS`, and is switched off while the secret is unset.
 
 ## Maintenance
 
