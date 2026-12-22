@@ -50,7 +50,9 @@
 .bible-page .bible-v sup { display: inline-block; width: calc(2.1em / 0.64); font-size: 0.64em; line-height: 1; text-indent: 0; vertical-align: 0.12em; margin: 0; }
 .has-verse-lines .bible-r { padding-left: calc(var(--margin) + 2.4em); text-indent: -1.2em; }
 .bible-b { height: 0.9em; }
-.bible-q + .bible-p, .bible-r + .bible-p { margin-top: 0.95em; }
+.bible-q + .bible-p, .bible-r + .bible-p, .bible-l + .bible-p { margin-top: 0.95em; }
+.bible-l { padding-left: calc((var(--level) - 1) * 1.3em); }
+.bible-l + .bible-l { margin-top: 0.35em; }
 .bible-page .bible-h { margin: 2.1em 0 0.65em; font-size: 1.06em; font-weight: 700; line-height: 1.4; color: #fff; text-wrap: balance; }
 .bible-page .bible-d { margin: 0 0 1em; font-size: 0.86em; font-style: italic; color: var(--muted); }
 .bible-page:not(:lang(en)) .bible-d { font-style: normal; }
