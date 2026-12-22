@@ -241,6 +241,8 @@ To add another free translation, download its `_usfm.zip` from [ebible.org](http
 node scripts/build-bible.mjs te /path/to/tel2017_usfm
 ```
 
+Set `verseLines: true` on a version whose source has few paragraph breaks, so each verse starts on its own line. Malayalam text uses the Manjari font across the whole site; each language's reading font is set in `bible.css`.
+
 ### Search engines
 
 The frontend build writes one HTML file per public page, plus `404.html`, `sitemap.xml` and `robots.txt`. When you add a page, also add its title and description to `PAGES` in `frontend/src/site/seo.js`, or direct visits to it will return 404. Bible stories are added automatically.

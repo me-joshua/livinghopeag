@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ChevronDown, WifiOff } from 'lucide-react';
-import { Empty, Eyebrow, Loading } from '../ui/motion';
-import { BOOKS, NT_START } from '../bible/books';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, WifiOff } from 'lucide-react';
+import { Empty, Loading } from '../ui/motion';
+import { BOOKS } from '../bible/books';
 import { VERSIONS, bookName, loadChapter } from '../bible/versions';
 import { CHURCH } from '../content';
 import { applyPageMeta } from '../seo';
 import Passage from '../bible/Passage';
+import { PlaceSheet, VersionSheet } from '../bible/Sheets';
 import '../bible/bible.css';
 
 const START = { slug: 'john', chapter: 1 };
@@ -52,27 +53,35 @@ const useChapter = (version, book, chapter) => {
   return { ...shown, isCurrent: shown.key === key, retry };
 };
 
-const Picker = ({ label, className, children, ...rest }) => (
-  <span className={`bible-pick ${className}`}>
-    <select aria-label={label} {...rest}>{children}</select>
-    <ChevronDown size={16} aria-hidden="true" />
-  </span>
-);
+const Parts = ({ parts }) => parts.map((part, i) => (Array.isArray(part)
+  ? <React.Fragment key={i}><sup>{part[0]}{'\u00a0'}</sup>{part[1]} </React.Fragment>
+  : <React.Fragment key={i}>{part} </React.Fragment>));
 
-const Block = ({ block: [kind, ...parts] }) => {
-  if (kind === 'b') return <div className="bible-b" />;
-  const Tag = kind === 'h' ? 'h2' : 'p';
-  return (
-    <Tag className={`bible-${kind}`}>
-      {parts.map((part, i) => (Array.isArray(part)
-        ? <React.Fragment key={i}><sup>{part[0]}</sup>{'\u00a0'}{part[1]} </React.Fragment>
-        : <React.Fragment key={i}>{part} </React.Fragment>))}
-    </Tag>
-  );
+/** Each verse on its own line, its number in the margin. */
+const VerseLines = ({ kind, parts }) => {
+  const lines = [];
+  parts.forEach((part) => {
+    if (Array.isArray(part) || !lines.length) lines.push([part]); else lines[lines.length - 1].push(part);
+  });
+  const isVerse = (line) => Array.isArray(line[0]);
+  const rest = kind === 'p' ? 'bible-v is-rest' : 'bible-r';
+  const text = lines.map((line, i) => <p key={i} className={isVerse(line) ? 'bible-v' : rest}><Parts parts={line} /></p>);
+  return kind === 'p' ? <div className="bible-p">{text}</div> : text;
 };
 
+const Block = ({ block: [kind, ...parts], verseLines }) => {
+  if (kind === 'b') return <div className="bible-b" />;
+  if (verseLines && 'pqr'.includes(kind)) return <VerseLines kind={kind} parts={parts} />;
+  const Tag = kind === 'h' ? 'h2' : 'p';
+  return <Tag className={`bible-${kind}`}><Parts parts={parts} /></Tag>;
+};
+
+const Turn = ({ to, label, icon: Icon }) => (to
+  ? <Link to={to} className="bible-turn" aria-label={label}><Icon size={22} /></Link>
+  : <span className="bible-turn is-off" aria-hidden="true"><Icon size={22} /></span>);
+
 const Reader = ({ book, chapter }) => {
-  const navigate = useNavigate();
+  const [sheet, setSheet] = useState(null); // 'place' | 'version'
   const [params, setParams] = useSearchParams();
   const byId = (id) => VERSIONS.find((v) => v.id === id);
   const fallback = VERSIONS.find((v) => !v.youversionId);
@@ -96,28 +105,12 @@ const Reader = ({ book, chapter }) => {
   const nameOf = (b) => bookName(version, b);
   const previous = neighbour(book, chapter, -1);
   const next = neighbour(book, chapter, 1);
-  const option = (b) => <option key={b.code} value={b.slug}>{nameOf(b)}</option>;
+  const closeSheet = () => setSheet(null);
+  const turnLabel = (word, place) => place && `${word}: ${place.book.name} ${place.chapter}`;
 
   return (
-    <section className="bible container">
-      <header className="bible-head">
-        <Eyebrow>Read the Bible</Eyebrow>
-        <h1 lang={version.lang}>{nameOf(book)} {chapter}</h1>
-        <p lang={version.lang}>{version.name}</p>
-      </header>
-
-      <div className="bible-bar" role="group" aria-label="Choose what to read">
-        <Picker label="Book" className="is-book" value={book.slug} lang={version.lang} onChange={(e) => navigate(`/bible/${e.target.value}/1${query}`)}>
-          <optgroup label="Old Testament">{BOOKS.slice(0, NT_START).map(option)}</optgroup>
-          <optgroup label="New Testament">{BOOKS.slice(NT_START).map(option)}</optgroup>
-        </Picker>
-        <Picker label="Chapter" className="is-chapter" value={chapter} onChange={(e) => navigate(pathTo({ book, chapter: e.target.value }))}>
-          {Array.from({ length: book.chapters }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
-        </Picker>
-        <Picker label="Version" className="is-version" value={version.id} onChange={(e) => pickVersion(e.target.value)}>
-          {VERSIONS.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
-        </Picker>
-      </div>
+    <section className="bible">
+      <h1 className="bible-title" lang={version.lang}><span>{nameOf(book)}</span> <strong>{chapter}</strong></h1>
 
       {showError && (
         <Empty
@@ -136,8 +129,8 @@ const Reader = ({ book, chapter }) => {
       )}
       {!shownVersion && !showError && <Loading label="Opening the Bible" />}
       {shownVersion && (
-        <article className="bible-page" lang={shownVersion.lang} aria-busy={!isCurrent}>
-          {html ? <Passage key={key} html={html} /> : blocks.map((b, i) => <Block key={i} block={b} />)}
+        <article className={`bible-page ${shownVersion.verseLines ? 'has-verse-lines' : ''}`} lang={shownVersion.lang} aria-busy={!isCurrent}>
+          {html ? <Passage key={key} html={html} /> : blocks.map((b, i) => <Block key={i} block={b} verseLines={shownVersion.verseLines} />)}
           <footer className="bible-credit" lang="en">
             {credit}
             {shownVersion.license && <> <a href={shownVersion.license.href} target="_blank" rel="noopener noreferrer">{shownVersion.license.label}</a>. {shownVersion.license.changes}</>}
@@ -146,10 +139,17 @@ const Reader = ({ book, chapter }) => {
         </article>
       )}
 
-      <nav className="bible-turn" aria-label="Chapters" lang={version.lang}>
-        {previous && <Link to={pathTo(previous)} rel="prev"><ArrowLeft size={18} /> {nameOf(previous.book)} {previous.chapter}</Link>}
-        {next && <Link to={pathTo(next)} rel="next" className="is-next">{nameOf(next.book)} {next.chapter} <ArrowRight size={18} /></Link>}
+      <nav className="bible-bar" aria-label="Bible">
+        <Turn to={previous && pathTo(previous)} label={turnLabel('Previous chapter', previous)} icon={ChevronLeft} />
+        <button type="button" className="bible-place" lang={version.lang} onClick={() => setSheet('place')} aria-haspopup="dialog" aria-label={`${book.name} ${chapter}. Choose a book and chapter`}>
+          <span>{nameOf(book)}</span> {chapter}
+        </button>
+        <button type="button" className="bible-version" lang={version.lang} onClick={() => setSheet('version')} aria-haspopup="dialog" aria-label={`${version.language || version.label}. Choose a version`}>{version.label}</button>
+        <Turn to={next && pathTo(next)} label={turnLabel('Next chapter', next)} icon={ChevronRight} />
       </nav>
+
+      <PlaceSheet open={sheet === 'place'} onClose={closeSheet} version={version} book={book} chapter={chapter} pathTo={pathTo} />
+      <VersionSheet open={sheet === 'version'} onClose={closeSheet} version={version} onPick={pickVersion} />
     </section>
   );
 };

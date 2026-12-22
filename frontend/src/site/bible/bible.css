@@ -1,57 +1,140 @@
+@import url('https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700&family=Noto+Serif+Devanagari:wght@400..700&family=Noto+Serif+Tamil:wght@400..700&display=swap');
+
 /* ------------------------------ Read the Bible ---------------------------- */
-.bible { max-width: 860px; padding-top: clamp(116px, 14vw, 150px); }
-.bible-head { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-.bible-head h1 { margin: 0; font: 700 clamp(2.046rem, 5.58vw, 3.72rem)/1.15 var(--f-display); letter-spacing: -0.03em; overflow-wrap: anywhere; }
-.bible-head h1:not(:lang(en)) { font-family: var(--f-body); letter-spacing: 0; line-height: 1.35; font-size: clamp(1.767rem, 4.65vw, 3.069rem); }
-.bible-head p { margin: 0; color: var(--muted); }
+.bible, .bible-sheet { --f-read: 'Literata', Georgia, serif; --rule: rgba(226, 233, 248, 0.1); }
+:is(.bible-title, .bible-page, .bible-bar, .bible-sheet):lang(en), :is(.bible-title, .bible-page, .bible-bar, .bible-sheet) :lang(en) { font-family: var(--f-read); }
+:is(.bible-title, .bible-page, .bible-bar, .bible-sheet):lang(ml), :is(.bible-title, .bible-page, .bible-bar, .bible-sheet) :lang(ml) { font-family: 'Manjari', sans-serif; }
+:is(.bible-title, .bible-page, .bible-bar, .bible-sheet):lang(hi), :is(.bible-title, .bible-page, .bible-bar, .bible-sheet) :lang(hi) { font-family: 'Noto Serif Devanagari', serif; }
+:is(.bible-title, .bible-page, .bible-bar, .bible-sheet):lang(ta), :is(.bible-title, .bible-page, .bible-bar, .bible-sheet) :lang(ta) { font-family: 'Noto Serif Tamil', serif; }
 
-.bible-bar { position: sticky; top: 84px; z-index: 20; display: flex; gap: 8px; margin: 24px 0; padding: 8px; border-radius: 20px; border: 1px solid var(--line-2); background: rgba(7, 15, 40, 0.97); box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.8); }
-.bible-pick { position: relative; min-width: 0; }
-.bible-pick.is-book { flex: 1.5; }
-.bible-pick.is-chapter { flex: 0 0 84px; }
-.bible-pick.is-version { flex: 1; }
-.bible-pick select {
-  appearance: none; -webkit-appearance: none; width: 100%; min-height: 46px; padding: 0 34px 0 14px; border-radius: 13px; cursor: pointer;
-  font: 600 1rem/1.3 var(--f-body); color: var(--paper); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); text-overflow: ellipsis; transition: background 0.3s;
-}
-.bible-pick select:hover { background: rgba(255, 255, 255, 0.12); }
-.bible-pick option, .bible-pick optgroup { background: var(--ink-2); color: var(--paper); }
-.bible-pick svg { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--gold-2); pointer-events: none; }
+.bible { position: relative; max-width: 41rem; margin: 0 auto; padding: clamp(120px, 17vh, 176px) 24px 0; }
+/* A plain page: covers the moving scene behind the words. */
+.bible::before { content: ''; position: absolute; z-index: -1; top: 0; bottom: -120px; left: calc(50% - 50vw); right: calc(50% - 50vw); background: linear-gradient(#050b1d calc(100% - 220px), transparent); }
 
-.bible-page { padding: clamp(22px, 5vw, 56px); border-radius: var(--radius-lg); border: 1px solid var(--line); background: rgba(8, 17, 44, 0.94); font-size: 1.116rem; line-height: 1.8; color: rgba(236, 241, 252, 0.94); transition: opacity 0.2s; }
-.bible-page:not(:lang(en)) { line-height: 2; }
+.bible-title { display: flex; flex-direction: column; align-items: center; margin: 0 0 clamp(28px, 5vh, 48px); text-align: center; font-weight: 400; }
+.bible-title span { font-size: clamp(1.5rem, 4vw, 1.9rem); line-height: 1.4; color: var(--gold-2); }
+.bible-title strong { font-size: clamp(5rem, 15vw, 7.5rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.03em; color: #fff; font-variant-numeric: lining-nums; }
+.bible-title:not(:lang(en)) strong { margin-top: 0.09em; }
+
+/* The text */
+.bible-page { font-size: 1.25rem; line-height: 1.75; color: #dfe6f5; transition: opacity 0.2s; }
+.bible-page:lang(ml) { font-size: 1.3rem; line-height: 1.85; }
+.bible-page:lang(hi) { font-size: 1.25rem; line-height: 1.95; }
+.bible-page:lang(ta) { font-size: 1.14rem; line-height: 2; }
 .bible-page[aria-busy='true'] { opacity: 0.35; }
 .bible-page p { margin: 0; overflow-wrap: break-word; }
-.bible-page .bible-p { margin: 0 0 1em; }
-.bible-page .bible-q { padding-left: 1.4em; text-indent: -1.4em; }
-.bible-page .bible-r { padding-left: 2.8em; text-indent: -1.4em; }
+.bible-page .bible-p { margin: 0 0 0.95em; }
+.bible-page .bible-q { padding-left: 2.6em; text-indent: -1.3em; }
+.bible-page .bible-r { padding-left: 3.9em; text-indent: -1.3em; }
+/* Verse by verse: --margin holds the verse numbers */
+.has-verse-lines { --margin: 2.1em; }
+.bible-page .bible-v { padding-left: var(--margin); text-indent: calc(var(--margin) * -1); }
+.bible-page .bible-v.is-rest { text-indent: 0; }
+.bible-v + .bible-v, .bible-r + .bible-v { margin-top: 0.4em !important; }
+.bible-page .bible-v sup { display: inline-block; width: calc(2.1em / 0.64); font-size: 0.64em; line-height: 1; text-indent: 0; vertical-align: 0.12em; margin: 0; }
+.has-verse-lines .bible-r { padding-left: calc(var(--margin) + 2.4em); text-indent: -1.2em; }
 .bible-b { height: 0.9em; }
-.bible-page .bible-h { margin: 1.7em 0 0.6em; font: 700 1.2em/1.4 var(--f-body); color: var(--paper); text-wrap: balance; }
-.bible-page .bible-d { margin: 0.4em 0 0.8em; color: var(--gold-2); font-size: 0.93em; }
+.bible-q + .bible-p, .bible-r + .bible-p { margin-top: 0.95em; }
+.bible-page .bible-h { margin: 2.1em 0 0.65em; font-size: 1.06em; font-weight: 700; line-height: 1.4; color: #fff; text-wrap: balance; }
+.bible-page .bible-d { margin: 0 0 1em; font-size: 0.86em; font-style: italic; color: var(--muted); }
+.bible-page:not(:lang(en)) .bible-d { font-style: normal; }
+.bible-page .bible-x { margin: -0.5em 0 1em; font-size: 0.8em; font-style: italic; color: var(--muted); }
 .bible-page > :first-child { margin-top: 0; }
-.bible-page sup { font: 600 0.68em/1 var(--f-body); color: var(--gold); vertical-align: 0.45em; }
-.bible-page .bible-x { margin: -0.4em 0 0.9em; font-size: 0.86em; font-style: italic; color: var(--muted); }
+.bible-page sup { font: 500 0.58em/1 var(--f-body); color: var(--gold); vertical-align: 0.62em; margin-right: 0.2em; }
 .bible-page [data-style='nd'], .bible-page [data-style='sc'] { font-variant: small-caps; }
 .bible-page [data-style='it'], .bible-page [data-style='tl'], .bible-page [data-style='add'], .bible-page [data-style='fq'], .bible-page [data-style='fqa'] { font-style: italic; }
 .bible-page [data-style='bd'], .bible-page [data-style='bdit'] { font-weight: 700; }
 .bible-page td, .bible-page th { padding: 0 1em 0 0; text-align: left; vertical-align: top; }
-.bible-note { min-width: 24px; height: 24px; margin: 0 1px; padding: 0 6px; border: 1px solid var(--line-2); border-radius: 8px; background: rgba(111, 155, 255, 0.12); color: var(--gold-2); font: 600 0.72rem/1 var(--f-body); text-indent: 0; vertical-align: 0.2em; cursor: pointer; }
-.bible-note:hover, .bible-note[aria-expanded='true'] { background: rgba(111, 155, 255, 0.35); }
-.bible-note-text { margin: 0 0.3em; padding: 0.1em 0.5em; border-radius: 6px; background: rgba(111, 155, 255, 0.14); color: var(--gold-2); font-size: 0.86em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.bible-credit { white-space: pre-line; margin-top: 2.4em; padding-top: 1.2em; border-top: 1px solid var(--line); font-size: 0.8rem; line-height: 1.6; color: var(--muted); }
-.site .bible-credit a { text-decoration: underline; text-underline-offset: 3px; }
 
-.bible-turn { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
-.bible-turn a { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 22px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(8, 17, 44, 0.94); font-weight: 600; transition: background 0.3s; }
-.bible-turn a:hover { background: rgba(40, 60, 120, 0.9); }
-.bible-turn .is-next { margin-left: auto; }
+.bible-note { position: relative; margin: 0; padding: 0 0.15em; border: 0; background: none; color: var(--red-2); font: italic 600 0.66em/1 var(--f-read); text-indent: 0; vertical-align: 0.55em; cursor: pointer; }
+.bible-note::after { content: ''; position: absolute; inset: -14px -8px; }
+.bible-note-text { padding: 0 0.35em; font-family: var(--f-body); font-size: 0.76em; color: var(--gold-2); }
+.bible-note-text::before { content: '['; }
+.bible-note-text::after { content: ']'; }
+
+.bible-credit { margin: 4em 0 0; padding-top: 1.6em; border-top: 1px solid var(--rule); font: 400 0.78rem/1.7 var(--f-body) !important; color: rgba(226, 233, 248, 0.55); white-space: pre-line; }
+.site .bible-credit a { font-family: inherit !important; text-decoration: underline; text-underline-offset: 3px; }
 .bible-retry { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 
-@media (max-width: 640px) {
-  .bible-bar { top: 76px; gap: 6px; padding: 6px; }
-  .bible-pick.is-chapter { flex-basis: 60px; }
-  .bible-pick.is-version { flex: 0 0 122px; }
-  .bible-pick select { padding: 0 18px 0 9px; }
-  .bible-pick svg { right: 4px; width: 13px; }
-  .bible-page { margin-left: calc(-0.5 * var(--gutter)); margin-right: calc(-0.5 * var(--gutter)); border-radius: var(--radius); }
+/* Stays at the bottom of the screen while reading, then rests under the text */
+.bible-bar { position: sticky; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 20; display: flex; align-items: center; width: max-content; max-width: 100%; margin: 44px auto 0; padding: 5px; border-radius: 999px; background: #131d38; border: 1px solid rgba(226, 233, 248, 0.14); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); }
+.bible-turn { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%; color: var(--paper); transition: background 0.2s; }
+.bible-turn.is-off { opacity: 0.25; }
+.bible-bar button { min-width: 0; height: 46px; padding: 0 16px; border: 0; background: none; color: #fff; font-size: 1.02rem; font-weight: 600; white-space: nowrap; cursor: pointer; border-radius: 999px; transition: background 0.2s; }
+.bible-place { display: flex; align-items: center; gap: 0.35em; }
+.bible-place span { overflow: hidden; text-overflow: ellipsis; }
+.bible-bar .bible-version { flex: none; color: var(--gold-2); }
+.bible-bar button:lang(ml), .bible-bar button:lang(hi), .bible-bar button:lang(ta) { line-height: 1.5; }
+.bible-bar button:lang(ml), .bible-bar button:lang(hi), .bible-sheet h2:lang(ml), .bible-version-list strong:lang(ml) { padding-top: 0.28em; } /* these fonts sit high on their line */
+.bible-sheet .bible-tabs button:lang(ml) { padding-top: 13px; }
+.bible-book-list:lang(ml) button { padding-top: 11px; }
+.bible-place + .bible-version { position: relative; }
+.bible-place + .bible-version::before { content: ''; position: absolute; left: 0; top: 13px; bottom: 13px; width: 1px; background: rgba(226, 233, 248, 0.18); }
+@media (hover: hover) { a.bible-turn:hover, .bible-bar button:hover { background: rgba(226, 233, 248, 0.1); } }
+
+/* Pickers */
+.bible-sheet { max-width: none; max-height: none; margin: auto; padding: 0; border: 1px solid rgba(226, 233, 248, 0.14); border-radius: 26px; background: #0b142c; color: var(--paper); box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7); overflow: hidden; overscroll-behavior: contain; }
+.bible-sheet[open] { animation: bible-rise 0.35s var(--ease); }
+.bible-sheet::backdrop { background: rgba(2, 5, 15, 0.72); }
+@keyframes bible-rise { from { opacity: 0; transform: translateY(24px); } }
+.bible-sheet button, .bible-sheet a { border: 0; background: none; color: inherit; font-size: 1rem; cursor: pointer; }
+.bible-sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; margin-bottom: 14px; }
+.bible-sheet-top h2 { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.5; }
+.bible-close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; }
+.bible-sheet .bible-close { background: rgba(226, 233, 248, 0.08); }
+
+.bible-sheet.is-places { width: min(1000px, calc(100vw - 48px)); }
+.bible-places { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); height: min(640px, calc(100dvh - 48px)); }
+.bible-books, .bible-chapters { display: flex; flex-direction: column; min-height: 0; padding: 20px; }
+.bible-chapters { background: rgba(226, 233, 248, 0.04); }
+.bible-books .bible-close, .bible-all { display: none; }
+.bible-tabs { display: flex; gap: 22px; }
+.bible-sheet .bible-tabs button { padding: 8px 0; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; }
+.bible-sheet .bible-tabs button[aria-pressed='true'] { color: #fff; border-bottom-color: var(--red-2); }
+.bible-book-list { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 6px; align-content: start; overflow-y: auto; }
+.bible-book-list button { min-height: 40px; padding: 6px 12px; border-radius: 10px; text-align: left; line-height: 1.4; }
+.bible-chapter-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; align-content: start; overflow-y: auto; }
+.bible-chapter-grid a { display: grid; place-items: center; height: 48px; border-radius: 12px; background: rgba(226, 233, 248, 0.06); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bible-sheet .bible-book-list button[aria-pressed='true'] { background: rgba(111, 155, 255, 0.2); color: #fff; font-weight: 700; }
+.bible-sheet .bible-chapter-grid a[aria-current] { background: var(--paper); color: var(--ink); }
+
+.bible-sheet.is-versions { width: min(440px, calc(100vw - 32px)); padding: 20px; }
+.bible-version-list { display: grid; gap: 4px; }
+.bible-version-list button { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 66px; padding: 10px 16px; border-radius: 14px; text-align: left; }
+.bible-version-list strong { font-size: 1.12rem; line-height: 1.5; color: #fff; }
+.bible-version-list button > span { grid-row: 2; font-size: 0.86rem; line-height: 1.5; color: var(--muted); }
+.bible-version-list svg { grid-column: 2; grid-row: 1 / 3; color: var(--gold-2); }
+.bible-sheet .bible-version-list button[aria-pressed='true'] { background: rgba(111, 155, 255, 0.14); }
+@media (hover: hover) {
+  .bible-sheet .bible-book-list button:hover, .bible-sheet .bible-version-list button:hover, .bible-sheet .bible-chapter-grid a:not([aria-current]):hover, .bible-sheet .bible-close:hover { background: rgba(226, 233, 248, 0.14); }
 }
+
+@media (max-width: 767px) {
+  .bible { padding-top: 112px; }
+  .bible-page { font-size: 1.16rem; line-height: 1.72; }
+  .bible-page:lang(ml) { font-size: 1.22rem; line-height: 1.8; }
+  .bible-page:lang(hi) { font-size: 1.16rem; }
+  .bible-page:lang(ta) { font-size: 1.05rem; line-height: 1.95; }
+  .has-verse-lines { --margin: 1.75em; }
+  .bible-page .bible-v sup { width: calc(1.75em / 0.64); }
+  .bible-page .bible-q { padding-left: 1.3em; }
+  .bible-page .bible-r { padding-left: 2.6em; }
+  .bible-page.has-verse-lines .bible-r { padding-left: calc(var(--margin) + 1.2em); text-indent: 0; }
+  .bible-bar { width: auto; margin-inline: -14px; max-width: none; }
+  .bible-bar button { padding-inline: 11px; font-size: 0.96rem; }
+  .bible-bar button:lang(ml), .bible-bar button:lang(ta) { font-size: 0.9rem; }
+  .bible-turn { width: 42px; }
+  .bible-bar .bible-place { flex: 1; justify-content: center; }
+  .bible-sheet.is-places, .bible-sheet.is-versions { width: 100%; margin: auto 0 0; border-width: 1px 0 0; border-radius: 26px 26px 0 0; }
+  .bible-sheet.is-versions { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .bible-places { display: block; height: min(80dvh, 720px); }
+  .bible-books, .bible-chapters { height: 100%; box-sizing: border-box; }
+  .bible-chapters { background: none; }
+  .bible-places[data-step='books'] .bible-chapters, .bible-places[data-step='chapters'] .bible-books { display: none; }
+  .bible-books .bible-close { display: grid; }
+  .bible-all { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--gold-2) !important; font-weight: 600; white-space: nowrap; }
+  .bible-chapters h2 { flex: 1; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+  .bible-book-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bible-book-list button { min-height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .bible-sheet[open] { animation: none; } }

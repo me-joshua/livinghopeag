@@ -22,9 +22,9 @@
   --glass-hi: rgba(255, 255, 255, 0.06);
   --radius: 22px;
   --radius-lg: 32px;
-  --f-display: 'Syne', 'Inter', system-ui, sans-serif;
-  --f-serif: 'Instrument Serif', Georgia, serif;
-  --f-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-display: 'Syne', 'Inter', 'Manjari', system-ui, sans-serif; /* Manjari: all Malayalam text */
+  --f-serif: 'Instrument Serif', Georgia, 'Manjari', serif;
+  --f-body: 'Inter', 'Manjari', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --gutter: clamp(16px, 4vw, 48px);
   color-scheme: dark;
