@@ -8,7 +8,7 @@ import { PageHero, Reveal, Tilt, Eyebrow, SectionHead, Magnetic } from '../ui/mo
 const EASE = [0.16, 1, 0.3, 1];
 
 const NEXT = [
-  { icon: BookOpen, title: 'Read the Bible', body: 'Start with the Gospel of John to meet Jesus in His own words.', href: 'https://www.bible.com/bible/111/JHN.1.NIV', label: 'Open John 1' },
+  { icon: BookOpen, title: 'Read the Bible', body: 'Start with the Gospel of John to meet Jesus in His own words.', to: '/bible/john/1', label: 'Open John 1' },
   { icon: HandHeart, title: 'Pray daily', body: 'Talk to God honestly, every day. Prayer is simply conversation with your Father.', to: '/contact?subject=prayer', label: 'Ask us to pray with you' },
   { icon: Church, title: 'Join the family', body: 'Faith grows best together. Come this Friday and meet the people of Living Hope.', to: '/contact?subject=visit', label: 'Plan your visit' },
 ];
@@ -114,11 +114,7 @@ export default function KnowGod() {
                 <n.icon className="step-icon" />
                 <h3>{n.title}</h3>
                 <p>{n.body}</p>
-                {n.href ? (
-                  <a href={n.href} target="_blank" rel="noopener noreferrer" className="link-arrow">{n.label} <ArrowRight size={14} /></a>
-                ) : (
-                  <Link to={n.to} className="link-arrow">{n.label} <ArrowRight size={14} /></Link>
-                )}
+                <Link to={n.to} className="link-arrow">{n.label} <ArrowRight size={14} /></Link>
               </Tilt>
             </Reveal>
           ))}

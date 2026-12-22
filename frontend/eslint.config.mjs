@@ -15,7 +15,7 @@ export default [
         sessionStorage: 'readonly', console: 'readonly', fetch: 'readonly', URL: 'readonly',
         Blob: 'readonly', FormData: 'readonly', setTimeout: 'readonly', clearTimeout: 'readonly',
         setInterval: 'readonly', clearInterval: 'readonly', requestAnimationFrame: 'readonly',
-        cancelAnimationFrame: 'readonly', process: 'readonly', Promise: 'readonly', atob: 'readonly', Image: 'readonly', ResizeObserver: 'readonly', IntersectionObserver: 'readonly', Set: 'readonly', Map: 'readonly',
+        cancelAnimationFrame: 'readonly', process: 'readonly', Promise: 'readonly', atob: 'readonly', Image: 'readonly', ResizeObserver: 'readonly', IntersectionObserver: 'readonly', Set: 'readonly', Map: 'readonly', DOMParser: 'readonly',
       },
     },
     rules: {

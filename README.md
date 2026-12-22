@@ -30,6 +30,7 @@ A React single-page site with an animated 3D hero, backed by an Express API. Chu
 - Sermons and media (YouTube and Vimeo), with embedded playback.
 - Events with detail pages and Google Drive photo albums.
 - Gallery: a 3D carousel, a paginated photo grid and a full-screen viewer. It combines uploaded photos with every event album.
+- Read the Bible: the whole Bible in English, Malayalam, Hindi and Tamil, with the NIV once its key is set (see [Bible versions](#bible-versions)). It remembers each visitor's version and last chapter.
 - About, Know God, Give and Contact pages. The contact form is validated, rate-limited and protected by a honeypot field.
 - All dates and times are handled in **Oman time (UTC+4)**, so visitors in other time zones see the correct day.
 - Respects reduced-motion settings and works on phones, tablets and desktops.
@@ -74,6 +75,8 @@ A React single-page site with an animated 3D hero, backed by an Express API. Chu
 └── frontend/
     ├── index.html
     ├── public/images/     # Hero images and logo
+    ├── public/scripture/  # Bible text, one file per book (generated)
+    ├── scripts/build-bible.mjs  # Turns a downloaded translation into those files
     └── src/
         ├── App.jsx        # Routing, data loading and the admin panel
         ├── lib/api.js     # API base URL
@@ -83,6 +86,7 @@ A React single-page site with an animated 3D hero, backed by an Express API. Chu
             ├── ui/        # Navigation, footer, cards, motion helpers, toasts
             ├── three/     # 3D background scene
             ├── lib/       # Date/time (Oman), media and image helpers
+            ├── bible/     # Bible versions, books and styles
             ├── content.js # Static copy
             └── site.css   # Site styles
 ```
@@ -145,6 +149,7 @@ Never commit real values. `.env` files are git-ignored.
 | Variable | Purpose |
 | --- | --- |
 | `VITE_API_URL` | Backend URL with no trailing slash. `REACT_APP_API_URL` is still accepted. |
+| `VITE_YOUVERSION_APP_KEY` | Optional. Free YouVersion Platform app key that turns on the NIV. It is visible in the browser, as YouVersion intends. |
 
 ## API overview
 
@@ -216,6 +221,25 @@ One-time setup:
 5. Send `/start` to the bot. It replies with your Telegram user ID. Put that ID (and any others, comma-separated) in `TELEGRAM_ALLOWED_USER_IDS` and redeploy.
 
 Run `npm run telegram:webhook` with no address to see the webhook's status and Telegram's last error.
+
+### Bible versions
+
+The Bible page (`/bible`, `/bible/john/3`, `/bible/john/3?v=ml`) uses two kinds of version, listed in `frontend/src/site/bible/versions.js`:
+
+- **Stored on this site:** BSB and KJV (public domain), Malayalam, Hindi and Tamil (Creative Commons BY-SA, so their copyright lines must stay on the page). They are plain files in `frontend/public/scripture/`, so they need no account, database or paid storage.
+- **NIV:** copyrighted by Biblica, so it must never be saved in this repository. It is loaded live from YouVersion. It stays hidden until a key is set, and then becomes the version new visitors see first.
+
+To turn on the NIV:
+
+1. Sign up at [platform.youversion.com](https://platform.youversion.com) (free) and register an app for the website.
+2. Accept the licence agreement for the **New International Version (NIV)**, version 111.
+3. Copy the App Key into `VITE_YOUVERSION_APP_KEY` in the frontend's Vercel project, then redeploy.
+
+To add another free translation, download its `_usfm.zip` from [ebible.org](https://ebible.org) (public domain or Creative Commons only), unzip it outside this project, then run this from `frontend` and add the version to `versions.js`:
+
+```bash
+node scripts/build-bible.mjs te /path/to/tel2017_usfm
+```
 
 ### Search engines
 

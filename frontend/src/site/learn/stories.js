@@ -53,7 +53,7 @@ export const DAVID = {
       label: 'David lifts his staff in front of a huge rising sun while the army cheers.',
     },
   ],
-  read: { label: 'Read 1 Samuel 17', href: 'https://www.bible.com/bible/111/1SA.17.NIV' },
+  read: { label: 'Read 1 Samuel 17', to: '/bible/1-samuel/17' },
   lessonHead: ['Facing', 'your own giants'],
   cheer: 'Giant-sized faith!',
   lessons: [
@@ -127,7 +127,7 @@ export const NOAH = {
       label: 'A great rainbow over the ark, with Noah, his family and the animals giving thanks around an altar.',
     },
   ],
-  read: { label: 'Read from Genesis 6', href: 'https://www.bible.com/bible/111/GEN.6.NIV' },
+  read: { label: 'Read from Genesis 6', to: '/bible/genesis/6' },
   lessonHead: ['Trusting', 'God’s promises'],
   cheer: 'Rainbow-bright faith!',
   lessons: [
@@ -203,7 +203,7 @@ export const DANIEL = {
       label: 'Daniel and the king stand together on the palace steps at sunrise, while messengers run out with scrolls and the people cheer.',
     },
   ],
-  read: { label: 'Read Daniel 6', href: 'https://www.bible.com/bible/111/DAN.6.NIV' },
+  read: { label: 'Read Daniel 6', to: '/bible/daniel/6' },
   lessonHead: ['Faithful', 'every day'],
   cheer: 'Lion-hearted faith!',
   lessons: [
@@ -274,7 +274,7 @@ export const PAUL = {
       label: 'At sunrise the jailer and his family cheer around a table of food with Paul and Silas.',
     },
   ],
-  read: { label: 'Read Acts 16', href: 'https://www.bible.com/bible/111/ACT.16.NIV' },
+  read: { label: 'Read Acts 16', to: '/bible/acts/16' },
   lessonHead: ['Praise', 'in the dark'],
   cheer: 'Midnight-song faith!',
   lessons: [

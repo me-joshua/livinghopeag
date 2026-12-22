@@ -8,6 +8,14 @@
       "destination": "/app.html"
     },
     {
+      "source": "/bible/:book",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/bible/:book/:chapter",
+      "destination": "/app.html"
+    },
+    {
       "source": "/admin",
       "destination": "/app.html"
     }
@@ -40,6 +48,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/scripture/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
         }
       ]
     },

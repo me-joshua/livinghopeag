@@ -114,7 +114,7 @@ Mistakes already made once:
    }
    ```
 
-   Also fill in `read` (Bible link and label), `lessonHead` (heading above the lessons) and `cheer` (shown for a perfect quiz score).
+   Also fill in `read` (button label and a link to our own Bible page, such as `/bible/1-samuel/17`), `lessonHead` (heading above the lessons) and `cheer` (shown for a perfect quiz score).
 
 2. **Scenes:** make a new file, such as `NoahsArk.jsx`, with one exported component for each `art` name. Each receives `label`, `phase`, `onDone` and `onProgress`. The shared helpers (`useScene`, `Frame`, `shake`, and `usePicks` and `tapProps` for things to tap) are in `stage.jsx`.
 3. **Characters:** add new people and animals to `art.jsx`.

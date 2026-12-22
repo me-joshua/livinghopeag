@@ -50,6 +50,8 @@ import {
 // Story artwork is only downloaded when someone opens Learn Bible.
 const LearnPage = lazy(() => import('./site/pages/Learn'));
 const StoryPage = lazy(() => import('./site/pages/Story'));
+const BiblePage = lazy(() => import('./site/pages/Bible'));
+const bibleFallback = <div className="page-hero container"><Loading label="Opening the Bible" /></div>;
 const storyFallback = <div className="page-hero container"><Loading label="Opening the story" /></div>;
 
 // Main component that will contain all the routing logic
@@ -3382,6 +3384,8 @@ Living Hope AG Team`;
   // ---------------------------------------------------------------------------
   const isAdminRoute = location.pathname.startsWith('/admin');
   const sceneRoute = location.pathname === '/' || location.pathname === '/home' ? 'home' : 'page';
+  // Turning a Bible chapter stays on the same page, so it does not replay the page transition.
+  const pageKey = location.pathname.startsWith('/bible') ? '/bible' : location.pathname;
   const [sceneReady, setSceneReady] = useState(false);
   const handleSceneReady = useCallback(() => setSceneReady(true), []);
 
@@ -3419,13 +3423,14 @@ Living Hope AG Team`;
 
       <main>
         <AnimatePresence mode="wait" onExitComplete={() => scrollToTop(true)}>
-          <motion.div key={location.pathname} {...pageTransition}>
+          <motion.div key={pageKey} {...pageTransition}>
             <Routes location={location}>
               <Route path="/" element={homeElement} />
               <Route path="/home" element={homeElement} />
               <Route path="/knowgod" element={<KnowGodPage />} />
               <Route path="/learn" element={<Suspense fallback={storyFallback}><LearnPage /></Suspense>} />
               {STORIES.map((s) => <Route key={s.slug} path={`/learn/${s.slug}`} element={<Suspense fallback={storyFallback}><StoryPage key={s.slug} story={s} /></Suspense>} />)}
+              <Route path="/bible/:book?/:chapter?" element={<Suspense fallback={bibleFallback}><BiblePage /></Suspense>} />
               <Route path="/media" element={<MediaPage sermons={sermons} loading={isMediaLoading} />} />
               <Route path="/announcements" element={<AnnouncementsPage announcements={announcements} loading={isAnnouncementsLoading} onPoster={openPosterOverlay} />} />
               <Route path="/events" element={<EventsPage events={events} loading={isEventsLoading} />} />

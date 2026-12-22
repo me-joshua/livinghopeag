@@ -206,7 +206,7 @@ export default function Story({ story }) {
         <div className="quiz-head"><Reveal><Eyebrow>Quick quiz</Eyebrow></Reveal><h2>What do you remember?</h2></div>
         <Quiz story={story} />
         <div className="hero-actions">
-          <Button href={story.read.href}>{story.read.label}</Button>
+          <Button to={story.read.to}>{story.read.label}</Button>
           <Button to="/learn" variant="ghost" icon={false}>Back to Learn Bible</Button>
         </div>
       </section>

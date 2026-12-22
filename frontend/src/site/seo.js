@@ -20,6 +20,7 @@ export const PAGES = [
   },
   { path: '/learn', title: `Learn Bible: Interactive Bible Stories${suffix}`, description: 'Bible stories you can watch, tap and play through, for children and grown-ups together, from Living Hope AG Oman.' },
   ...STORIES.map((s) => ({ path: `/learn/${s.slug}`, title: `${s.title} (${s.ref})${suffix}`, description: s.blurb })),
+  { path: '/bible', title: `Read the Bible in English, Malayalam, Hindi and Tamil${suffix}`, description: 'Read the whole Bible online for free in English, Malayalam, Hindi and Tamil with Living Hope Assemblies of God, Oman.' },
   { path: '/knowgod', title: `Know God${suffix}`, description: 'Five truths at the heart of the Christian faith: how to know God and begin a relationship with Jesus Christ.' },
   { path: '/media', title: `Sermons and Media${suffix}`, description: 'Sermons, worship and teaching from Living Hope AG Oman. Watch, listen and share.' },
   { path: '/events', title: `Events${suffix}`, description: 'Conferences, fellowships, outreach and special services at Living Hope Assemblies of God, Oman.' },

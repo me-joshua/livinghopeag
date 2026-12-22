@@ -655,7 +655,7 @@ textarea.field { resize: vertical; min-height: 140px; }
 .admin-shell .footer { display: none; }
 
 /* -------------------------------- Responsive ------------------------------- */
-@media (max-width: 1180px) {
+@media (max-width: 1239px) {
   .nav-links { display: none; }
   .nav-burger { display: block; }
 }
