@@ -6,10 +6,11 @@ import { STORIES, doneStories } from '../learn/stories';
 import { FaceOffArt } from '../learn/DavidGoliath';
 import { FloodArt } from '../learn/NoahsArk';
 import { LionsCover } from '../learn/Daniel';
+import { MidnightCover } from '../learn/PaulSilas';
 import { H, W } from '../learn/art';
 import '../learn/learn.css';
 
-const COVERS = { 'david-and-goliath': FaceOffArt, 'noahs-ark': FloodArt, 'daniel-and-the-lions': LionsCover };
+const COVERS = { 'david-and-goliath': FaceOffArt, 'noahs-ark': FloodArt, 'daniel-and-the-lions': LionsCover, 'paul-and-silas': MidnightCover };
 
 export default function Learn() {
   const [done] = useState(doneStories);

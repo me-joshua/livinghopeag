@@ -511,6 +511,113 @@ export const Darius = ({ back = 14, front = -18, backItem, frontItem }) => (
   </g>
 );
 
+/* ------------------------------ Paul and Silas ----------------------------- */
+
+const LONG_ROBE = 'M-28-150 Q0-163 28-150 C33-110 40-50 43-9 Q0 3-43-9 C-40-50-33-110-28-150Z';
+const LONG_SHADE = 'M6-156 Q18-155 28-150 C33-110 40-50 43-9 Q30-4 16-3 C21-60 18-112 6-156Z';
+const SHORT_ROBE = 'M-28-150 Q0-163 28-150 C31-128 33-108 35-84 Q0-74-35-84 C-33-108-31-128-28-150Z';
+const SHORT_SHADE = 'M6-156 Q18-155 28-150 C31-128 33-108 35-84 Q26-78 16-77 C19-110 16-130 6-156Z';
+const FULL_HAIR = 'M-27-172 C-38-208-16-226 4-221 C24-224 37-208 30-193 C20-204 8-205-4-201 C-10-193-11-182-14-170 C-19-164-26-166-27-172Z';
+const BEARD = 'M-14-178 C-16-152-2-140 13-140 C27-143 32-160 29-178 C23-170 13-170 7-170 C-1-170-9-172-14-178Z';
+
+/** Everything above the waist. `mouth` is smile, line, sing (wide open) or oh (surprised); `shut` closes the eyes. */
+const Top = ({ look, long, back, front, backItem, frontItem, mouth = 'smile', shut = false }) => (
+  <g>
+    <Arm x={18} y={-141} angle={front} sleeve={look.dark} skin={SKIN_D}>{frontItem}</Arm>
+    <path d={long ? LONG_ROBE : SHORT_ROBE} fill={look.robe} />
+    <path d={long ? LONG_SHADE : SHORT_SHADE} fill={look.dark} opacity="0.75" />
+    <path d="M-34-104 Q0-95 34-104 L35-91 Q0-82-35-91Z" fill={look.sash} />
+    {look.belt}
+    <path d="M-8-166 H10 V-148 H-8Z" fill={SKIN_D} />
+    <circle cx="2" cy="-186" r="27" fill={SKIN} />
+    {look.hair}
+    <ellipse cx="-11" cy="-185" rx="5" ry="7" fill={SKIN_D} />
+    {shut
+      ? <path d="M7-187 q4 4 8 0 M18-187 q4 4 8 0" stroke="#1a0f0c" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+      : <g fill="#1a0f0c"><circle cx="11" cy="-187" r="3.1" /><circle cx="22" cy="-187" r="2.8" /></g>}
+    <path d="M6-196 L14-197 M19-197 L26-195" stroke={look.brow} strokeWidth="4" strokeLinecap="round" />
+    {mouth === 'sing' && <ellipse cx="17" cy="-163" rx="6" ry="7.5" fill="#5b1a1a" />}
+    {mouth === 'oh' && <ellipse cx="17" cy="-164" rx="4" ry="5" fill="#5b1a1a" />}
+    {mouth === 'line' && <path d="M11-163 H23" stroke="#7c3a2a" strokeWidth="2.6" strokeLinecap="round" />}
+    {mouth === 'smile' && <path d="M10-164 Q17-158 23-165" stroke="#7c3a2a" strokeWidth="2.6" fill="none" strokeLinecap="round" />}
+    <Arm x={-20} y={-141} angle={back} sleeve={look.robe}>{backItem}</Arm>
+  </g>
+);
+
+/** One body, three poses. `stand` has its feet at 0,0; `sit` sits on the floor at 0,0 with the legs straight out,
+    ankles at about 118,-16; `kneel` kneels with the knee at about 70,0. */
+const Figure = ({ look, pose = 'stand', ...top }) => {
+  if (pose === 'sit') {
+    return (
+      <g>
+        <path d="M74-22 L120-18 M70-12 L118-10" stroke={SKIN_D} strokeWidth="13" strokeLinecap="round" />
+        <path d="M116-30 Q128-36 132-22 L132-4 Q122 0 114-6Z" fill="#5b3522" />
+        <path d="M-38 0 C-42-26-34-44-16-48 Q24-52 66-42 C82-38 86-16 78 0Z" fill={look.robe} />
+        <path d="M-38 0 C-40-10-38-18-34-24 Q20-14 82-10 C82-4 80-2 78 0Z" fill={look.dark} opacity="0.6" />
+        <g transform="translate(0 74)"><Top look={look} {...top} /></g>
+      </g>
+    );
+  }
+  if (pose === 'kneel') {
+    return (
+      <g>
+        <path d="M-78 1 Q-76-12-60-14 L-50 1Z" fill="#5b3522" />
+        <path d="M-34-50 Q-6-58 22-50 C50-48 74-38 80-18 C84-5 78 1 68 1 H-50 C-62 1-64-10-58-22 C-52-36-44-46-34-50Z" fill={look.robe} />
+        <path d="M4-48 C34-48 62-40 72-22 C64-30 40-34 14-32Z" fill={look.dark} opacity="0.5" />
+        <g transform="translate(0 50)"><Top look={look} {...top} /></g>
+      </g>
+    );
+  }
+  return (
+    <g>
+      <path d="M-24-9 H0 Q4 1-2 1 H-24Z M6-9 H28 Q35 1 28 1 H6Z" fill="#5b3522" />
+      <Top look={look} long {...top} />
+    </g>
+  );
+};
+
+const PAUL_LOOK = {
+  robe: '#c9862f', dark: '#9a6020', sash: '#2f5a48', brow: '#3b2a22',
+  hair: (
+    <g fill="#3b2a22">
+      <path d="M-27-174 C-32-192-24-204-12-209 C-13-198-11-188-8-180 C-12-172-18-166-22-164 C-25-166-27-169-27-174Z" />
+      <path d={BEARD} />
+    </g>
+  ),
+};
+const SILAS_LOOK = {
+  robe: '#3f72b8', dark: '#2a5290', sash: '#efe1c2', brow: HAIR,
+  hair: <path d={FULL_HAIR} fill={HAIR} />,
+};
+const JAILER_LOOK = {
+  robe: '#8f2f3d', dark: '#6a1f2c', sash: '#4b2b1a', brow: HAIR,
+  hair: <g fill={HAIR}><path d="M-27-176 C-36-206-12-220 6-216 C24-218 34-206 30-194 C20-200 8-201-4-198 C-10-190-12-182-15-174 C-20-170-26-170-27-176Z" /><path d="M-12-176 C-12-154 2-146 13-146 C25-148 30-162 28-176 C22-168 6-166-12-176Z" opacity="0.85" /></g>,
+  belt: (
+    <g fill="none" stroke="#c2934a" strokeWidth="4">
+      <circle cx="24" cy="-80" r="10" />
+      <path d="M18-72 V-50 M18-56 H25 M18-50 H24 M30-72 V-54 M30-58 H36" strokeLinecap="round" />
+    </g>
+  ),
+};
+
+/** Paul: mustard robe, green sash, bald on top with a dark beard. Arm angles work like David's. */
+export const Paul = (props) => <Figure look={PAUL_LOOK} {...props} />;
+/** Silas: blue robe, cream sash, thick dark hair. */
+export const Silas = (props) => <Figure look={SILAS_LOOK} {...props} />;
+/** The Philippian jailer: dark red robe, short beard and a ring of keys on his belt. */
+export const Jailer = (props) => <Figure look={JAILER_LOOK} {...props} />;
+
+/** A clay oil lamp, held at its handle. The flame sits at about 30,-22. */
+export const Lamp = ({ lit = true }) => (
+  <g>
+    <path d="M-20-4 C-24-18 18-22 30-14 L36-18 Q38-12 30-8 C20 0-16 4-20-4Z" fill="#b5703c" />
+    <path d="M-20-4 C-16 2 20 0 30-8 Q20-4-18-2Z" fill="#8a4b2d" />
+    <circle cx="0" cy="-14" r="4" fill="#5b3522" />
+    <path d="M-20-8 Q-32-12-28-2" stroke="#8a4b2d" strokeWidth="5" fill="none" strokeLinecap="round" />
+    {lit && <g className="sl-flame"><path d="M34-18 C24-28 30-42 34-52 C38-42 44-28 34-18Z" fill="#f7b267" /><path d="M34-20 C30-26 32-34 34-40 C36-34 38-26 34-20Z" fill="#fff0b8" /></g>}
+  </g>
+);
+
 /** A rolled scroll, held upright in the hand. */
 export const Scroll = () => (
   <g><rect x="-9" y="-30" width="18" height="60" rx="7" fill="#f1e3c0" /><rect x="-12" y="-34" width="24" height="9" rx="4" fill="#8a4b2d" /><rect x="-12" y="25" width="24" height="9" rx="4" fill="#8a4b2d" /></g>

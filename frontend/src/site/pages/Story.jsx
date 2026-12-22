@@ -8,10 +8,11 @@ import { markStoryDone } from '../learn/stories';
 import * as DavidGoliath from '../learn/DavidGoliath';
 import * as NoahsArk from '../learn/NoahsArk';
 import * as Daniel from '../learn/Daniel';
+import * as PaulSilas from '../learn/PaulSilas';
 import '../learn/learn.css';
 
 /** Each story's scene components, by slug. */
-const ART = { 'david-and-goliath': DavidGoliath, 'noahs-ark': NoahsArk, 'daniel-and-the-lions': Daniel };
+const ART = { 'david-and-goliath': DavidGoliath, 'noahs-ark': NoahsArk, 'daniel-and-the-lions': Daniel, 'paul-and-silas': PaulSilas };
 
 const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
 

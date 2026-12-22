@@ -2,7 +2,7 @@
 
 How to make the next Learn Bible story look, sound and work like **David and Goliath**.
 Use that story as the reference: `DavidGoliath.jsx` (scenes), `art.jsx` (characters), `stories.js` (words).
-`NoahsArk.jsx` and `Daniel.jsx` are two more examples, with eight scenes each.
+`NoahsArk.jsx` and `Daniel.jsx` are two more examples, with eight scenes each. `PaulSilas.jsx` is the first New Testament story: Jesus is named in the words but never drawn.
 
 ## 1. The idea
 
@@ -61,6 +61,7 @@ Ready-made pieces in `art.jsx`:
 `Sky` `Stars` `Glow` `Paper` `Layer` `At` `Tent` `Soldier` `Sheep` `Birds` `Staff` `David` `Saul` `Goliath`
 `Person` (anyone in Bible-time clothes) `Noah` `Ark` `Altar` `Beam` (light from heaven) `Cloud` `Rain` `Wave` `Elephant` `Giraffe` `Lion` (`roar` opens its mouth) `LionRest` `Tortoise` `Dove`
 `Daniel` (`kneel` to pray) `Darius` (a king) `Scroll`
+`Paul` `Silas` `Jailer` (each takes `pose` stand, sit or kneel, `mouth` smile, line, sing or oh, and `shut` for closed eyes) `Lamp` (a clay oil lamp)
 
 Depth: `<Layer depth={n}>` runs from about 4 (far mountains) to 34 (closest foreground).
 

@@ -218,7 +218,78 @@ export const DANIEL = {
   ],
 };
 
-export const STORIES = [DAVID, NOAH, DANIEL];
+export const PAUL = {
+  slug: 'paul-and-silas',
+  title: 'Paul and Silas in Prison',
+  ref: 'Acts 16',
+  blurb: 'Two friends locked in the darkest cell, singing at midnight. Sing with them, feel the earthquake, and see how a prison guard found the way to be saved.',
+  scenes: [
+    {
+      art: 'River', ref: 'Acts 16:12–15', title: 'Good news by the river',
+      text: 'Paul and his friend Silas came to the city of Philippi to tell people about Jesus. Down by the river, they met a woman named Lydia. God opened her heart, and she believed.',
+      label: 'Paul and Silas talking with Lydia and two other women beside a river, with the city of Philippi on the hill behind them.',
+    },
+    {
+      art: 'Locked', ref: 'Acts 16:16–24', title: 'Thrown into prison',
+      text: 'A girl in the city had an evil spirit, and her owners used her to make money. Paul set her free in the name of Jesus. Her angry owners dragged Paul and Silas to the rulers, who had them beaten and thrown into prison.',
+      label: 'At a dark red sunset, angry men shake their fists while the jailer locks Paul and Silas inside the prison.',
+    },
+    {
+      art: 'Midnight', ref: 'Acts 16:24–25', title: 'Songs at midnight',
+      text: 'The jailer locked them in the inner prison, with their feet fast in wooden stocks. It was dark, and they were hurting. But at midnight, Paul and Silas prayed and sang to God.',
+      hint: 'Tap the music notes', count: 3,
+      after: 'Their songs filled the dark prison, and the other prisoners listened. Even here, Paul and Silas praised God.',
+      verse: 'And at midnight Paul and Silas prayed, and sang praises unto God: and the prisoners heard them.',
+      verseRef: 'Acts 16:25, KJV',
+      label: 'Paul and Silas sit in a dark prison cell with their feet in wooden stocks, singing, while two other prisoners in chains listen.',
+    },
+    {
+      art: 'Quake', ref: 'Acts 16:26', title: 'The great earthquake',
+      text: 'Suddenly there was a great earthquake! The prison shook right down to its foundations, and every door flew open. Then something even more amazing happened.',
+      hint: 'Tap the locks', count: 3,
+      after: 'Everyone’s chains came loose! Only God could do that.',
+      verse: '…immediately all the doors were opened, and every one’s bands were loosed.',
+      verseRef: 'Acts 16:26, KJV',
+      label: 'The prison shakes, the cell door swings open, and glowing locks hold the prisoners’ chains and the stocks.',
+    },
+    {
+      art: 'Light', ref: 'Acts 16:27–29', title: 'We are all here!',
+      text: 'The jailer woke up and saw the doors wide open. He was terrified, because he thought the prisoners had all run away. But Paul shouted, “Don’t hurt yourself! We are all here!”',
+      action: 'Bring a light',
+      after: 'The jailer called for a light and rushed in, shaking with fear. Everyone was still there! He fell down in front of Paul and Silas.',
+      label: 'In the dark cell the jailer stands in the open doorway, while Paul, Silas and the prisoners wait inside.',
+    },
+    {
+      art: 'Saved', ref: 'Acts 16:30–32', title: 'What must I do to be saved?',
+      text: 'The jailer brought Paul and Silas out. “Sirs, what must I do to be saved?” he asked. They told him, and they shared God’s word with everyone in his house.',
+      verse: 'Believe on the Lord Jesus Christ, and thou shalt be saved, and thy house.',
+      verseRef: 'Acts 16:31, KJV',
+      label: 'Under the stars, in soft light, Paul and Silas speak to the jailer and his family.',
+    },
+    {
+      art: 'Joy', ref: 'Acts 16:33–35', title: 'Joy in the jailer’s house',
+      text: 'That same night, the jailer washed their wounds, and he and all his family were baptised. He gave them food, and the whole house was full of joy. In the morning, Paul and Silas were let go.',
+      verse: '…he set meat before them, and rejoiced, believing in God with all his house.',
+      verseRef: 'Acts 16:34, KJV',
+      label: 'At sunrise the jailer and his family cheer around a table of food with Paul and Silas.',
+    },
+  ],
+  read: { label: 'Read Acts 16', href: 'https://www.bible.com/bible/111/ACT.16.NIV' },
+  lessonHead: ['Praise', 'in the dark'],
+  cheer: 'Midnight-song faith!',
+  lessons: [
+    { title: 'Praise God, even in the dark', body: 'Paul and Silas were hurt and locked up, but they still sang to God. You can talk to God and thank Him, even on your hardest days.' },
+    { title: 'God can break any chain', body: 'No lock and no prison wall could stop God. Whatever is holding you, God is stronger.' },
+    { title: 'Anyone can be saved', body: 'The man who locked them up became part of God’s family that same night. Believing in Jesus is the way to be saved, for you and your family too.' },
+  ],
+  quiz: [
+    { q: 'When did Paul and Silas sing to God?', options: ['At sunrise', 'At midnight', 'At lunchtime'], answer: 1, note: '“At midnight Paul and Silas prayed, and sang praises unto God” (16:25).' },
+    { q: 'What did the jailer call for?', options: ['A key', 'A soldier', 'A light'], answer: 2, note: 'He called for a light and rushed into the cell (16:29).' },
+    { q: 'What did Paul and Silas tell him to do to be saved?', options: ['Believe on the Lord Jesus Christ', 'Let all the prisoners go', 'Build a bigger prison'], answer: 0, note: '“Believe on the Lord Jesus Christ, and thou shalt be saved” (16:31).' },
+  ],
+};
+
+export const STORIES = [DAVID, NOAH, DANIEL, PAUL];
 
 const KEY = 'lhag-stories-done';
 export const doneStories = () => {
