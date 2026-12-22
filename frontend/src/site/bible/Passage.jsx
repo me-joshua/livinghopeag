@@ -9,6 +9,7 @@ const TABLE = { TABLE: 'table', TBODY: 'tbody', THEAD: 'thead', TR: 'tr', TD: 't
 
 /* The NIV marks some ordinary paragraphs as list items (the days in Genesis 1, the Ten Commandments).
    A run of long items is prose; a run of short ones, such as a family line, is a real list. */
+const POETRY = '.q, .q1, .q2, .q3, .q4, .qc, .qr';
 const isListItem = (el) => Boolean(el?.matches('.li, .li1, .li2, .li3, .li4'));
 const lengthOf = (el) => [...el.querySelectorAll('.yv-n')].reduce((n, note) => n - note.textContent.length, el.textContent.length);
 const isProse = (el) => {
@@ -26,7 +27,7 @@ const kindOf = (el) => {
   if (el.matches('.yv-h, .qa')) return 'h';
   if (el.matches('.d, .sp')) return 'd';
   if (el.matches('.b')) return 'b';
-  if (el.matches('.q, .q1, .q2, .q3, .q4, .qc, .qr')) return 'q';
+  if (el.matches(POETRY)) return 'q';
   return 'p';
 };
 
@@ -45,6 +46,31 @@ const Note = ({ letter, children }) => {
 };
 
 const NOT_WORDS = '.yv-n, .yv-vlbl';
+
+/** The verse number that starts this line, if there is one. */
+const startingNumber = (line) => {
+  const label = line.querySelector('.yv-vlbl');
+  return label && line.textContent.trim().startsWith(label.textContent.trim()) ? label : null;
+};
+
+const endsWithDash = (verse) => {
+  const words = verse.cloneNode(true);
+  words.querySelectorAll('.yv-n').forEach((note) => note.remove());
+  return words.textContent.trim().endsWith('—');
+};
+
+/** Groups the lines of a poem by verse: phones show the lines one under another, wider screens run them on. */
+const groupVerses = (body) => {
+  body.querySelectorAll(POETRY).forEach((line) => {
+    const before = line.previousElementSibling;
+    if (before?.matches('.verse') && !startingNumber(line)) { before.append(endsWithDash(before) ? '' : ' ', line); return; }
+    const verse = document.createElement('div');
+    verse.className = 'verse';
+    line.replaceWith(verse);
+    verse.append(line);
+  });
+  return body;
+};
 
 /** Keeps the words of every line on the left edge: no line may start with a verse number or a footnote letter. */
 const tidyLineStarts = (body) => {
@@ -81,17 +107,15 @@ const build = (html) => {
       notes += 1;
       return <Note key={key} letter={letter}>{childrenOf(node)}</Note>;
     }
-    if (node.matches('div, p, td, th') && !node.querySelector('div, p, table')) {
-      const label = node.querySelector('.yv-vlbl');
-      first = label && node.textContent.trim().startsWith(label.textContent.trim()) ? label : null;
-    }
+    if (node.matches('.verse')) return <div key={key} className="bible-verse">{childrenOf(node)}</div>;
+    if (node.matches('div, p, td, th') && !node.querySelector('div, p, table')) first = startingNumber(node);
     if (TABLE[node.tagName]) return React.createElement(TABLE[node.tagName], { key }, childrenOf(node));
     if (!node.matches('div, p')) return <span key={key} data-style={node.classList[0]}>{childrenOf(node)}</span>;
     if (node.querySelector('div, p, table')) return <React.Fragment key={key}>{childrenOf(node)}</React.Fragment>;
     const kind = kindOf(node);
     return React.createElement(kind === 'h' ? 'h2' : 'div', { key, className: `bible-${kind}` }, childrenOf(node));
   };
-  return childrenOf(tidyLineStarts(new DOMParser().parseFromString(html, 'text/html').body));
+  return childrenOf(groupVerses(tidyLineStarts(new DOMParser().parseFromString(html, 'text/html').body)));
 };
 
 export default function Passage({ html }) {

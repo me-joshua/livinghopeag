@@ -55,26 +55,44 @@ const useChapter = (version, book, chapter) => {
 };
 
 const Parts = ({ parts }) => parts.map((part, i) => {
-  const space = Array.isArray(parts[i + 1]) ? '\u00a0' : ' '; // ties the next verse number to this text
+  const text = Array.isArray(part) ? part[1] : part;
+  const next = text.endsWith('—') ? '' : ' ';
+  const space = Array.isArray(parts[i + 1]) ? '\u00a0' : next; // the no-break space ties the next verse number to this text
   return Array.isArray(part)
     ? <React.Fragment key={i}><VerseNumber startsLine={i === 0}>{part[0]}</VerseNumber>{part[1]}{space}</React.Fragment>
     : <React.Fragment key={i}>{part}{space}</React.Fragment>;
 });
 
-/** Each verse on its own line. */
-const VerseLines = ({ kind, parts }) => {
-  const lines = [];
+const splitVerses = (parts) => {
+  const verses = [];
   parts.forEach((part) => {
-    if (Array.isArray(part) || !lines.length) lines.push([part]); else lines[lines.length - 1].push(part);
+    if (Array.isArray(part) || !verses.length) verses.push([part]); else verses[verses.length - 1].push(part);
   });
-  const text = lines.map((line, i) => <p key={i} className="bible-q"><Parts parts={line} /></p>);
-  return kind === 'p' ? <div className="bible-p">{text}</div> : text;
+  return verses;
 };
 
-const Block = ({ block: [source, ...parts], verseLines }) => {
-  const kind = source === 'r' ? 'q' : source; // second-level poetry is not indented
+/** Groups the lines of a poem by verse: phones show the lines one under another, wider screens run them on. */
+const toItems = (blocks, verseLines) => {
+  const items = [];
+  blocks.forEach(([source, ...parts]) => {
+    const kind = source === 'r' ? 'q' : source; // second-level poetry is not indented
+    if (kind !== 'q') { items.push({ kind, parts }); return; }
+    (verseLines ? splitVerses(parts) : [parts]).forEach((line) => {
+      const last = items[items.length - 1];
+      if (last?.kind === 'q' && !Array.isArray(line[0])) last.lines.push(line); else items.push({ kind, lines: [line] });
+    });
+  });
+  return items;
+};
+
+const Verse = ({ lines }) => (
+  <div className="bible-verse">{lines.map((line, i) => <div key={i} className="bible-q"><Parts parts={line} /></div>)}</div>
+);
+
+const Item = ({ item: { kind, parts, lines }, verseLines }) => {
   if (kind === 'b') return <div className="bible-b" />;
-  if (verseLines && 'pq'.includes(kind)) return <VerseLines kind={kind} parts={parts} />;
+  if (kind === 'q') return <Verse lines={lines} />;
+  if (kind === 'p' && verseLines) return <div className="bible-p">{splitVerses(parts).map((verse, i) => <Verse key={i} lines={[verse]} />)}</div>;
   const Tag = kind === 'h' ? 'h2' : 'p';
   return <Tag className={`bible-${kind}`}><Parts parts={parts} /></Tag>;
 };
@@ -144,7 +162,7 @@ const Reader = ({ book, chapter }) => {
       {!shownVersion && !showError && <Loading label="Opening the Bible" />}
       {shownVersion && (
         <article className="bible-page" lang={shownVersion.lang} aria-busy={!isCurrent}>
-          {html ? <Passage key={key} html={html} /> : blocks.map((b, i) => <Block key={i} block={b} verseLines={shownVersion.verseLines} />)}
+          {html ? <Passage key={key} html={html} /> : toItems(blocks, shownVersion.verseLines).map((item, i) => <Item key={i} item={item} verseLines={shownVersion.verseLines} />)}
           <footer className="bible-credit" lang="en">
             {credit}
             {shownVersion.license && <> <a href={shownVersion.license.href} target="_blank" rel="noopener noreferrer">{shownVersion.license.label}</a>. {shownVersion.license.changes}</>}
