@@ -9,7 +9,7 @@ export const CHURCH = {
   email: 'livinghopeag.om@gmail.com',
   whatsapp: '96895694096',
   socials: {
-    youtube: 'https://www.youtube.com/@Living.Hope_AG',
+    youtube: 'https://www.youtube.com/@LivingHopeAGOman',
     facebook: 'https://www.facebook.com/livinghopeag.oman',
     instagram: 'https://www.instagram.com/living.hope_ag/',
   },
