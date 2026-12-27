@@ -7,7 +7,7 @@ import {
   ANNOUNCEMENT_ICONS, getIconComponent, SUBJECT_OPTIONS, MEDIA_TYPE_OPTIONS, EVENT_CATEGORY_OPTIONS,
 } from './constants';
 import { extractDriveFileId, extractDriveFolderId } from './site/lib/drive';
-import { youTubeId } from './site/lib/media';
+import { youTubeId, youTubeUrl } from './site/lib/media';
 import { optimizeImageUrl } from './site/lib/images';
 import { todayOman } from './site/lib/time';
 import { API_BASE_URL } from './lib/api';
@@ -306,6 +306,7 @@ const AppContent = () => {
 
   // Auto-extraction state
   const [isAutoExtracting, setIsAutoExtracting] = useState(false);
+  const lastExtractedUrl = useRef('');
 
   // Contact form ref for scrolling
   const contactFormRef = useRef(null);
@@ -749,28 +750,33 @@ const AppContent = () => {
   };
 
   // Fill the media form from a video link (YouTube via our API, Vimeo via its public oEmbed).
-  const autoExtractFromURL = async (url) => {
-    if (!url || !url.trim()) return;
+  const autoExtractFromURL = async (rawUrl) => {
+    const videoId = youTubeId(rawUrl);
+    const url = videoId ? youTubeUrl(videoId) : (rawUrl || '').trim();
+    // Look each link up once, so leaving the box again never overwrites details edited by hand.
+    if (!url || url === lastExtractedUrl.current) return;
+    lastExtractedUrl.current = url;
+    const isStale = () => lastExtractedUrl.current !== url; // another link was pasted meanwhile
     setIsAutoExtracting(true);
 
     try {
-      if (youTubeId(url)) {
+      if (videoId) {
+        setNewSermon((prev) => ({ ...prev, video_url: url, audio_url: '', type: 'video' }));
         const response = await adminFetch('/api/admin/extract-youtube', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url }),
         });
         const result = await response.json().catch(() => ({}));
+        if (isStale()) return;
         if (!response.ok) {
+          lastExtractedUrl.current = ''; // allow another try
           notify(result.error || 'Could not read that video. Please fill in the details manually.', 'error');
           return;
         }
         const { title, description, date, duration } = result.data;
         setNewSermon((prev) => ({
           ...prev,
-          video_url: url,
-          audio_url: '',
-          type: 'video',
           title: title || prev.title,
           description: description || prev.description,
           date: date || prev.date,
@@ -778,7 +784,7 @@ const AppContent = () => {
         }));
       } else if (/vimeo\.com\/\d+/.test(url)) {
         const response = await fetch(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(url)}`);
-        if (!response.ok) return;
+        if (!response.ok || isStale()) return;
         const data = await response.json();
         setNewSermon((prev) => ({
           ...prev,
@@ -790,8 +796,12 @@ const AppContent = () => {
       }
     } catch (error) {
       console.error('Auto-extract failed:', error);
+      if (!isStale()) {
+        lastExtractedUrl.current = '';
+        notify('Could not read that video. Please fill in the details manually.', 'error');
+      }
     } finally {
-      setIsAutoExtracting(false);
+      if (!isStale() || !lastExtractedUrl.current) setIsAutoExtracting(false);
     }
   };
 
@@ -958,6 +968,7 @@ const AppContent = () => {
           duration: '',
           type: 'video'
         });
+        lastExtractedUrl.current = '';
         fetchAdminSermons();
         notify('Sermon added successfully!');
       } else {
@@ -2406,12 +2417,18 @@ Living Hope AG Team`;
                         setNewSermon({...newSermon, audio_url: e.target.value, video_url: ''});
                       }
                     }}
+                    onPaste={(e) => {
+                      // Fill in the details straight away, even if the link was copied with other text around it
+                      const pasted = e.clipboardData.getData('text');
+                      if (!youTubeId(pasted)) return;
+                      e.preventDefault();
+                      lastExtractedUrl.current = ''; // a fresh paste always looks the link up
+                      autoExtractFromURL(pasted);
+                    }}
                     onBlur={(e) => {
-                      // Auto-extract only works for video URLs (YouTube, Vimeo)
+                      // Typed links, and Vimeo
                       const url = e.target.value;
-                      if (newSermon.type === 'video' && url && (url.includes('youtube.com') || url.includes('youtu.be') || url.includes('vimeo.com'))) {
-                        setTimeout(() => autoExtractFromURL(url), 100);
-                      }
+                      if (youTubeId(url) || (newSermon.type === 'video' && url.includes('vimeo.com'))) autoExtractFromURL(url);
                     }}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                     required

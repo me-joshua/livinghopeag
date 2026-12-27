@@ -1,9 +1,20 @@
 import { extractDriveFileId } from './drive';
 
-export const youTubeId = (url = '') => {
-  const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/);
-  return m ? m[1] : null;
+const YOUTUBE_ID = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:attribution_link\?\S*?\/)?(?:(?:embed|shorts|live|v|e|watch)\/|(?:watch\/?)?\?(?:[^\s#]*[&;])?v=))(?!videoseries|live_stream)([\w-]{11})(?![\w-])/i;
+
+/** Video id from any kind of YouTube link: watch, share, Shorts, live, embed, mobile, music, or one wrapped in a redirect. */
+export const youTubeId = (url) => {
+  const text = url || '';
+  const direct = text.match(YOUTUBE_ID);
+  if (direct) return direct[1];
+  try {
+    return decodeURIComponent(text).match(YOUTUBE_ID)?.[1] || null;
+  } catch {
+    return null; // a stray % that is not an encoded character
+  }
 };
+
+export const youTubeUrl = (id) => `https://www.youtube.com/watch?v=${id}`;
 
 const vimeoId = (url = '') => url.match(/vimeo\.com\/(?:video\/)?(\d+)/)?.[1] || null;
 

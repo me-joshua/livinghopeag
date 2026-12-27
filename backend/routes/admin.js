@@ -81,8 +81,6 @@ router.use(requireAuth);
 // ---------------------------------------------------------------------------
 // YouTube metadata (admin form helper)
 // ---------------------------------------------------------------------------
-const YOUTUBE_RE = /^(https?:\/\/)?((www|m)\.)?(youtube\.com|youtu\.be)\/.+/;
-
 const formatDuration = (totalSeconds) => {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -91,33 +89,53 @@ const formatDuration = (totalSeconds) => {
   return `${hours > 0 ? `${hours}:` : ''}${mm}:${String(seconds).padStart(2, '0')}`;
 };
 
+/** Rejects if the promise has not settled in time, so the fallback can still answer before the function times out. */
+const withTimeout = (promise, ms) => {
+  let timer;
+  const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Timed out')), ms); });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+};
+
+/** Title from YouTube's official oEmbed endpoint. It has no date or duration, but it is dependable. */
+const fetchOEmbed = async (videoUrl) => {
+  const response = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(videoUrl)}`, {
+    signal: AbortSignal.timeout(6000)
+  });
+  if (!response.ok) throw new Error(`oEmbed answered ${response.status}`);
+  return response.json();
+};
+
 router.post('/extract-youtube', handle('Failed to extract video metadata', async (req, res) => {
   const { url } = req.body || {};
   if (!url) return fail(res, 400, 'URL is required');
-  if (!YOUTUBE_RE.test(url)) return fail(res, 400, 'Invalid YouTube URL');
 
-  let details;
+  let videoId;
   try {
-    ({ videoDetails: details } = await ytdl.getBasicInfo(url));
-  } catch (error) {
-    const message = String(error.message || '');
-    if (message.includes('unavailable') || message.includes('private')) {
-      return fail(res, 404, 'Video is unavailable or private');
-    }
-    if (message.includes('Invalid') || message.includes('No video id')) {
-      return fail(res, 400, 'Invalid YouTube URL format');
-    }
-    throw error;
+    videoId = ytdl.getVideoID(String(url));
+  } catch {
+    return fail(res, 400, 'Invalid YouTube URL');
   }
+
+  // The full lookup breaks whenever YouTube changes or blocks the server, so ask oEmbed at the same time.
+  const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+  const [full, basic] = await Promise.allSettled([
+    withTimeout(ytdl.getBasicInfo(videoUrl), 7000),
+    fetchOEmbed(videoUrl)
+  ]);
+  if (full.status === 'rejected') console.warn('Full YouTube lookup failed:', full.reason?.message);
+
+  const details = full.value?.videoDetails || {};
+  const title = (details.title || basic.value?.title || '').trim();
+  if (!title) return fail(res, 404, 'Could not read that video. It may be private or removed. Please fill in the details manually.');
 
   const published = details.publishDate || details.uploadDate;
   const parsed = published ? new Date(published) : null;
 
   return ok(res, {
-    title: details.title || '',
+    title,
     description: (details.description || '').split('\n')[0].trim(),
     date: parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString().split('T')[0] : '',
-    duration: formatDuration(parseInt(details.lengthSeconds, 10) || 0)
+    duration: Number(details.lengthSeconds) > 0 ? formatDuration(Number(details.lengthSeconds)) : ''
   });
 }));
 
