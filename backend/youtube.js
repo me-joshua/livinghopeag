@@ -89,8 +89,21 @@ const withTimeout = (promise, ms) => {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 };
 
+/** True for a scheduled premiere or live stream: YouTube's feed lists those days before they can be watched. */
+async function isScheduled(id) {
+  try {
+    const response = await fetch(`https://www.youtube.com/embed/${id}`, {
+      headers: { 'Accept-Language': 'en', Referer: 'https://livinghopeagoman.com/' }, signal: AbortSignal.timeout(5000)
+    });
+    return (await response.text()).includes('LIVE_STREAM_OFFLINE');
+  } catch (error) {
+    console.warn(`Could not check whether video ${id} is out yet:`, error.message);
+    return false;
+  }
+}
+
 /** Length and description from the video page. YouTube often refuses servers, so this may come back empty. */
-async function lookUp(id) {
+async function readPage(id) {
   try {
     const ytdl = require('@distube/ytdl-core'); // big: only loaded when there is a new video
     const { videoDetails } = await withTimeout(ytdl.getBasicInfo(watchUrl(id)), 5000);
@@ -98,8 +111,13 @@ async function lookUp(id) {
     return { duration: seconds > 0 ? formatDuration(seconds) : null, description: videoDetails.description || '' };
   } catch (error) {
     console.warn(`No extra details for video ${id}:`, error.message);
-    return { duration: null, description: '' };
+    return { duration: null, description: '', scheduled: /^(?:premieres|this live event|live in|scheduled)\b/i.test(error.message) };
   }
+}
+
+async function lookUp(id) {
+  const [page, scheduled] = await Promise.all([readPage(id), isScheduled(id)]);
+  return { ...page, scheduled: scheduled || Boolean(page.scheduled) };
 }
 
 // ---------------------------------------------------------------------------
@@ -139,7 +157,8 @@ async function readChannel() {
 }
 
 /**
- * Adds every channel video the site has not had before and returns the new rows.
+ * Adds every channel video the site has not had before. Returns the new rows as `added`, and as `waiting`
+ * the titles of videos that are scheduled but not out yet: they are left for a later check.
  * Each video is marked once, for good: that is what keeps a deleted video from coming back, and two
  * messages arriving together from adding it twice. Existing rows are never changed.
  * `announced` are videos from a hub message, which can be ahead of the feed.
@@ -164,7 +183,12 @@ async function syncChannel(announced = []) {
   ));
 
   const added = [];
+  const waiting = [];
   for (const video of unseen) { // oldest first: the Media page puts the last one added at the top
+    if (details.get(video.id)?.scheduled) {
+      waiting.push(video.title);
+      continue;
+    }
     if (!(await db.markVideoHandled(video.id)) || onSite.has(video.id)) continue;
     const { title, speaker, maybe } = readTitle(video.title, knownNames);
     const description = cleanDescription(video.description ?? details.get(video.id).description);
@@ -188,7 +212,7 @@ async function syncChannel(announced = []) {
     added.push(row);
     await announce(row, video.id, maybe, knownNames);
   }
-  return added;
+  return { added, waiting };
 }
 
 /** Sets the speaker of a video that is on the site. Returns the updated row, or null if it is not there. */

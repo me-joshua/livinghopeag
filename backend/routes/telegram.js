@@ -190,8 +190,11 @@ router.post('/webhook', async (req, res) => {
   if (about || /^\/videos\b/i.test(text.trim())) {
     try {
       if (about) return await saveTypedSpeaker(res, message, about, text);
-      const added = await syncChannel();
-      return reply(res, message, added.length ? `Added ${added.length} from YouTube.` : 'Every YouTube video is already on the website.');
+      const { added, waiting } = await syncChannel();
+      return reply(res, message, [
+        added.length ? `Added ${added.length} from YouTube.` : 'There is nothing new to add from YouTube.',
+        ...waiting.map((title) => `🕗 Not out yet, so not added: ${title}`)
+      ].join('\n'));
     } catch (error) {
       console.error('Telegram video request failed:', error);
       return reply(res, message, 'Sorry, something went wrong. Please try again in a minute, or use the admin panel.');

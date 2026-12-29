@@ -231,6 +231,7 @@ New videos on [@LivingHopeAGOman](https://www.youtube.com/@LivingHopeAGOman) are
 
 - **Speaker:** end the title with `| Pr. Name Surname` and that name is copied exactly. It must start with a title such as Pr., Rev., Dr., Bro. or Sis., or be a name already on the site. Otherwise the video goes up without a speaker and the bot asks who it was. Names are never guessed or corrected.
 - **Changes:** a video is only ever added once. Edits in the admin panel are kept, and a deleted video does not come back. Changing a title on YouTube later does not change the website.
+- **Premieres and scheduled streams** wait until they can be watched. The morning check then adds them, or send `/videos` to the bot to add them at once.
 - **How it hears about videos:** YouTube's hub calls `/api/youtube/hub`. Vercel runs `/api/youtube/daily` each morning to add anything missed and renew the hub, which stops after 10 days otherwise. Send `/videos` to the bot to check at once.
 - **Setup:** set `CRON_SECRET` and `TELEGRAM_BOT_TOKEN` in the backend's Vercel project, redeploy, then run `npm run telegram:webhook -- https://<backend address>` again so the buttons work.
 - The list of videos already handled is kept in a private Supabase storage bucket, `site-state`, which is created on first use.
