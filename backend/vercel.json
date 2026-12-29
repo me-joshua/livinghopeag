@@ -13,6 +13,12 @@
       "dest": "/server.js"
     }
   ],
+  "crons": [
+    {
+      "path": "/api/youtube/daily",
+      "schedule": "30 3 * * *"
+    }
+  ],
   "env": {
     "NODE_ENV": "production"
   }

@@ -4,6 +4,7 @@ const cors = require('cors');
 const adminRoutes = require('./routes/admin');
 const publicRoutes = require('./routes/public');
 const telegramRoutes = require('./routes/telegram');
+const youtubeRoutes = require('./routes/youtube');
 
 const app = express();
 const isProduction = process.env.NODE_ENV === 'production';
@@ -57,6 +58,7 @@ app.get('/health', (req, res) => {
 
 app.use('/api/admin', adminRoutes);
 app.use('/api/telegram', telegramRoutes);
+app.use('/api/youtube', youtubeRoutes);
 app.use('/api', publicRoutes);
 
 app.use((req, res) => {

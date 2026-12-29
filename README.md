@@ -27,7 +27,7 @@ A React single-page site with an animated 3D hero, backed by an Express API. Chu
 **Public site**
 
 - Home page with a live countdown to the next gathering, the upcoming Bible study, latest message, announcements and events.
-- Sermons and media (YouTube and Vimeo), with embedded playback.
+- Sermons and media (YouTube and Vimeo), with embedded playback. New videos on the church's YouTube channel appear by themselves.
 - Events with detail pages and Google Drive photo albums.
 - Gallery: a 3D carousel, a paginated photo grid and a full-screen viewer. It combines uploaded photos with every event album.
 - Read the Bible: the whole Bible in English, Malayalam, Hindi and Tamil, with the NIV once its key is set (see [Bible versions](#bible-versions)). It remembers each visitor's version and last chapter.
@@ -141,8 +141,9 @@ Never commit real values. `.env` files are git-ignored.
 | `CLOUDINARY_FOLDER`, `CLOUDINARY_ANNOUNCEMENT_FOLDER` | No | Cloudinary folders |
 | `SERVER_HOST`, `SERVER_PORT` | No | Local server binding (default `0.0.0.0:8001`) |
 | `TELEGRAM_WEBHOOK_SECRET` | For the bot | Shared secret Telegram sends with each message. The bot is off while this is unset. |
-| `TELEGRAM_ALLOWED_USER_IDS` | For the bot | Comma-separated Telegram user IDs allowed to add Bible studies |
-| `TELEGRAM_BOT_TOKEN` | For the bot setup | Bot token from @BotFather. Only needed where you run `npm run telegram:webhook`. |
+| `TELEGRAM_ALLOWED_USER_IDS` | For the bot | Comma-separated Telegram user IDs allowed to use the bot. They are also told about new videos. |
+| `TELEGRAM_BOT_TOKEN` | For the bot | Bot token from @BotFather. Lets the bot write about new videos; also needed where you run `npm run telegram:webhook`. |
+| `CRON_SECRET` | For YouTube | Long random string that protects the daily YouTube check. New videos are not added while this is unset. |
 
 ### Frontend (`frontend/.env.local`)
 
@@ -167,6 +168,8 @@ All responses use the shape `{ "success": true, "data": ... }` or `{ "success": 
 | POST | `/contact` | Contact form (5 per hour per IP) |
 | GET | `/health` (outside `/api`) | Health check |
 | POST | `/telegram/webhook` | Telegram bot updates (requires the `X-Telegram-Bot-Api-Secret-Token` header) |
+| GET / POST | `/youtube/hub` | YouTube's hub confirms itself, then reports new videos (signed) |
+| GET | `/youtube/daily` | Daily YouTube check, run by Vercel (requires `CRON_SECRET`) |
 
 **Admin** (`/api/admin`, requires `Authorization: Bearer <token>` except login)
 
@@ -216,11 +219,21 @@ One-time setup:
 
 1. In Telegram, message **@BotFather**, send `/newbot` and keep the token it gives you.
 2. Generate a secret: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
-3. In the backend's Vercel project, add `TELEGRAM_WEBHOOK_SECRET` (the secret) and `TELEGRAM_ALLOWED_USER_IDS` (leave it empty for now), then redeploy.
+3. In the backend's Vercel project, add `TELEGRAM_WEBHOOK_SECRET` (the secret), `TELEGRAM_BOT_TOKEN` (the token) and `TELEGRAM_ALLOWED_USER_IDS` (leave it empty for now), then redeploy.
 4. In `backend/.env`, set `TELEGRAM_BOT_TOKEN` and the same `TELEGRAM_WEBHOOK_SECRET`, then run `npm run telegram:webhook -- https://<backend address>`.
 5. Send `/start` to the bot. It replies with your Telegram user ID. Put that ID (and any others, comma-separated) in `TELEGRAM_ALLOWED_USER_IDS` and redeploy.
 
 Run `npm run telegram:webhook` with no address to see the webhook's status and Telegram's last error.
+
+### YouTube videos
+
+New videos on [@LivingHopeAGOman](https://www.youtube.com/@LivingHopeAGOman) are added to the Media page by themselves, usually within minutes, and the bot tells the admins. Code: `backend/youtube.js` and `backend/routes/youtube.js`.
+
+- **Speaker:** end the title with `| Pr. Name Surname` and that name is copied exactly. It must start with a title such as Pr., Rev., Dr., Bro. or Sis., or be a name already on the site. Otherwise the video goes up without a speaker and the bot asks who it was. Names are never guessed or corrected.
+- **Changes:** a video is only ever added once. Edits in the admin panel are kept, and a deleted video does not come back. Changing a title on YouTube later does not change the website.
+- **How it hears about videos:** YouTube's hub calls `/api/youtube/hub`. Vercel runs `/api/youtube/daily` each morning to add anything missed and renew the hub, which stops after 10 days otherwise. Send `/videos` to the bot to check at once.
+- **Setup:** set `CRON_SECRET` and `TELEGRAM_BOT_TOKEN` in the backend's Vercel project, redeploy, then run `npm run telegram:webhook -- https://<backend address>` again so the buttons work.
+- The list of videos already handled is kept in a private Supabase storage bucket, `site-state`, which is created on first use.
 
 ### Bible versions
 

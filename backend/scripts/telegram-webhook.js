@@ -34,10 +34,15 @@ async function main() {
     await api('setWebhook', {
       url: `${base}/api/telegram/webhook`,
       secret_token: secret,
-      allowed_updates: ['message', 'edited_message'],
+      allowed_updates: ['message', 'edited_message', 'callback_query'],
       drop_pending_updates: true
     });
-    await api('setMyCommands', { commands: [{ command: 'start', description: 'How to use this bot, and your Telegram user ID' }] });
+    await api('setMyCommands', {
+      commands: [
+        { command: 'start', description: 'How to use this bot, and your Telegram user ID' },
+        { command: 'videos', description: 'Check YouTube for new videos now' }
+      ]
+    });
     console.log('Webhook registered.');
   }
 

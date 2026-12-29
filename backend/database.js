@@ -7,6 +7,7 @@ const { v4: uuidv4 } = require('uuid');
 // ---------------------------------------------------------------------------
 let supabase = null;
 let warnedMissingConfig = false;
+const STATE_BUCKET = 'site-state'; // private notes the server keeps for itself
 
 function getSupabaseClient() {
   if (supabase) return supabase;
@@ -152,6 +153,34 @@ class SupabaseDB {
   createMedia(media) { return this.insert('media', media); }
   updateMedia(id, media) { return this.update('media', id, media); }
   deleteMedia(id) { return this.remove('media', id); }
+
+  // YouTube videos the site has already dealt with: one empty file per video in a private storage
+  // bucket. Creating a file that exists fails, so only one request can ever claim a video.
+  handledVideos() { return this.client().storage.from(STATE_BUCKET); }
+
+  async listHandledVideos() {
+    const { data, error } = await this.handledVideos().list('youtube', { limit: 1000, sortBy: { column: 'created_at', order: 'desc' } });
+    if (error && !/not found/i.test(error.message)) throw error;
+    return new Set((data || []).map((file) => file.name));
+  }
+
+  /** Returns true if this call marked the video, false if it was marked before. */
+  async markVideoHandled(videoId) {
+    const mark = () => this.handledVideos().upload(`youtube/${videoId}`, 'handled', { contentType: 'text/plain', upsert: false });
+    let { error } = await mark();
+    if (error && /bucket not found/i.test(error.message)) {
+      await this.client().storage.createBucket(STATE_BUCKET, { public: false });
+      ({ error } = await mark());
+    }
+    if (!error) return true;
+    if (String(error.statusCode) === '409' || /already exists/i.test(error.message)) return false;
+    throw error;
+  }
+
+  async unmarkVideo(videoId) {
+    const { error } = await this.handledVideos().remove([`youtube/${videoId}`]);
+    if (error) console.error(`Could not unmark video ${videoId}:`, error.message);
+  }
 
   // ---- Bible studies ------------------------------------------------------
   async getUpcomingBibleStudy() {

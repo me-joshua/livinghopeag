@@ -2221,7 +2221,7 @@ Living Hope AG Team`;
                     <div className="flex justify-between items-start">
                       <div className="flex-1">
                         <h4 className="font-bold text-lg text-gray-800">{sermon.title}</h4>
-                        <p className="text-gray-600 mb-2">by {sermon.name} • {new Date(sermon.date).toLocaleDateString()}</p>
+                        <p className="text-gray-600 mb-2">{sermon.name ? `by ${sermon.name}` : 'Speaker not set yet'} • {new Date(sermon.date).toLocaleDateString()}</p>
                         <p className="text-gray-700 mb-3">{sermon.description}</p>
                         {sermon.video_url && (
                           <a 
