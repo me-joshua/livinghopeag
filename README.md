@@ -229,7 +229,7 @@ Run `npm run telegram:webhook` with no address to see the webhook's status and T
 
 New videos on [@LivingHopeAGOman](https://www.youtube.com/@LivingHopeAGOman) are added to the Media page by themselves, usually within minutes, and the bot tells the admins. Code: `backend/youtube.js` and `backend/routes/youtube.js`.
 
-- **Speaker:** end the title with `| Pr. Name Surname` and that name is copied exactly. It must start with a title such as Pr., Rev., Dr., Bro. or Sis., or be a name already on the site. Otherwise the video goes up without a speaker and the bot asks who it was. Names are never guessed or corrected.
+- **Speaker:** end the title with `| Pr. Name Surname` and that name is copied exactly. It must start with a title such as Pr., Rev., Dr., Bro. or Sis., or be a name already used for one of the channel's videos. Otherwise the video goes up without a speaker and the bot asks who it was. Names are never guessed or corrected.
 - **Changes:** a video is only ever added once. Edits in the admin panel are kept, and a deleted video does not come back. Changing a title on YouTube later does not change the website.
 - **Premieres and scheduled streams** wait until they can be watched. The morning check then adds them, or send `/videos` to the bot to add them at once.
 - **How it hears about videos:** YouTube's hub calls `/api/youtube/hub`. Vercel runs `/api/youtube/daily` each morning to add anything missed and renew the hub, which stops after 10 days otherwise. Send `/videos` to the bot to check at once.

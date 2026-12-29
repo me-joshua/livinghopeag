@@ -51,7 +51,7 @@ const looksLikeName = (text) => {
 /**
  * Splits "Title | Pr. Name" into { title, speaker, maybe }.
  * `speaker` is only set for a part that starts with Pr., Rev., Bro. and so on, or that is exactly a name
- * already used on the site. `maybe` is an untitled ending that could be a name: offered as an answer, never assumed.
+ * already used for the channel's videos. `maybe` is an untitled ending that could be a name: offered as an answer, never assumed.
  */
 function readTitle(raw, knownNames = []) {
   const parts = raw.split(/\s*[|｜]\s*/).map((p) => p.trim()).filter(Boolean);
@@ -123,7 +123,7 @@ async function lookUp(id) {
 // ---------------------------------------------------------------------------
 // Adding videos
 // ---------------------------------------------------------------------------
-/** Speakers already on the site, the most frequent first. */
+/** Speakers of these videos, the most frequent first. */
 const speakersOf = (media) => {
   const count = new Map();
   media.forEach(({ name }) => { if (name) count.set(name, (count.get(name) || 0) + 1); });
@@ -175,7 +175,9 @@ async function syncChannel(announced = []) {
 
   const [media, handled] = await Promise.all([db.getAllMedia(), db.listHandledVideos()]);
   const onSite = new Set(media.map((m) => videoIdOf(m.video_url)).filter(Boolean));
-  const knownNames = speakersOf(media);
+  // Only people from the church's own videos: the site also has sermons by outside preachers.
+  const ours = new Set([...handled, ...videos.map((v) => v.id)]);
+  const knownNames = speakersOf(media.filter((m) => ours.has(videoIdOf(m.video_url))));
 
   const unseen = videos.filter((v) => !handled.has(v.id)).sort((a, b) => Date.parse(a.published) - Date.parse(b.published));
   const details = new Map(await Promise.all(
