@@ -1,21 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Calendar, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PageHero, Reveal, Loading, Empty, SectionHead, Button } from '../ui/motion';
 import { dayOf, isUpcomingDay } from '../lib/time';
+import { useColumns } from '../lib/useColumns';
 import { EventRow, PastEventCard, categoryLabel } from '../ui/blocks';
-
-/** 3 / 2 / 1 masonry columns depending on width. */
-const useColumns = () => {
-  const get = () => (window.innerWidth >= 1024 ? 3 : window.innerWidth >= 640 ? 2 : 1);
-  const [n, setN] = useState(get);
-  useEffect(() => {
-    const on = () => setN(get());
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
-  return n;
-};
 
 export default function Events({ events, loading }) {
   const [cat, setCat] = useState('all');
@@ -77,7 +66,7 @@ export default function Events({ events, loading }) {
                   {Array.from({ length: cols }, (_, c) => (
                     <div className="past-col" key={c}>
                       {past.filter((_, i) => i % cols === c).map((e, j) => (
-                        <Reveal key={e.id || `${c}-${j}`} delay={c * 0.08}><PastEventCard e={e} /></Reveal>
+                        <Reveal key={e.id || `${c}-${j}`} delay={c * 0.05}><PastEventCard e={e} /></Reveal>
                       ))}
                     </div>
                   ))}

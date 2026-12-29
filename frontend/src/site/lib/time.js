@@ -88,8 +88,15 @@ export const splitCountdown = (ms) => {
   };
 };
 
-export const formatOman = (date, opts) =>
-  date.toLocaleString('en-US', { timeZone: 'Asia/Muscat', ...opts });
+// Building a formatter is slow, and the countdown needs one every second: make each kind once.
+const formatters = new Map();
+const format = (date, opts) => {
+  const key = JSON.stringify(opts);
+  if (!formatters.has(key)) formatters.set(key, new Intl.DateTimeFormat('en-US', opts));
+  return formatters.get(key).format(date);
+};
+
+export const formatOman = (date, opts) => format(date, { timeZone: 'Asia/Muscat', ...opts });
 
 export const relativeDay = (date, now = new Date()) => {
   const a = omanParts(now);
@@ -136,7 +143,7 @@ export const isUpcomingDay = (value, now = new Date()) => daysUntil(value, now) 
 
 /** Formats a calendar day without time-zone drift. */
 export const formatDay = (value, opts = { year: 'numeric', month: 'long', day: 'numeric' }) =>
-  new Date(dayOf(value)).toLocaleDateString('en-US', { timeZone: 'UTC', ...opts });
+  format(new Date(dayOf(value)), { timeZone: 'UTC', ...opts });
 
 export const longDate = (value) => formatDay(value);
 

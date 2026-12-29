@@ -1,83 +1,60 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
-import Lenis from 'lenis';
+import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpen, Youtube, Facebook, Instagram, Mail, Phone, ArrowUpRight, X } from 'lucide-react';
 import { CHURCH, NAV } from '../content';
 import { GATHERINGS } from '../lib/time';
 import { useBackToClose } from '../lib/useBackToClose';
+import { sceneState } from '../three/sceneState';
 import { Magnetic } from './motion';
 
 const EASE = [0.16, 1, 0.3, 1];
 
-/* ------------------------------ Smooth scroll ------------------------------ */
-let lenisInstance = null;
-export const scrollToTop = (immediate = true) => {
-  if (lenisInstance) lenisInstance.scrollTo(0, { immediate });
-  else window.scrollTo(0, 0);
-};
+/* ---------------------------------- Scroll --------------------------------- */
+// The browser's own scrolling: it keeps up with the wheel or finger even while the page is busy.
+export const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'instant' });
+
 export const scrollToEl = (el, offset = -90) => {
   if (!el) return;
-  if (lenisInstance) lenisInstance.scrollTo(el, { offset, duration: 1.4 });
-  else el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + offset, behavior: calm ? 'instant' : 'smooth' });
 };
 
-export const SmoothScroll = () => {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const lenis = new Lenis({ duration: 1.15, smoothWheel: true, wheelMultiplier: 0.95 });
-    lenisInstance = lenis;
-    let raf;
-    const loop = (t) => { lenis.raf(t); raf = requestAnimationFrame(loop); };
-    raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); lenis.destroy(); lenisInstance = null; };
-  }, []);
-  useEffect(() => { scrollToTop(true); }, [pathname]);
-  return null;
-};
-
+/** Freezes the page behind a menu, dialog or photo. The hidden 3D scene rests too. */
 export const lockScroll = (locked) => {
-  if (lenisInstance) { if (locked) lenisInstance.stop(); else lenisInstance.start(); }
+  sceneState.overlay = locked;
   document.documentElement.style.overflow = locked ? 'hidden' : '';
 };
 
 /* --------------------------------- Loader --------------------------------- */
-export const Loader = ({ done }) => (
-  <AnimatePresence>
-    {!done && (
-      <motion.div
-        className="loader"
-        initial={{ clipPath: 'inset(0 0 0% 0)' }}
-        exit={{ clipPath: 'inset(0 0 100% 0)' }}
-        transition={{ duration: 1.1, ease: [0.76, 0, 0.24, 1] }}
-      >
-        <motion.div
-          className="loader-mark"
-          initial={{ opacity: 0, scale: 0.8, filter: 'blur(12px)' }}
-          animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-          transition={{ duration: 1.2, ease: EASE }}
-        >
-          <span className="loader-glow" />
-          <img src="/images/logo/lhag-logo.png" alt="" />
-        </motion.div>
-        <div className="loader-word">
-          {'Living Hope'.split('').map((c, i) => (
-            <motion.span
-              key={i}
-              initial={{ y: '110%' }}
-              animate={{ y: 0 }}
-              transition={{ duration: 0.9, ease: EASE, delay: 0.25 + i * 0.04 }}
-            >
-              {c === ' ' ? ' ' : c}
-            </motion.span>
-          ))}
-        </div>
-        <div className="loader-bar"><motion.span initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 1.5, ease: 'easeInOut' }} /></div>
-      </motion.div>
-    )}
-  </AnimatePresence>
-);
+const SEEN = 'lhag-intro';
+const seenIntro = () => { try { return !!sessionStorage.getItem(SEEN); } catch { return true; } };
+const INTRO_MS = 750;
+const LEAVE_MS = 450; // same as loader-leave in site.css
+
+/** The logo intro: short, once per visit, and never waiting for anything to load. */
+export const Loader = () => {
+  const [phase, setPhase] = useState(() => (seenIntro() ? 'gone' : 'show')); // show → leave → gone
+  useEffect(() => {
+    if (phase === 'gone') return undefined;
+    try { sessionStorage.setItem(SEEN, '1'); } catch { /* storage blocked */ }
+    const id = setTimeout(() => setPhase(phase === 'show' ? 'leave' : 'gone'), phase === 'show' ? INTRO_MS : LEAVE_MS);
+    return () => clearTimeout(id);
+  }, [phase]);
+  if (phase === 'gone') return null;
+  return (
+    <div className={`loader ${phase === 'leave' ? 'is-leaving' : ''}`} aria-hidden="true">
+      <div className="loader-mark">
+        <span className="loader-glow" />
+        <img src="/images/logo/lhag-logo-intro.webp" width="361" height="380" alt="" />
+      </div>
+      <div className="loader-word">
+        {[...'Living Hope'].map((c, i) => <span key={i} style={{ '--d': `${i * 0.02}s` }}>{c === ' ' ? '\u00a0' : c}</span>)}
+      </div>
+      <div className="loader-bar"><span /></div>
+    </div>
+  );
+};
 
 /* ---------------------------------- Nav ----------------------------------- */
 /** A small red Bible. Its cover opens on hover, and stays open on the Bible page. */
@@ -96,8 +73,6 @@ export const Nav = () => {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { pathname } = useLocation();
-  const { scrollYProgress } = useScroll();
-  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -119,7 +94,7 @@ export const Nav = () => {
 
   return (
     <>
-      <motion.div className="scroll-progress" style={{ scaleX: progress }} aria-hidden="true" />
+      <div className="scroll-progress" aria-hidden="true" />
       <header className={`nav ${scrolled ? 'is-scrolled' : ''}`}>
         <Link to="/" className="nav-brand" aria-label="Living Hope AG home">
           <span className="nav-logo"><img src="/images/logo/lhag-logo-nav.png" srcSet="/images/logo/lhag-logo-nav.png 1x, /images/logo/lhag-logo-nav@2x.png 2x" width="42" height="42" alt="" /></span>
@@ -151,20 +126,19 @@ export const Nav = () => {
             initial={{ clipPath: 'circle(0% at calc(100% - 44px) 40px)' }}
             animate={{ clipPath: 'circle(150% at calc(100% - 44px) 40px)' }}
             exit={{ clipPath: 'circle(0% at calc(100% - 44px) 40px)' }}
-            transition={{ duration: 0.8, ease: [0.76, 0, 0.24, 1] }}
+            transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
             role="dialog"
             aria-modal="true"
             aria-label="Site menu"
-            data-lenis-prevent
           >
             <button type="button" className="menu-close" onClick={() => setOpen(false)} aria-label="Close menu"><X /></button>
             <nav className="menu-links">
               {NAV.map((item, i) => (
                 <motion.div
                   key={item.to}
-                  initial={{ y: 60, opacity: 0, rotateX: -50 }}
+                  initial={{ y: 30, opacity: 0, rotateX: -30 }}
                   animate={{ y: 0, opacity: 1, rotateX: 0 }}
-                  transition={{ duration: 0.8, ease: EASE, delay: 0.2 + i * 0.05 }}
+                  transition={{ duration: 0.4, ease: EASE, delay: 0.08 + i * 0.02 }}
                 >
                   <Link to={item.to} replace onClick={() => setOpen(false)} className={`menu-link ${isActive(item.to) ? 'is-active' : ''}`}>
                     <span className="menu-index">{String(i + 1).padStart(2, '0')}</span>
@@ -174,7 +148,7 @@ export const Nav = () => {
                 </motion.div>
               ))}
             </nav>
-            <motion.div className="menu-foot" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}>
+            <motion.div className="menu-foot" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }}>
               <span className="menu-call">
                 <Phone size={16} />
                 {CHURCH.phones.map((p, i) => (
@@ -271,7 +245,7 @@ export const PosterOverlay = ({ open, data, loading, onLoaded, onClose }) => {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="overlay" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+        <motion.div className="overlay" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
           <button type="button" className="overlay-close" onClick={onClose} aria-label="Close poster"><X /></button>
           <motion.div
             className="overlay-poster"
@@ -279,7 +253,7 @@ export const PosterOverlay = ({ open, data, loading, onLoaded, onClose }) => {
             initial={{ scale: 0.85, rotateX: 20, opacity: 0 }}
             animate={{ scale: 1, rotateX: 0, opacity: 1 }}
             exit={{ scale: 0.9, opacity: 0 }}
-            transition={{ duration: 0.6, ease: EASE }}
+            transition={{ duration: 0.35, ease: EASE }}
           >
             {data.thumbnailUrl && loading && <img src={data.thumbnailUrl} alt="" className="overlay-blur" />}
             <img src={data.url} alt={data.title || 'Announcement poster'} onLoad={onLoaded} onError={onLoaded} />

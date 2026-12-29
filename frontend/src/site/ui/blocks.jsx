@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
   BookOpen, Calendar, Clock, ImageIcon, Play, Video, Users, ArrowRight, Headphones, ExternalLink, Radio,
 } from 'lucide-react';
@@ -9,7 +8,8 @@ import {
   GATHERINGS, isLiveNow, splitCountdown, formatOman, timeAgo, isNewAnnouncement, longDate, formatDay, daysUntil, omanInstant,
 } from '../lib/time';
 import { canEmbedVideo, getDirectLink, getEmbedUrl, getVideoThumbnail, eventImage } from '../lib/media';
-import { Tilt } from './motion';
+import { optimizeImageUrl } from '../lib/images';
+import { Reveal, Tilt } from './motion';
 
 export const useNow = (ms = 1000) => {
   const [now, setNow] = useState(() => new Date());
@@ -32,6 +32,7 @@ export const SmartImg = ({ src, fallback, alt = '', className = '', placeholder 
       alt={alt}
       className={className}
       loading="lazy"
+      decoding="async"
       onError={() => setStage((s) => (s === 0 && fallback ? 1 : 2))}
       {...rest}
     />
@@ -44,7 +45,7 @@ const Pad = ({ v, l }) => (
 
 /** Live countdown to the next weekly gathering (Friday service by default). */
 export const NextGathering = ({ id = 'friday', compact = false }) => {
-  const now = useNow(1000);
+  const now = useNow(compact ? 10000 : 1000); // the compact one shows no seconds
   const g = GATHERINGS.find((x) => x.id === id);
   const start = g.next(now);
   const live = isLiveNow(start, g.durationH, now);
@@ -171,16 +172,10 @@ export const BibleStudyCard = ({ study }) => {
 export const AnnouncementCard = ({ a, onPoster, index = 0 }) => {
   const { component: Icon } = getIconComponent(a.icon);
   return (
-    <motion.article
-      className="ann glass"
-      initial={{ opacity: 0, y: 50, rotateX: 12 }}
-      whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
-      viewport={{ once: true, margin: '0px 0px -8% 0px' }}
-      transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: (index % 3) * 0.08 }}
-    >
+    <Reveal as="article" className="ann glass" delay={(index % 3) * 0.05}>
       {a.poster_thumbnail_url && (
         <button type="button" className="ann-poster" onClick={() => onPoster(a.poster_url, a.title, a.poster_thumbnail_url)} aria-label={`View poster for ${a.title}`}>
-          <img src={a.poster_thumbnail_url} alt="" loading="lazy" />
+          <img src={optimizeImageUrl(a.poster_thumbnail_url, 800)} alt="" loading="lazy" decoding="async" />
           <span><ImageIcon size={14} /> View poster</span>
         </button>
       )}
@@ -202,7 +197,7 @@ export const AnnouncementCard = ({ a, onPoster, index = 0 }) => {
           </div>
         )}
       </div>
-    </motion.article>
+    </Reveal>
   );
 };
 
@@ -270,23 +265,18 @@ export const MediaCard = ({ m, featured = false }) => {
 /* --------------------------------- Events --------------------------------- */
 export const categoryLabel = (c) => EVENT_CATEGORY_OPTIONS.find((x) => x.value === c)?.label || c || 'Event';
 
-export const EventCover = ({ url, title, size = 1000, className = '' }) => {
+export const EventCover = ({ url, title, size = 1000, className = '', ...rest }) => {
   const { src, fallback } = eventImage(url, size);
   const placeholder = (
     <div className={`event-cover-ph ${className}`}><Calendar /></div>
   );
   if (!url) return placeholder;
-  return <SmartImg src={src} fallback={fallback} alt={title} className={className} placeholder={placeholder} />;
+  return <SmartImg src={src} fallback={fallback} alt={title} className={className} placeholder={placeholder} {...rest} />;
 };
 
 export const EventRow = ({ e, index }) => {
   return (
-    <motion.div
-      initial={{ opacity: 0, x: -40 }}
-      whileInView={{ opacity: 1, x: 0 }}
-      viewport={{ once: true, margin: '0px 0px -10% 0px' }}
-      transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: index * 0.05 }}
-    >
+    <Reveal delay={Math.min(index, 5) * 0.05}>
       <Link to={`/events/${e.id}`} className="event-row glass">
         <div className="event-date">
           <span className="event-day">{formatDay(e.date, { day: '2-digit' })}</span>
@@ -305,7 +295,7 @@ export const EventRow = ({ e, index }) => {
         <div className="event-thumb"><EventCover url={e.image_url} title={e.title} size={700} /></div>
         <span className="event-go"><ArrowRight /></span>
       </Link>
-    </motion.div>
+    </Reveal>
   );
 };
 

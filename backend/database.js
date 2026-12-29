@@ -226,7 +226,8 @@ class SupabaseDB {
 
 // Compared against when a username does not exist, so "unknown user" and "wrong password"
 // take the same time and cannot be told apart.
-const DUMMY_HASH = bcrypt.hashSync('lhag-timing-equaliser', 10);
+// Written out, because working it out at start-up delays the first visitor after every sleep.
+const DUMMY_HASH = '$2a$10$7e3L2fC82hxfwj.DTio8n.ozE079odvL1OU9702w1MEe6Q5eRVMR.';
 
 async function verifyPassword(plainPassword, hashedPassword) {
   try {

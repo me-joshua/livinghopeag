@@ -124,6 +124,15 @@ const Reader = ({ book, chapter }) => {
   const nameOf = (b) => bookName(version, b);
   const previous = neighbour(book, chapter, -1);
   const next = neighbour(book, chapter, 1);
+  // Once this chapter is on screen, fetch the one people usually turn to next.
+  const ready = isCurrent && !failed;
+  const nextPath = next && `${next.book.code}/${next.chapter}`;
+  useEffect(() => {
+    if (!ready || !nextPath || navigator.connection?.saveData) return undefined;
+    const after = neighbour(book, chapter, 1);
+    const id = setTimeout(() => loadChapter(version, after.book, after.chapter).catch(() => {}), 1200); // tried again when opened
+    return () => clearTimeout(id);
+  }, [ready, nextPath, version, book, chapter]);
   const closeSheet = () => setSheet(null);
   const turnLabel = (word, place) => place && `${word}: ${place.book.name} ${place.chapter}`;
 

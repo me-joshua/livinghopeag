@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Search, Video, Youtube } from 'lucide-react';
 import { CHURCH } from '../content';
 import { PageHero, Reveal, Loading, Empty, Button } from '../ui/motion';
@@ -75,22 +75,9 @@ export default function Media({ sermons, loading }) {
                 {showFeatured && (
                   <Reveal className="mb-10"><MediaCard m={featured} featured /></Reveal>
                 )}
-                <motion.div layout className="media-grid">
-                  <AnimatePresence mode="popLayout">
-                    {grid.map((m, i) => (
-                      <motion.div
-                        key={m.id || i}
-                        layout
-                        initial={{ opacity: 0, scale: 0.92, y: 30 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.92 }}
-                        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: Math.min(i, 8) * 0.04 }}
-                      >
-                        <MediaCard m={m} />
-                      </motion.div>
-                    ))}
-                  </AnimatePresence>
-                </motion.div>
+                <div className="media-grid">
+                  {grid.map((m, i) => <Reveal key={m.id || i} delay={(i % 3) * 0.04}><MediaCard m={m} /></Reveal>)}
+                </div>
               </>
             )}
           </>

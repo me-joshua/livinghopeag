@@ -7,7 +7,9 @@ const KEY = 'lhag-scene-quality';
 const hasWebGL = () => {
   try {
     const c = document.createElement('canvas');
-    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+    const gl = window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'));
+    gl?.getExtension('WEBGL_lose_context')?.loseContext(); // browsers allow only a few at once
+    return !!gl;
   } catch {
     return false;
   }
@@ -18,43 +20,45 @@ const readQuality = () => {
     const q = sessionStorage.getItem(KEY);
     if (q === 'lite' || q === 'off') return q;
   } catch { /* storage blocked */ }
-  return 'high';
+  // Phones and laptops with little memory start on the light version instead of stuttering first.
+  return navigator.deviceMemory <= 4 || navigator.connection?.saveData ? 'lite' : 'high';
 };
 
 class Boundary extends React.Component {
   constructor(props) { super(props); this.state = { failed: false }; }
   static getDerivedStateFromError() { return { failed: true }; }
   componentDidCatch(err) { console.warn('3D scene disabled:', err); }
-  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+  render() { return this.state.failed ? null : this.props.children; }
 }
 
-const Fallback = () => <div className="scene-fallback" aria-hidden="true" />;
-
-export default function SceneLayer({ route, onReady }) {
-  const [ok] = useState(() => typeof window !== 'undefined' && hasWebGL());
+/** The page never waits for this: a still glow shows first and the 3D scene fades in over it. */
+export default function SceneLayer({ route }) {
+  const [ok] = useState(hasWebGL);
   const [quality, setQuality] = useState(readQuality);
+  const [ready, setReady] = useState(false);
 
   const changeQuality = useCallback((q) => {
     setQuality(q);
     try { sessionStorage.setItem(KEY, q); } catch { /* storage blocked */ }
   }, []);
+  const onReady = useCallback(() => setReady(true), []);
 
   useEffect(() => { bindSceneListeners(); }, []);
   useEffect(() => { sceneState.route = route; }, [route]);
-  useEffect(() => { document.documentElement.dataset.scene = ok ? quality : 'off'; }, [ok, quality]);
-  useEffect(() => { if (!ok || quality === 'off') onReady?.(); }, [ok, quality, onReady]);
-
   const live = ok && quality !== 'off';
+  useEffect(() => { document.documentElement.dataset.scene = live ? quality : 'off'; }, [live, quality]);
+
   return (
     <div className="scene-layer" aria-hidden="true">
-      {live ? (
-        <Boundary fallback={<Fallback />}>
-          <Suspense fallback={<Fallback />}>
-            <Scene onReady={onReady} quality={quality} onQualityChange={changeQuality} />
-          </Suspense>
-        </Boundary>
-      ) : (
-        <Fallback />
+      <div className="scene-fallback" />
+      {live && (
+        <div className={`scene-live ${ready ? 'is-ready' : ''}`}>
+          <Boundary>
+            <Suspense fallback={null}>
+              <Scene onReady={onReady} quality={quality} onQualityChange={changeQuality} />
+            </Suspense>
+          </Boundary>
+        </div>
       )}
       <div className="scene-vignette" />
       <div className="grain" />

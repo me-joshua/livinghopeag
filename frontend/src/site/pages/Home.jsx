@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowRight, HeartHandshake, Sparkles } from 'lucide-react';
 import { CHURCH, FIRST_VISIT, SCRIPTURES } from '../content';
 import { GATHERINGS, isLiveNow, dayAndDate, dayOf, isUpcomingDay } from '../lib/time';
@@ -8,14 +7,8 @@ import { Reveal, SplitText, Button, Marquee, SectionHead, Tilt, Eyebrow } from '
 import { NextGathering, BibleStudyCard, AnnouncementCard, MediaCard, EventRow, useNow, studyIsUpcoming } from '../ui/blocks';
 import { scrollToEl } from '../ui/chrome';
 
-const EASE = [0.16, 1, 0.3, 1];
-
+// The parallax while scrolling is CSS (site.css, "Scroll effects"), so it never waits for JavaScript.
 const Hero = () => {
-  const ref = useRef(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  const y = useTransform(scrollYProgress, [0, 1], ['0%', '35%']);
-  const opacity = useTransform(scrollYProgress, [0, 0.75], [1, 0]);
-  const scale = useTransform(scrollYProgress, [0, 1], [1, 0.92]);
   // The "Scroll" cue leaves as soon as the visitor starts scrolling.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -26,50 +19,32 @@ const Hero = () => {
   }, []);
 
   return (
-    <section ref={ref} className="hero">
-      <motion.div className="hero-inner container" style={{ y, opacity, scale }}>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.1 }}>
-          <Eyebrow>{CHURCH.long} · Oman</Eyebrow>
-        </motion.div>
+    <section className="hero">
+      <div className="hero-inner container">
+        <Reveal><Eyebrow>{CHURCH.long} · Oman</Eyebrow></Reveal>
         <h1 className="h-hero">
-          <SplitText text="Hope that" delay={0.25} className="block" />
-          <SplitText text="never runs dry." delay={0.55} className="block serif-accent" stagger={0.022} />
+          <SplitText text="Hope that" delay={0.05} className="block" />
+          <SplitText text="never runs dry." delay={0.2} className="block serif-accent" />
         </h1>
-        <motion.p
-          className="hero-verse"
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1.2, ease: EASE, delay: 1.1 }}
-        >
+        <Reveal as="p" className="hero-verse" delay={0.3}>
           “Whoever drinks the water I give them will never thirst.” <cite>John 4:14</cite>
-        </motion.p>
-        <motion.div
-          className="hero-actions"
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1.2, ease: EASE, delay: 1.3 }}
-        >
+        </Reveal>
+        <Reveal className="hero-actions" delay={0.38}>
           <Button to="/contact?subject=visit">Plan your first visit</Button>
           <Button href={CHURCH.socials.youtube} variant="ghost">Watch on YouTube</Button>
-        </motion.div>
-        <motion.div
-          initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1.2, ease: EASE, delay: 1.5 }}
-        >
-          <NextGathering />
-        </motion.div>
-      </motion.div>
-      <motion.button
+        </Reveal>
+        <Reveal delay={0.46}><NextGathering /></Reveal>
+      </div>
+      <button
         type="button"
-        className="hero-scroll"
+        className={`hero-scroll ${scrolled ? 'is-gone' : ''}`}
         onClick={() => scrollToEl(document.getElementById('after-hero'), -40)}
-        initial={{ opacity: 0 }}
-        animate={scrolled ? { opacity: 0, y: 24, pointerEvents: 'none' } : { opacity: 1, y: 0, pointerEvents: 'auto' }}
-        transition={scrolled ? { duration: 0.35, ease: 'easeOut' } : { delay: 2 }}
         tabIndex={scrolled ? -1 : 0}
         aria-hidden={scrolled}
         aria-label="Scroll to content"
       >
         <span>Scroll</span><ArrowDown size={16} />
-      </motion.button>
+      </button>
     </section>
   );
 };
@@ -184,15 +159,11 @@ const LatestMessage = ({ sermons }) => {
 };
 
 const LifeTogether = ({ photos }) => {
-  const ref = useRef(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
-  const x1 = useTransform(scrollYProgress, [0, 1], ['5%', '-25%']);
-  const x2 = useTransform(scrollYProgress, [0, 1], ['-25%', '5%']);
   if (photos.length < 3) return null;
   const half = Math.ceil(photos.length / 2);
   const rows = [photos.slice(0, half), photos.slice(half).length ? photos.slice(half) : photos];
   return (
-    <section ref={ref} className="section life">
+    <section className="section life">
       <div className="container">
         <SectionHead eyebrow="Life together" title="This is" accent="us.">
           <div className="section-head-actions">
@@ -201,13 +172,13 @@ const LifeTogether = ({ photos }) => {
         </SectionHead>
       </div>
       {rows.map((row, r) => (
-        <motion.div key={r} className="life-row" style={{ x: r === 0 ? x1 : x2 }}>
+        <div key={r} className="life-row">
           {[...row, ...row].slice(0, 8).map((p, i) => (
             <Link to="/gallery" key={`${r}-${i}`} className="life-photo">
-              <img src={p} alt="" loading="lazy" />
+              <img src={p} alt="" loading="lazy" decoding="async" />
             </Link>
           ))}
-        </motion.div>
+        </div>
       ))}
     </section>
   );

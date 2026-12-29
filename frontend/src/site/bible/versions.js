@@ -51,10 +51,16 @@ const youversion = async (path) => {
 };
 
 // Keep the copyright lines and the publisher's link: the NIV may only be shown with them.
+// Both are only remembered in memory, for this visit: nothing of the NIV is ever stored.
+const visit = new Map();
+const once = (path) => {
+  if (!visit.has(path)) visit.set(path, youversion(path).catch((e) => { visit.delete(path); throw e; }));
+  return visit.get(path);
+};
 const loadFromYouVersion = async (version, book, chapter) => {
   const [passage, details] = await Promise.all([
-    youversion(`${version.youversionId}/passages/${book.code}.${chapter}?format=html&include_headings=true&include_notes=true`),
-    youversion(version.youversionId),
+    once(`${version.youversionId}/passages/${book.code}.${chapter}?format=html&include_headings=true&include_notes=true`),
+    once(String(version.youversionId)),
   ]);
   const credit = details.copyright?.trim() || details.promotional_content?.trim();
   if (!passage.content || !credit) throw new Error('YouVersion returned no text or no copyright line');

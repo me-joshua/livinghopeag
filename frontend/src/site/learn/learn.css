@@ -105,6 +105,8 @@
 .sl-flap { transform-box: fill-box; transform-origin: 50% 100%; animation: sl-flap 0.28s ease-in-out infinite alternate; }
 .sl-smoke { animation: sl-smoke 5s ease-out infinite; }
 .sl-pace { animation: sl-pace 2.4s ease-in-out infinite alternate; }
+/* Drawings rest while they are off screen. */
+:is(.learn-cover, .sl-stage):not([data-onscreen]) * { animation-play-state: paused !important; }
 @keyframes sl-nudge { 0%, 60%, 100% { transform: translateX(-50%); } 30% { transform: translateX(-50%) scale(1.05); } }
 @keyframes sl-twinkle { 50% { opacity: 0.25; } }
 @keyframes sl-wave { to { transform: scaleX(0.82) skewY(5deg); } }

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpen, HandHeart, Church, ArrowRight } from 'lucide-react';
 import { KNOW_GOD_STEPS, PRAYER, PRAYED_MESSAGE } from '../content';
-import { PageHero, Reveal, Tilt, Eyebrow, SectionHead, Magnetic } from '../ui/motion';
+import { PageHero, Reveal, Tilt, Eyebrow, SectionHead, Magnetic, useOnScreen } from '../ui/motion';
 
 const EASE = [0.16, 1, 0.3, 1];
 
@@ -38,7 +38,7 @@ export default function KnowGod() {
                 initial={{ rotateY: -90, opacity: 0, z: -200 }}
                 animate={{ rotateY: 0, opacity: 1, z: 0 }}
                 exit={{ rotateY: 90, opacity: 0, z: -200 }}
-                transition={{ duration: 0.7, ease: EASE }}
+                transition={{ duration: 0.25, ease: EASE }}
               >
                 {active + 1}
               </motion.span>
@@ -48,7 +48,7 @@ export default function KnowGod() {
               <motion.circle
                 cx="60" cy="60" r="54" className="ring-fg"
                 animate={{ pathLength: pct }}
-                transition={{ duration: 0.8, ease: EASE }}
+                transition={{ duration: 0.5, ease: EASE }}
               />
             </svg>
           </div>
@@ -84,7 +84,7 @@ export default function KnowGod() {
       <section className="section container">
         <Reveal>
           <div className="prayer">
-            <div className="prayer-light" aria-hidden="true" />
+            <div className="prayer-light" ref={useOnScreen()} aria-hidden="true" />
             <Eyebrow>Ready to take the next step?</Eyebrow>
             <h2 className="h-section">If this is your moment, <span className="serif-accent">pray this.</span></h2>
             <p className="prayer-text">{PRAYER}</p>

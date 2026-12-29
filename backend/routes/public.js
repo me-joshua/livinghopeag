@@ -20,35 +20,44 @@ const handle = (errorMessage, handler) => async (req, res) => {
 // ---------------------------------------------------------------------------
 // Announcements, events, media, bible study, gallery
 // ---------------------------------------------------------------------------
+// Good answers are kept close to visitors by Vercel's network, so they do not wait for this
+// server to wake up. After a minute the next visitor still gets the kept copy at once while a new
+// one is fetched; the website sees its `Age` and asks again (frontend/src/site/lib/siteData.js).
+// Errors are never kept. A `?t=` in the address skips the kept copy.
+const shared = (res, seconds = 60) => res.set('Cache-Control', `public, max-age=0, s-maxage=${seconds}, stale-while-revalidate=86400`);
+
 router.get('/announcements', handle('Failed to fetch announcements', async (req, res) => {
-  ok(res, await db.getAllAnnouncements());
+  const announcements = await db.getAllAnnouncements();
+  ok(shared(res), announcements);
 }));
 
 router.get('/gallery', handle('Failed to fetch gallery images', async (req, res) => {
   const images = await db.getPublishedGalleryImages();
-  ok(res, images.map(({ id, caption, public_url, thumbnail_url, mime_type, created_at }) => ({
+  ok(shared(res), images.map(({ id, caption, public_url, thumbnail_url, mime_type, created_at }) => ({
     id, caption, public_url, thumbnail_url, mime_type, created_at
   })));
 }));
 
 router.get('/events', handle('Failed to fetch events', async (req, res) => {
-  ok(res, await db.getPublicEvents());
+  const events = await db.getPublicEvents();
+  ok(shared(res), events);
 }));
 
 router.get('/events/:id', handle('Failed to fetch event', async (req, res) => {
   const event = await db.getEventById(req.params.id);
   if (!event) return fail(res, 404, 'Event not found');
-  return ok(res, event);
+  return ok(shared(res), event);
 }));
 
 router.get('/media', handle('Failed to fetch media', async (req, res) => {
-  ok(res, await db.getAllMedia());
+  const media = await db.getAllMedia();
+  ok(shared(res), media);
 }));
 
 // The upcoming study, or the most recent one if none is scheduled.
 router.get('/bible-study', handle('Failed to fetch bible study', async (req, res) => {
   const study = (await db.getUpcomingBibleStudy()) || (await db.getLatestBibleStudy());
-  ok(res, study);
+  ok(shared(res), study);
 }));
 
 // ---------------------------------------------------------------------------
@@ -178,8 +187,8 @@ router.get('/events/:id/gallery', galleryLimiter, handle('Failed to fetch event 
   const apiKey = process.env.GOOGLE_DRIVE_API_KEY;
   if (!apiKey) return fail(res, 500, 'Google Drive API key not configured');
 
-  res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
-  return ok(res, await loadFolderFiles(folderId, apiKey));
+  const files = await loadFolderFiles(folderId, apiKey);
+  return ok(shared(res, 300), files);
 }));
 
 // Every photo from every event's Drive folder in one call (for the Gallery and About pages),
@@ -208,8 +217,7 @@ router.get('/event-photos', galleryLimiter, handle('Failed to fetch event photos
   const seen = new Set();
   const photos = lists.flat().filter((photo) => !seen.has(photo.id) && seen.add(photo.id));
 
-  res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
-  return ok(res, photos);
+  return ok(shared(res, 300), photos);
 }));
 
 module.exports = router;

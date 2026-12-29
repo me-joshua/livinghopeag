@@ -111,7 +111,6 @@ const GalleryLightbox = ({ files, initialIndex = 0, onClose }) => {
       role="dialog"
       aria-modal="true"
       aria-label="Photo viewer"
-      data-lenis-prevent
       onContextMenu={(e) => e.preventDefault()}
     >
       <div className="viewer-bar">

@@ -1,10 +1,17 @@
 // Mutable, render-loop friendly state shared between the DOM and the WebGL scene.
 // Updated by listeners (no React re-renders), read inside useFrame.
 export const sceneState = {
-  route: 'home',
+  route: 'home', // 'home' | 'page' | 'covered' (the page hides the scene, or needs the power itself)
   heroProgress: 0, // 0 → 1 across the first viewport on the home page
   mouse: { x: 0, y: 0 },
   motion: 1, // 0.25 when the visitor prefers reduced motion
+  overlay: false, // a menu, dialog or photo viewer is open on top
+};
+
+/** Which look the scene should have for a path. */
+export const sceneRouteFor = (pathname) => {
+  if (pathname === '/' || pathname === '/home') return 'home';
+  return pathname.startsWith('/bible') || pathname.startsWith('/learn/') ? 'covered' : 'page';
 };
 
 let bound = false;

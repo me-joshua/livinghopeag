@@ -1,5 +1,4 @@
 const express = require('express');
-const ytdl = require('@distube/ytdl-core');
 const { db, verifyPassword } = require('../database');
 const { createAccessToken, requireAuth } = require('../auth');
 const { rateLimit } = require('../rateLimit');
@@ -109,6 +108,7 @@ router.post('/extract-youtube', handle('Failed to extract video metadata', async
   const { url } = req.body || {};
   if (!url) return fail(res, 400, 'URL is required');
 
+  const ytdl = require('@distube/ytdl-core'); // big, and only needed here: loading it with the server slows every wake-up
   let videoId;
   try {
     videoId = ytdl.getVideoID(String(url));

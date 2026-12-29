@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Award, Check, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
-import { Button, Eyebrow, Reveal, SectionHead } from '../ui/motion';
+import { Button, Eyebrow, Reveal, SectionHead, useOnScreen } from '../ui/motion';
 import { scrollToEl } from '../ui/chrome';
 import { markStoryDone } from '../learn/stories';
 import * as DavidGoliath from '../learn/DavidGoliath';
@@ -34,7 +34,7 @@ const Player = ({ story, onFinish }) => {
   const [phase, setPhase] = useState('idle'); // idle → acting → done
   const [count, setCount] = useState(0);
   const [reading, setReading] = useState(false);
-  const stage = useRef(null);
+  const stage = useOnScreen();
   const touch = useRef(null);
   const total = story.scenes.length;
   const scene = story.scenes[index];
@@ -66,7 +66,7 @@ const Player = ({ story, onFinish }) => {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, index]);
+  }, [go, index, stage]);
 
   const onTouchStart = (e) => { touch.current = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; };
   const onTouchEnd = (e) => {
@@ -76,11 +76,18 @@ const Player = ({ story, onFinish }) => {
     touch.current = null;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) go(index + (dx < 0 ? 1 : -1));
   };
+  const pointerFrame = useRef(0);
   const onPointerMove = (e) => {
     if (e.pointerType === 'touch') return;
-    const r = stage.current.getBoundingClientRect();
-    stage.current.style.setProperty('--mx', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
-    stage.current.style.setProperty('--my', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+    const { clientX, clientY } = e;
+    cancelAnimationFrame(pointerFrame.current); // at most once per frame
+    pointerFrame.current = requestAnimationFrame(() => {
+      const el = stage.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', ((clientX - r.left) / r.width - 0.5).toFixed(3));
+      el.style.setProperty('--my', ((clientY - r.top) / r.height - 0.5).toFixed(3));
+    });
   };
 
   const hint = scene.hint && phase !== 'done' && (scene.count ? `${scene.hint} · ${count}/${scene.count}` : scene.hint);

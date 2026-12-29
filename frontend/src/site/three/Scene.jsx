@@ -297,7 +297,7 @@ function GlassCross({ mobile, lite }) {
   return (
     <group ref={group} position={[mobile ? 0 : 2.55, mobile ? 1.9 : 0.15, -0.4]}>
       <group ref={inner}>
-        <mesh geometry={geometry}>
+        <mesh name="cross" geometry={geometry}>
           {lite ? (
             <meshPhysicalMaterial
               color="#ffffff"
@@ -315,8 +315,9 @@ function GlassCross({ mobile, lite }) {
             <MeshTransmissionMaterial
               backside
               backsideThickness={0.3}
-              samples={mobile ? 4 : 8}
-              resolution={mobile ? 384 : 1024}
+              samples={mobile ? 4 : 6}
+              resolution={mobile ? 256 : 512}
+              backsideResolution={256}
               transmission={1}
               thickness={0.55}
               roughness={0.06}
@@ -358,35 +359,89 @@ function Rig() {
   return null;
 }
 
-function Frameloop() {
-  // Pause rendering while the tab is hidden to save battery.
-  const { setFrameloop } = useThree();
-  useEffect(() => {
-    const onVis = () => setFrameloop(document.hidden ? 'never' : 'always');
-    document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
-  }, [setFrameloop]);
-  return null;
-}
+/**
+ * Has the graphics driver build every material before the first frame, in the background. Without this
+ * the page freezes for up to a second. The glass is drawn three ways (see MeshTransmissionMaterial's
+ * useFrame): to the screen, and from behind and in front into a texture. Each needs its own version.
+ */
+const prepare = async (gl, scene, camera) => {
+  const glass = scene.getObjectByName('cross').material;
+  const { side } = glass;
+  const { toneMapping } = gl;
+  const target = new THREE.WebGLRenderTarget(4, 4);
+  gl.compile(scene, camera);
+  gl.setRenderTarget(target);
+  gl.toneMapping = THREE.NoToneMapping;
+  [THREE.BackSide, side].forEach((from) => {
+    glass.side = from;
+    glass.needsUpdate = true;
+    gl.compile(scene, camera);
+  });
+  gl.setRenderTarget(null);
+  gl.toneMapping = toneMapping;
+  target.dispose();
+  // The driver works on all of them at once; look in now and then until it is done.
+  while (!gl.info.programs.every((program) => program.isReady())) {
+    await new Promise((resolve) => { setTimeout(resolve, 30); });
+  }
+};
 
 /**
- * Watches the real frame rate and steps quality down on weak devices:
+ * Draws the scene only as often as it needs to be.
+ *  - Home, at the top: every frame, up to 60 a second.
+ *  - Other pages, or scrolled past the top: 30 a second (it only drifts slowly there).
+ *  - Hidden behind the Bible, a story, a menu or a photo: it glides into place, then stops.
+ * It also watches the real frame rate and steps the quality down on weak devices:
  * high → lite (cheap glass, fewer points, 1x DPR) → off (static CSS glow).
  */
-function QualityGuard({ quality, onChange }) {
-  const acc = useRef({ warm: 0, t: 0, n: 0 });
-  useEffect(() => { acc.current = { warm: 0, t: 0, n: 0 }; }, [quality]);
-  useFrame((_, dt) => {
-    const a = acc.current;
-    if (dt > 1) return; // ignore tab-refocus / shader-compile hiccups
-    if (a.warm < 1.5) { a.warm += dt; return; }
-    a.t += dt; a.n += 1;
-    if (a.t < 2.5) return;
-    const fps = a.n / a.t;
-    a.t = 0; a.n = 0;
-    if (quality === 'high' && fps < 30) onChange('lite');
-    else if (quality === 'lite' && fps < 20) onChange('off');
-  });
+const SETTLE = 1500; // ms the scene keeps moving after it gets covered
+function Loop({ quality, onQualityChange, onReady }) {
+  const { advance, gl, scene, camera } = useThree();
+  useEffect(() => {
+    let raf = 0;
+    let stopped = false;
+    let started = false;
+    let time = 0;
+    let lastDraw = 0;
+    let lastTick = 0;
+    let coveredAt = 0;
+    const watch = { warm: 0, ms: 0, n: 0 };
+
+    const measure = (gap) => {
+      if (gap > 1000) return; // the tab was in the background
+      if (watch.warm < 1500) { watch.warm += gap; return; }
+      watch.ms += gap; watch.n += 1;
+      if (watch.ms < 2000) return;
+      const fps = (watch.n / watch.ms) * 1000;
+      watch.ms = 0; watch.n = 0;
+      if (quality === 'high' && fps < 45) onQualityChange('lite');
+      else if (quality === 'lite' && fps < 24) onQualityChange('off');
+    };
+
+    const tick = (now) => {
+      raf = requestAnimationFrame(tick);
+      const gap = now - lastTick;
+      lastTick = now;
+
+      const s = sceneState;
+      const covered = s.overlay || s.route === 'covered';
+      if (!covered) coveredAt = 0;
+      else if (!coveredAt) coveredAt = now;
+      else if (started && now - coveredAt > (s.overlay ? 0 : SETTLE)) return;
+
+      measure(gap);
+      const every = s.route === 'home' && s.heroProgress < 1 ? 1000 / 60 : 1000 / 30;
+      if (now - lastDraw < every - 3) return;
+      time += Math.min(now - lastDraw, 100) / 1000;
+      lastDraw = now;
+      advance(time);
+      if (!started) { started = true; onReady?.(); }
+    };
+
+    const begin = () => { if (!stopped) raf = requestAnimationFrame((now) => { lastTick = now; lastDraw = now - 16; tick(now); }); };
+    prepare(gl, scene, camera).then(begin, begin);
+    return () => { stopped = true; cancelAnimationFrame(raf); };
+  }, [advance, gl, scene, camera, quality, onQualityChange, onReady]);
   return null;
 }
 
@@ -396,13 +451,14 @@ export default function Scene({ onReady, quality = 'high', onQualityChange }) {
   return (
     <Canvas
       className="scene-canvas"
-      dpr={lite ? 1 : [1, mobile ? 1.5 : 1.75]}
+      frameloop="never" // drawn by <Loop>
+      dpr={lite ? 1 : [1, 1.5]}
       camera={{ position: [0, 0.15, 8.5], fov: mobile ? 50 : 36, near: 0.1, far: 60 }}
       gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.0;
-        onReady?.();
+        gl.debug.checkShaderErrors = import.meta.env.DEV; // asking for errors makes the page wait for the driver
       }}
       style={{ pointerEvents: 'none' }}
     >
@@ -412,7 +468,6 @@ export default function Scene({ onReady, quality = 'high', onQualityChange }) {
       <Water mobile={mobile} dense={!mobile && !lite} />
       <Embers count={mobile || lite ? 400 : 1100} />
       <GlassCross mobile={mobile} lite={lite} />
-      <QualityGuard quality={quality} onChange={onQualityChange} />
       <Environment resolution={256} frames={1}>
         {/* Studio-style lighting: soft white key, royal-blue fill, and a red rim from the logo. */}
         <Lightformer form="rect" intensity={4} color="#ffffff" position={[0, 5, -2]} scale={[10, 2, 1]} />
@@ -423,7 +478,7 @@ export default function Scene({ onReady, quality = 'high', onQualityChange }) {
         <Lightformer form="rect" intensity={2.2} color="#ffffff" position={[1, 1, 6]} scale={[4, 4, 1]} />
       </Environment>
       <Rig />
-      <Frameloop />
+      <Loop quality={quality} onQualityChange={onQualityChange} onReady={onReady} />
     </Canvas>
   );
 }

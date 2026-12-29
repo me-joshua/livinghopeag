@@ -47,7 +47,7 @@ A React single-page site with an animated 3D hero, backed by an Express API. Chu
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | React 18, React Router, Vite, Tailwind CSS, Framer Motion, Lenis smooth scrolling |
+| Frontend | React 18, React Router, Vite, Tailwind CSS, Framer Motion |
 | 3D | three.js via `@react-three/fiber` and `drei` |
 | Backend | Node.js 22, Express |
 | Database | Supabase (PostgreSQL) |

@@ -21,7 +21,6 @@ const Sheet = ({ open, onClose, label, className, children }) => {
       ref={ref}
       className={`bible-sheet ${className}`}
       aria-label={label}
-      data-lenis-prevent
       onClose={() => { if (!ref.current.open) onClose(); }}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}
     >
