@@ -142,6 +142,82 @@ export const NOAH = {
   ],
 };
 
+export const ABRAHAM = {
+  slug: 'abrahams-call-and-test',
+  title: 'Abraham’s Call & Test',
+  ref: 'Genesis 12–22',
+  blurb: 'A long journey, a sky full of stars, and a promise that took years to come true. Set out with Abraham, count the stars, and see how God provides.',
+  scenes: [
+    {
+      art: 'Call', ref: 'Genesis 12:1–5', title: 'God called Abram',
+      text: 'Abram lived in a place called Haran. God told him to leave his home and go to a land that He would show him. God promised to bless him, and to bless every family on earth through him.',
+      action: 'Set out',
+      after: 'Abram was seventy-five years old. He set out with his wife Sarai, his nephew Lot and everything they had. He did not know where God would lead him, but he trusted God.',
+      label: 'Abram stands outside his house in Haran at night, in a beam of light from the sky.',
+    },
+    {
+      art: 'CountStars', ref: 'Genesis 15:1–6', title: 'Count the stars',
+      text: 'Abram and Sarai were growing old, and they had no children. One night God took Abram outside. “Look up and count the stars, if you can,” God said. “That is how big your family will be.”',
+      hint: 'Tap the stars', count: 5,
+      after: 'There were far too many to count! Abram could not see how it would happen, but he believed God.',
+      verse: 'And he believed in the LORD; and he counted it to him for righteousness.',
+      verseRef: 'Genesis 15:6, KJV',
+      label: 'Abram stands outside his tent at night, pointing up at five bright stars.',
+    },
+    {
+      art: 'OakOfMamre', ref: 'Genesis 17:1–18:15', title: 'Sarah laughed',
+      text: 'God gave them new names: Abraham and Sarah. One hot day, the LORD came to their tent and said that Sarah would have a son. Sarah was listening, and she laughed to herself. She was about ninety years old!',
+      verse: 'Is any thing too hard for the LORD?',
+      verseRef: 'Genesis 18:14, KJV',
+      label: 'Abraham kneels before a bright light under a great oak tree, while Sarah laughs in the door of the tent.',
+    },
+    {
+      art: 'Born', ref: 'Genesis 21:1–7', title: 'The promise came true',
+      text: 'God did just what He had said. Sarah had a baby boy, and Abraham was one hundred years old! They named him Isaac, which means “he laughs”. Now Sarah laughed for joy.',
+      label: 'Inside a bright tent, Sarah holds baby Isaac while Abraham lifts his arms for joy.',
+    },
+    {
+      art: 'SetOut', ref: 'Genesis 22:1–4', title: 'The hardest test',
+      text: 'Isaac grew, and Abraham loved him very much. Then God tested Abraham. He told him to take Isaac to a mountain and give him up as an offering. It was very hard, but early the next morning Abraham set out.',
+      label: 'Before sunrise, Abraham and Isaac set out with two young men and a donkey carrying wood, towards a mountain far away.',
+    },
+    {
+      art: 'Climb', ref: 'Genesis 22:4–8', title: 'Where is the lamb?',
+      text: 'On the third day, they saw the mountain. Abraham and Isaac went up together, and Isaac carried the wood. “Father,” he asked, “where is the lamb for the offering?”',
+      verse: 'My son, God will provide himself a lamb for a burnt offering.',
+      verseRef: 'Genesis 22:8, KJV',
+      label: 'Isaac climbs the mountain with wood on his back, and Abraham follows with a pot of fire.',
+    },
+    {
+      art: 'Provided', ref: 'Genesis 22:9–14', title: 'The LORD will provide',
+      text: 'Abraham built an altar and got ready to give up his son. But the angel of the LORD called from heaven, “Abraham, Abraham! Do not hurt the boy!” Then Abraham looked up.',
+      action: 'Look in the bushes',
+      after: 'Behind him was a ram, caught by its horns in a bush! Abraham offered the ram in place of his son. He named that place “The LORD will provide”.',
+      label: 'On the mountain top, light shines down on Abraham and Isaac, who is safe beside a stone altar.',
+    },
+    {
+      art: 'Blessing', ref: 'Genesis 22:15–18', title: 'A blessing for the whole world',
+      text: 'God promised Abraham a family as many as the stars in the sky and the sand on the seashore. Many years later, Jesus was born into that family. Through Him, God’s blessing is for people everywhere.',
+      verse: 'And in thy seed shall all the nations of the earth be blessed; because thou hast obeyed my voice.',
+      verseRef: 'Genesis 22:18, KJV',
+      label: 'Abraham and Isaac look out at sunrise over a shore full of cheering people, with a small cross on a far hill.',
+    },
+  ],
+  read: { label: 'Read from Genesis 12', to: '/bible/genesis/12' },
+  lessonHead: ['Trusting God', 'step by step'],
+  cheer: 'Star-bright faith!',
+  lessons: [
+    { title: 'Take the first step', body: 'Abram did not know the whole way. He went because he trusted the One who was leading him. You can trust God with the next step too.' },
+    { title: 'Nothing is too hard for God', body: 'Abraham and Sarah waited twenty-five years for Isaac. It looked impossible, but God kept His promise at just the right time.' },
+    { title: 'God provides', body: 'God gave a ram in Isaac’s place. Many years later, He gave His own Son, Jesus, to save us.' },
+  ],
+  quiz: [
+    { q: 'What did God tell Abram to count?', options: ['His sheep', 'The stars', 'The hills'], answer: 1, note: '“Look now toward heaven, and tell the stars” (15:5). To “tell” is an old way to say “count”.' },
+    { q: 'How old was Abraham when Isaac was born?', options: ['One hundred', 'Seventy-five', 'Forty'], answer: 0, note: 'He was a hundred years old (21:5).' },
+    { q: 'What did God provide in place of Isaac?', options: ['A dove', 'A donkey', 'A ram'], answer: 2, note: 'A ram, caught by its horns in a bush (22:13).' },
+  ],
+};
+
 export const DANIEL = {
   slug: 'daniel-and-the-lions',
   title: 'Daniel and the Lions',
@@ -289,7 +365,8 @@ export const PAUL = {
   ],
 };
 
-export const STORIES = [DAVID, NOAH, DANIEL, PAUL];
+/** In Bible order. */
+export const STORIES = [NOAH, ABRAHAM, DAVID, DANIEL, PAUL];
 
 const KEY = 'lhag-stories-done';
 export const doneStories = () => {

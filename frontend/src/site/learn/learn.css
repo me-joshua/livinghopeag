@@ -1,16 +1,21 @@
 /* ------------------------------ Learn Bible hub --------------------------- */
-.learn-list { display: grid; gap: 32px; padding-top: 24px; }
-.learn-card { display: grid; grid-template-columns: 1.5fr 1fr; overflow: hidden; border-radius: var(--radius-lg); }
-.learn-cover { display: block; min-height: 420px; position: relative; overflow: hidden; }
+.learn-page .page-hero { padding-top: clamp(112px, 11vw, 160px); gap: 16px; }
+.learn-page .h-page { max-width: none; font-size: clamp(2.4rem, 5vw, 4.4rem); }
+.learn-page .lead { max-width: none; margin-top: 0; }
+@media (min-width: 641px) { .learn-page .h-page .serif-accent { display: inline-block; margin-left: 0.2em; } }
+.learn-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding-top: 16px; }
+.learn-list > div { display: grid; }
+.learn-card { position: relative; display: flex; flex-direction: column; overflow: hidden; transition: border-color 0.3s, background 0.3s; }
+.learn-card:hover { border-color: var(--line-2); background-color: rgba(255, 255, 255, 0.08); }
+.learn-cover { display: block; flex: none; aspect-ratio: 16 / 9; position: relative; overflow: hidden; }
 .learn-cover svg { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform 1.2s var(--ease); }
 .learn-card:hover .learn-cover svg { transform: scale(1.04); }
-.learn-info { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 18px; padding: clamp(24px, 3.4vw, 48px); }
-.learn-title { font: 700 clamp(1.767rem, 2.976vw, 2.79rem)/1.02 var(--f-display); letter-spacing: -0.03em; }
-.learn-blurb { color: var(--muted); max-width: 44ch; }
-.learn-go { display: inline-flex; align-items: center; gap: 10px; margin-top: 6px; padding: 14px 22px; border-radius: 999px; font-weight: 600; color: #fff; background: var(--red); transition: background 0.3s; }
-.learn-card:hover .learn-go { background: #c81c25; }
-.learn-go svg { transition: transform 0.4s var(--ease); }
-.learn-card:hover .learn-go svg { transform: translateX(4px); }
+.learn-info { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px 60px 20px 20px; }
+.learn-ref { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--gold-2); font-size: 0.814rem; font-weight: 600; }
+.learn-title { font: 700 clamp(1.163rem, 1.6vw, 1.395rem)/1.15 var(--f-display); letter-spacing: -0.02em; text-wrap: balance; }
+.learn-done { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+.learn-go { position: absolute; right: 20px; bottom: 22px; transition: transform 0.4s var(--ease); }
+.learn-card:hover .learn-go { transform: translateX(4px); }
 
 /* ------------------------------- Story player ----------------------------- */
 .sl-top { padding-top: 104px; }
@@ -132,13 +137,20 @@
 
 /* -------------------------------- Responsive ------------------------------ */
 @media (max-width: 980px) {
-  .learn-card { grid-template-columns: minmax(0, 1fr); }
-  .learn-cover { min-height: 0; aspect-ratio: 5 / 4; }
+  .learn-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
   .sl-player { grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 760px; }
   .quiz-grid { grid-template-columns: minmax(0, 1fr); }
   .quiz-card legend, .quiz-note { min-height: 0; }
 }
 @media (max-width: 640px) {
+  /* On a phone each story is one short row, so the whole list is easy to look through. */
+  .learn-list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .learn-card { flex-direction: row; align-items: center; border-radius: 18px; }
+  .learn-cover { width: 116px; aspect-ratio: auto; align-self: stretch; min-height: 92px; }
+  .learn-cover * { animation: none !important; }
+  .learn-info { flex: 1; min-width: 0; gap: 4px; padding: 12px 8px 12px 14px; }
+  .learn-title { font-size: 1.07rem; }
+  .learn-go { position: static; flex: none; margin-right: 14px; }
   .sl-top { padding-top: 84px; }
   .sl-head { margin-bottom: 12px; }
   .sl-stage { aspect-ratio: 10 / 9; border-radius: var(--radius); }

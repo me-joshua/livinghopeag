@@ -520,8 +520,8 @@ const SHORT_SHADE = 'M6-156 Q18-155 28-150 C31-128 33-108 35-84 Q26-78 16-77 C19
 const FULL_HAIR = 'M-27-172 C-38-208-16-226 4-221 C24-224 37-208 30-193 C20-204 8-205-4-201 C-10-193-11-182-14-170 C-19-164-26-166-27-172Z';
 const BEARD = 'M-14-178 C-16-152-2-140 13-140 C27-143 32-160 29-178 C23-170 13-170 7-170 C-1-170-9-172-14-178Z';
 
-/** Everything above the waist. `mouth` is smile, line, sing (wide open) or oh (surprised); `shut` closes the eyes. */
-const Top = ({ look, long, back, front, backItem, frontItem, mouth = 'smile', shut = false }) => (
+/** Everything above the waist. `hold` is carried at the chest, under the near arm. `mouth` is smile, line, sing (wide open) or oh (surprised); `shut` closes the eyes. */
+const Top = ({ look, long, back, front, backItem, frontItem, hold, mouth = 'smile', shut = false }) => (
   <g>
     <Arm x={18} y={-141} angle={front} sleeve={look.dark} skin={SKIN_D}>{frontItem}</Arm>
     <path d={long ? LONG_ROBE : SHORT_ROBE} fill={look.robe} />
@@ -531,7 +531,7 @@ const Top = ({ look, long, back, front, backItem, frontItem, mouth = 'smile', sh
     <path d="M-8-166 H10 V-148 H-8Z" fill={SKIN_D} />
     <circle cx="2" cy="-186" r="27" fill={SKIN} />
     {look.hair}
-    <ellipse cx="-11" cy="-185" rx="5" ry="7" fill={SKIN_D} />
+    {!look.covered && <ellipse cx="-11" cy="-185" rx="5" ry="7" fill={SKIN_D} />}
     {shut
       ? <path d="M7-187 q4 4 8 0 M18-187 q4 4 8 0" stroke="#1a0f0c" strokeWidth="2.6" fill="none" strokeLinecap="round" />
       : <g fill="#1a0f0c"><circle cx="11" cy="-187" r="3.1" /><circle cx="22" cy="-187" r="2.8" /></g>}
@@ -540,6 +540,7 @@ const Top = ({ look, long, back, front, backItem, frontItem, mouth = 'smile', sh
     {mouth === 'oh' && <ellipse cx="17" cy="-164" rx="4" ry="5" fill="#5b1a1a" />}
     {mouth === 'line' && <path d="M11-163 H23" stroke="#7c3a2a" strokeWidth="2.6" strokeLinecap="round" />}
     {mouth === 'smile' && <path d="M10-164 Q17-158 23-165" stroke="#7c3a2a" strokeWidth="2.6" fill="none" strokeLinecap="round" />}
+    {hold}
     <Arm x={-20} y={-141} angle={back} sleeve={look.robe}>{backItem}</Arm>
   </g>
 );
@@ -607,6 +608,136 @@ export const Silas = (props) => <Figure look={SILAS_LOOK} {...props} />;
 /** The Philippian jailer: dark red robe, short beard and a ring of keys on his belt. */
 export const Jailer = (props) => <Figure look={JAILER_LOOK} {...props} />;
 
+/* --------------------------- Abraham and his family ------------------------- */
+
+const ABRAHAM_LOOK = {
+  robe: '#c4622d', dark: '#94451d', sash: '#efe1c2', brow: WOOL, covered: true,
+  hair: (
+    <g>
+      <path d="M-12-178 C-15-146-2-124 14-123 C30-129 34-156 29-178 C25-169 19-172 13-170 C4-169-6-168-12-178Z" fill={WOOL} />
+      <path d="M-32-138 C-42-206-20-228 4-224 C28-226 38-210 32-195 C20-204 6-205-4-200 C-11-188-11-168-7-140 C-14-128-28-128-32-138Z" fill="#efe1c2" />
+      <path d="M-32-138 C-36-168-34-190-28-204 C-22-180-20-156-18-131 C-24-129-30-132-32-138Z" fill="#cdbb98" />
+      <path d="M-31-198 Q0-216 34-203 L33-194 Q2-206-32-187Z" fill="#33508f" />
+    </g>
+  ),
+};
+const SARAH_LOOK = {
+  robe: '#a8506a', dark: '#7d364c', sash: '#f0c25c', brow: '#d3cdc3', covered: true,
+  hair: (
+    <g>
+      <path d="M-6-196 C4-208 22-208 29-192 C20-199 8-201-6-190Z" fill="#d3cdc3" />
+      <path d="M-34-136 C-42-206-20-226 4-222 C26-224 36-210 31-198 C20-207 4-206-6-196 C-13-184-12-166-4-146 C-4-134-26-126-34-136Z" fill="#f4dfb4" />
+      <path d="M-34-136 C-38-166-36-190-29-203 C-23-180-21-156-18-131 C-24-129-31-131-34-136Z" fill="#d3b67f" />
+    </g>
+  ),
+};
+const ISAAC_LOOK = {
+  robe: '#e3b23c', dark: '#b5852a', sash: '#3f72b8', brow: HAIR,
+  hair: <path d={FULL_HAIR} fill={HAIR} />,
+};
+
+/** Abraham: terracotta robe, cream head cloth with a blue band, white beard. Poses and arms work like Paul's. */
+export const Abraham = (props) => <Figure look={ABRAHAM_LOOK} {...props} />;
+/** Sarah: rose robe and a pale gold scarf. */
+export const Sarah = (props) => <Figure look={SARAH_LOOK} {...props} />;
+/** Isaac as a boy: yellow robe, blue sash. Draw him at about 0.75 of his father's size. */
+export const Isaac = (props) => <Figure look={ISAAC_LOOK} {...props} />;
+
+/** A baby wrapped in a blanket, asleep. For `hold`. */
+export const Baby = () => (
+  <g transform="translate(26 -118) rotate(-14)">
+    <path d="M-40 4 C-40-16-14-22 12-20 C34-20 42-8 40 4 C36 20 4 24-18 20 C-32 18-40 14-40 4Z" fill="#f4efe4" />
+    <path d="M-30 14 C-14 4 0-6 6-20 M-12 20 C2 10 14 4 20-4" stroke="#cfc5b4" strokeWidth="3" fill="none" strokeLinecap="round" />
+    <circle cx="26" cy="-8" r="15" fill={SKIN} />
+    <path d="M12-6 C10-26 38-30 41-12 C34-20 24-20 12-6Z" fill={HAIR} />
+    <path d="M22-7 q3 3 6 0 M31-8 q3 3 6 0 M25 0 q4 4 8-1" stroke="#1a0f0c" strokeWidth="2" fill="none" strokeLinecap="round" />
+  </g>
+);
+
+/** A long walking staff that stays upright. Give it the angle of the arm that holds it, about -50. */
+export const WalkingStaff = ({ arm }) => (
+  <g transform={`rotate(${-arm})`}><path d="M0 100V-96 Q0-128 24-126 Q42-124 38-102" stroke="#6d3b22" strokeWidth="8" fill="none" strokeLinecap="round" /></g>
+);
+
+/** Split logs tied with rope, about 130 wide, middle at 0,0. */
+export const Firewood = () => (
+  <g>
+    {[[-4, 14, '#7d4a27'], [6, 0, '#94572f'], [-6, -14, '#7d4a27'], [4, -27, '#a0683c']].map(([x, y, c]) => (
+      <g key={y}><path d={`M${x - 56} ${y}H${x + 56}`} stroke={c} strokeWidth="15" strokeLinecap="round" /><circle cx={x + 57} cy={y} r="5.5" fill="#d8ab72" /></g>
+    ))}
+    <path d="M-28-36 V23 M28-36 V23" stroke="#e6cf9e" strokeWidth="5" />
+  </g>
+);
+
+/** A clay pot of hot coals on a cord, hung from the hand. */
+export const FirePot = ({ arm }) => (
+  <g transform={`rotate(${-arm})`}>
+    <path d="M0 0 L-15 34 M0 0 L15 34" stroke="#3a2016" strokeWidth="3" />
+    <g className="sl-flame"><path d="M0 36 C-16 26-8 12 0 2 C8 14 16 26 0 36Z" fill="#f7a24a" /><path d="M0 36 C-8 28-3 20 0 14 C4 22 8 28 0 36Z" fill="#fff0b8" /></g>
+    <path d="M-20 32 H20 C24 52 12 62 0 62 C-12 62-24 52-20 32Z" fill="#a4603a" /><path d="M-22 30 H22 V37 H-22Z" fill="#7d4627" />
+  </g>
+);
+
+/** A donkey. `load` is "bags" or "wood". */
+export const Donkey = ({ load }) => (
+  <g>
+    <path d="M-62-94 Q-82-80-76-52" stroke="#7b6a62" strokeWidth="6" fill="none" strokeLinecap="round" /><ellipse cx="-76" cy="-46" rx="5" ry="11" fill="#3f322f" />
+    <path d="M-34-56 V-3 M34-56 V-3" stroke="#6d5d56" strokeWidth="13" strokeLinecap="round" />
+    <path d="M82-168 C76-196 80-212 90-218 C97-204 98-188 95-170Z" fill="#6d5d56" />
+    <path d="M-65-90 C-66-118-30-117 0-113 C26-111 42-122 54-138 C62-150 68-160 76-166 L106-150 C98-124 86-86 62-66 C40-50-30-48-50-56 C-62-62-65-76-65-90Z" fill="#94827a" />
+    <path d="M-40-54 C-14-44 34-46 58-64 C44-70-20-66-40-54Z" fill="#d9cdc2" opacity="0.8" />
+    <path d="M-50-70 V-3 M50-74 V-3" stroke="#94827a" strokeWidth="14" strokeLinecap="round" />
+    <path d="M-57-8 H-43 V2 H-57Z M43-8 H57 V2 H43Z M-41-6 H-27 V2 H-41Z M27-6 H41 V2 H27Z" fill="#3f322f" />
+    <path d="M72-164 C80-180 102-180 112-166 L138-130 C142-118 130-108 118-114 L92-130 C76-138 68-150 72-164Z" fill="#94827a" />
+    <path d="M122-152 L138-130 C142-118 130-108 118-114 L108-121 C116-128 122-138 122-152Z" fill="#e4dad0" />
+    <path d="M74-168 C64-194 66-212 74-220 C84-208 88-190 87-170Z" fill="#94827a" /><path d="M76-174 C71-192 72-204 75-210 C80-200 82-188 82-174Z" fill="#d9a99a" />
+    <path d="M70-166 C56-150 46-132 30-120" stroke="#3f322f" strokeWidth="8" fill="none" strokeLinecap="round" />
+    <circle cx="103" cy="-153" r="3.6" fill="#1a0f0c" /><circle cx="130" cy="-124" r="2.4" fill="#3f322f" />
+    {load && <path d="M-38-120 Q-4-112 28-119 L32-74 Q-4-66-42-74Z" fill="#3f72b8" />}
+    {load && <path d="M-42-82 Q-4-74 32-82 L32-74 Q-4-66-42-74Z" fill="#f0c25c" />}
+    {load === 'bags' && (
+      <g>
+        <path d="M-46-124 C-50-160-20-166-6-158 C12-168 38-156 34-124 Q-6-112-46-124Z" fill="#c9a066" /><path d="M-6-158 C-2-146-2-130-6-117" stroke="#94703c" strokeWidth="4" fill="none" />
+        <path d="M-30-112 H16 C24-90 20-68 8-66 H-22 C-36-70-36-92-30-112Z" fill="#8a4b2d" /><path d="M-31-108 H17 L13-92 Q-6-84-29-92Z" fill="#a4603a" />
+      </g>
+    )}
+    {load === 'wood' && <g transform="translate(-6 -136)"><Firewood /></g>}
+  </g>
+);
+
+/** The ram of Genesis 22:13: like the sheep, but bigger in the shoulder and with curled horns. */
+export const Ram = () => (
+  <g>
+    <Sheep />
+    <g fill="none" strokeLinecap="round">
+      <path d="M44-72 C22-92 2-70 14-52 C22-40 38-46 34-58" stroke="#8a6a3c" strokeWidth="13" /><path d="M44-72 C22-92 2-70 14-52 C22-40 38-46 34-58" stroke="#d8b679" strokeWidth="8" />
+      <path d="M52-72 C64-88 82-78 80-64" stroke="#8a6a3c" strokeWidth="11" /><path d="M52-72 C64-88 82-78 80-64" stroke="#d8b679" strokeWidth="6.5" />
+    </g>
+  </g>
+);
+
+/** A thorny bush, about 260 wide. */
+export const Thicket = ({ fill = '#3f6b45', dark = '#2a4d33' }) => (
+  <g>
+    <path d="M-130 4 C-150-40-110-74-84-62 C-78-104-30-112-10-86 C14-116 66-104 70-66 C104-78 144-40 128 4Z" fill={dark} />
+    <path d="M-118 4 C-130-28-96-52-76-40 C-66-72-24-76-8-54 C12-80 54-72 60-42 C90-50 122-24 114 4Z" fill={fill} />
+    <path d="M-92 0 L-58-66 L-70-92 M-58-66 L-34-84 M-14 0 L4-70 L-8-104 M4-70 L30-96 M62 0 L76-50 L66-82 M76-50 L104-68" stroke="#5b3a22" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  </g>
+);
+
+/** A big spreading oak, about 420 wide and 430 tall. */
+export const Oak = () => (
+  <g>
+    <path d="M-34 4 C-18-70-20-130-30-190 L-92-262 L-70-272 L-12-214 L-4-300 H18 L20-212 L84-276 L102-262 L36-178 C28-120 26-60 44 4Z" fill="#6d4a30" />
+    <path d="M10 4 C14-70 14-130 20-212 L84-276 L102-262 L36-178 C28-120 26-60 44 4Z" fill="#4b3020" opacity="0.6" />
+    <g className="sl-sway">
+      <path d="M-210-232 C-240-300-180-350-130-336 C-120-404-20-436 30-396 C90-430 176-388 170-326 C226-316 240-244 190-222 C130-196 80-226 40-214 C-20-196-60-222-110-210 C-160-200-196-204-210-232Z" fill="#33573a" />
+      <path d="M-180-262 C-196-308-150-336-112-318 C-100-372-20-394 22-360 C76-388 140-356 136-306 C170-300 184-262 158-246 C110-228 60-252 20-240 C-40-226-80-250-120-238 C-150-232-172-240-180-262Z" fill="#4c7a48" />
+      <path d="M-90-320 C-70-356-20-362 4-338 M50-346 C80-360 112-344 114-318 M-150-280 C-140-298-118-300-104-290" stroke="#6f9a5c" strokeWidth="8" fill="none" strokeLinecap="round" />
+    </g>
+  </g>
+);
+
 /** A clay oil lamp, held at its handle. The flame sits at about 30,-22. */
 export const Lamp = ({ lit = true }) => (
   <g>
@@ -647,9 +778,9 @@ export const Dove = ({ flying = true, leaf = false }) => (
   </g>
 );
 
-export const Altar = () => (
+export const Altar = ({ lit = true }) => (
   <g>
-    <g className="sl-flame"><path d="M0-84 C-34-104-20-132-4-164 C6-142 36-120 0-84Z" fill="#f09a5c" /><path d="M0-84 C-16-98-10-112 0-132 C8-114 18-102 0-84Z" fill="#fff0b8" /></g>
+    {lit && <g className="sl-flame"><path d="M0-84 C-34-104-20-132-4-164 C6-142 36-120 0-84Z" fill="#f09a5c" /><path d="M0-84 C-16-98-10-112 0-132 C8-114 18-102 0-84Z" fill="#fff0b8" /></g>}
     <path d="M-44-90 L40-78 M-40-78 L44-90" stroke="#5b3522" strokeWidth="11" strokeLinecap="round" />
     <path d="M-62-76 H62 V-50 H-62Z" fill="#c3b8a8" /><path d="M-56-50 H56 V0 H-56Z" fill="#a89c8c" />
     <path d="M-20-76 V-50 M26-76 V-50 M-34-50 V-26 M4-50 V-26 M36-50 V-26 M-56-26 H56 M-14-26 V0 M22-26 V0 M-62-50 H62" stroke="#7d7264" strokeWidth="4" />
