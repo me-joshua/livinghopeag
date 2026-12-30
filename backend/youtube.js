@@ -13,6 +13,7 @@ const TOPIC = `https://www.youtube.com/xml/feeds/videos.xml?channel_id=${CHANNEL
 const FEED = `https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL_ID}`;
 const HUB = 'https://pubsubhubbub.appspot.com/subscribe';
 const OMAN_MS = 4 * 3600 * 1000;
+const FILL_BLANKS_MS = 7 * 24 * 3600 * 1000;
 
 const VIDEO_ID = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:\S*&)?v=|shorts\/|live\/|embed\/|v\/))([\w-]{11})(?![\w-])/;
 const videoIdOf = (text) => String(text || '').match(VIDEO_ID)?.[1] || null;
@@ -157,10 +158,30 @@ async function readChannel() {
 }
 
 /**
- * Adds every channel video the site has not had before. Returns the new rows as `added`, and as `waiting`
- * the titles of videos that are scheduled but not out yet: they are left for a later check.
+ * Fills in descriptions that were still missing when a video was added: YouTube's hub can be minutes ahead
+ * of the feed, and only the feed has the description. Only blanks are filled, and only in a video's first week.
+ * Returns the titles of the videos it filled in.
+ */
+async function fillBlanks(videos, media) {
+  const rows = new Map(media.map((m) => [videoIdOf(m.video_url), m]));
+  const filled = [];
+  for (const video of videos) {
+    const row = rows.get(video.id);
+    const description = cleanDescription(video.description);
+    if (!row || row.description?.trim() || !description || Date.now() - Date.parse(video.published) > FILL_BLANKS_MS) continue;
+    const scripture = row.scripture || findScripture(row.title, description);
+    await db.updateMedia(row.id, { description, scripture });
+    filled.push(row.title);
+  }
+  return filled;
+}
+
+/**
+ * Adds every channel video the site has not had before. Returns the new rows as `added`, as `waiting`
+ * the titles of videos that are scheduled but not out yet (they are left for a later check), and as
+ * `filled` the titles of videos whose missing description was filled in.
  * Each video is marked once, for good: that is what keeps a deleted video from coming back, and two
- * messages arriving together from adding it twice. Existing rows are never changed.
+ * messages arriving together from adding it twice. Existing rows only ever have blanks filled in.
  * `announced` are videos from a hub message, which can be ahead of the feed.
  */
 async function syncChannel(announced = []) {
@@ -193,7 +214,7 @@ async function syncChannel(announced = []) {
     }
     if (!(await db.markVideoHandled(video.id)) || onSite.has(video.id)) continue;
     const { title, speaker, maybe } = readTitle(video.title, knownNames);
-    const description = cleanDescription(video.description ?? details.get(video.id).description);
+    const description = cleanDescription(video.description || details.get(video.id).description);
     let row;
     try {
       row = await db.createMedia({
@@ -214,7 +235,7 @@ async function syncChannel(announced = []) {
     added.push(row);
     await announce(row, video.id, maybe, knownNames);
   }
-  return { added, waiting };
+  return { added, waiting, filled: await fillBlanks(videos, media) };
 }
 
 /** Sets the speaker of a video that is on the site. Returns the updated row, or null if it is not there. */

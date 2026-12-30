@@ -190,9 +190,10 @@ router.post('/webhook', async (req, res) => {
   if (about || /^\/videos\b/i.test(text.trim())) {
     try {
       if (about) return await saveTypedSpeaker(res, message, about, text);
-      const { added, waiting } = await syncChannel();
+      const { added, waiting, filled } = await syncChannel();
       return reply(res, message, [
         added.length ? `Added ${added.length} from YouTube.` : 'There is nothing new to add from YouTube.',
+        ...filled.map((title) => `📝 Filled in the missing description: ${title}`),
         ...waiting.map((title) => `🕗 Not out yet, so not added: ${title}`)
       ].join('\n'));
     } catch (error) {

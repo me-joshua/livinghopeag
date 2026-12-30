@@ -53,6 +53,7 @@ router.get('/daily', async (req, res) => {
     data: {
       added: sync.value?.added.map(({ title, name }) => ({ title, name })) ?? null,
       waiting: sync.value?.waiting ?? null,
+      filled: sync.value?.filled ?? null,
       hub: hub.status === 'fulfilled' ? 'asked' : 'failed'
     }
   });
