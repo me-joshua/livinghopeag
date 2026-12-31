@@ -16,6 +16,10 @@
       "destination": "/app.html"
     },
     {
+      "source": "/promise",
+      "destination": "/app.html"
+    },
+    {
       "source": "/admin",
       "destination": "/app.html"
     }
@@ -66,6 +70,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=86400, stale-while-revalidate=2592000"
+        }
+      ]
+    },
+    {
+      "source": "/promise",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     },

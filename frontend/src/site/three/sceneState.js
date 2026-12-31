@@ -11,7 +11,7 @@ export const sceneState = {
 /** Which look the scene should have for a path. */
 export const sceneRouteFor = (pathname) => {
   if (pathname === '/' || pathname === '/home') return 'home';
-  return pathname.startsWith('/bible') || pathname.startsWith('/learn/') ? 'covered' : 'page';
+  return pathname.startsWith('/bible') || pathname === '/promise' || pathname.startsWith('/learn/') ? 'covered' : 'page';
 };
 
 let bound = false;

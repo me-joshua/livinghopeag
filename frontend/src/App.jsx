@@ -21,7 +21,7 @@ import ContactPage from './site/pages/Contact';
 import AnnouncementsPage from './site/pages/Announcements';
 import { STORIES } from './site/learn/stories';
 import { PAGES, applyPageMeta } from './site/seo';
-import { LearnPage, StoryPage, BiblePage, preloadPagesWhenIdle } from './site/lazyPages';
+import { LearnPage, StoryPage, BiblePage, PromisePage, preloadPagesWhenIdle } from './site/lazyPages';
 
 const AdminPage = lazy(() => import('./admin/Admin'));
 const waiting = (label) => <div className="page-hero container"><Loading label={label} /></div>;
@@ -54,6 +54,7 @@ const AppContent = () => {
   const location = useLocation();
   const { pathname } = location;
   const isAdminRoute = pathname.startsWith('/admin');
+  const isPromiseRoute = pathname === '/promise'; // fills the screen in church: no menu, no footer
   // Turning a Bible chapter stays on the same page, so it does not replay the page transition.
   const pageKey = pathname.startsWith('/bible') ? '/bible' : pathname;
 
@@ -187,7 +188,7 @@ const AppContent = () => {
     <div className="site">
       {!isAdminRoute && <SceneLayer route={sceneRouteFor(pathname)} />}
       <Loader />
-      <Nav />
+      {!isPromiseRoute && <Nav />}
 
       <main>
         <AnimatePresence mode="wait" onExitComplete={scrollToTop}>
@@ -199,6 +200,7 @@ const AppContent = () => {
               <Route path="/learn" element={<Suspense fallback={waiting('Opening the story')}><LearnPage /></Suspense>} />
               {STORIES.map((s) => <Route key={s.slug} path={`/learn/${s.slug}`} element={<Suspense fallback={waiting('Opening the story')}><StoryPage key={s.slug} story={s} /></Suspense>} />)}
               <Route path="/bible/:book?/:chapter?" element={<Suspense fallback={waiting('Opening the Bible')}><BiblePage /></Suspense>} />
+              <Route path="/promise" element={<Suspense fallback={waiting('Opening the promise verses')}><PromisePage /></Suspense>} />
               <Route path="/media" element={<MediaPage sermons={sermons.data} loading={sermons.loading} />} />
               <Route path="/announcements" element={<AnnouncementsPage announcements={announcements.data} loading={announcements.loading} onPoster={openPoster} />} />
               <Route path="/events" element={<EventsPage events={events.data} loading={events.loading} />} />
@@ -231,7 +233,7 @@ const AppContent = () => {
         </AnimatePresence>
       </main>
 
-      {!isAdminRoute && <Footer />}
+      {!isAdminRoute && !isPromiseRoute && <Footer />}
 
       <PosterOverlay
         open={poster.open}
